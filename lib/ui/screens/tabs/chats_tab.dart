@@ -13,6 +13,7 @@ import '../../widgets/badges.dart';
 import '../../widgets/telegram_chat_route.dart';
 import '../../widgets/telegram_typing_indicator.dart';
 import '../chat_screen.dart';
+import '../chat_search_screen.dart';
 import '../create_channel_screen.dart';
 import '../create_group_screen.dart';
 import '../../widgets/group_join_dialog.dart';
@@ -56,45 +57,6 @@ class _ChatsTabState extends State<ChatsTab> with SingleTickerProviderStateMixin
     _searchController.dispose();
     _searchFocusNode.dispose();
     super.dispose();
-  }
-
-  void _onSearchChanged(String val) {
-    final query = val.trim();
-    setState(() {
-      _searchQuery = query;
-    });
-
-    _debounceTimer?.cancel();
-
-    if (query.isEmpty) {
-      setState(() {
-        _isSearching = false;
-        _remoteResults = [];
-      });
-      return;
-    }
-
-    setState(() {
-      _isSearching = true;
-    });
-
-    _debounceTimer = Timer(const Duration(milliseconds: 280), () async {
-      try {
-        final results = await ApiService.instance.searchUsers(query);
-        if (mounted && _searchQuery == query) {
-          setState(() {
-            _remoteResults = results;
-            _isSearching = false;
-          });
-        }
-      } catch (e) {
-        if (mounted && _searchQuery == query) {
-          setState(() {
-            _isSearching = false;
-          });
-        }
-      }
-    });
   }
 
   Future<void> _handleSelectSearchResult(
@@ -697,57 +659,61 @@ class _ChatsTabState extends State<ChatsTab> with SingleTickerProviderStateMixin
             ),
 
             // =================================================================
-            // SEARCH BAR (Telegram iOS rounded search)
+            // SEARCH BAR (Tap to open Full-Screen Search)
             // =================================================================
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              child: Container(
-                height: 38,
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF1C1C1E),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.search_rounded,
-                      color: Color(0xFF8E8E93),
-                      size: 19,
+              child: GestureDetector(
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  _searchFocusNode.unfocus();
+                  FocusManager.instance.primaryFocus?.unfocus();
+                  Navigator.of(context, rootNavigator: true).push(
+                    PageRouteBuilder(
+                      pageBuilder: (context, animation, secondaryAnimation) => const ChatSearchScreen(),
+                      transitionsBuilder: (context, animation, secondaryAnimation, child) {
+                        final curved = CurvedAnimation(
+                          parent: animation,
+                          curve: Curves.easeOutCubic,
+                        );
+                        return FadeTransition(
+                          opacity: curved,
+                          child: child,
+                        );
+                      },
+                      transitionDuration: const Duration(milliseconds: 220),
+                      reverseTransitionDuration: const Duration(milliseconds: 180),
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: TextField(
-                        controller: _searchController,
-                        focusNode: _searchFocusNode,
-                        onChanged: _onSearchChanged,
-                        style: const TextStyle(
+                  ).then((_) {
+                    FocusManager.instance.primaryFocus?.unfocus();
+                    SystemChannels.textInput.invokeMethod('TextInput.hide');
+                  });
+                },
+                child: Container(
+                  height: 38,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF1C1C1E),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: const Row(
+                    children: [
+                      Icon(
+                        Icons.search_rounded,
+                        color: Color(0xFF8E8E93),
+                        size: 19,
+                      ),
+                      SizedBox(width: 8),
+                      Text(
+                        'Поиск',
+                        style: TextStyle(
                           fontFamily: AppTheme.fontText,
-                          color: Colors.white,
+                          color: Color(0xFF8E8E93),
                           fontSize: 15,
                         ),
-                        decoration: const InputDecoration(
-                          hintText: 'Поиск',
-                          hintStyle: TextStyle(
-                            fontFamily: AppTheme.fontText,
-                            color: Color(0xFF8E8E93),
-                            fontSize: 15,
-                          ),
-                          border: InputBorder.none,
-                          isDense: true,
-                          contentPadding: EdgeInsets.zero,
-                        ),
                       ),
-                    ),
-                    if (_searchQuery.isNotEmpty)
-                      GestureDetector(
-                        onTap: () {
-                          _searchController.clear();
-                          _onSearchChanged('');
-                        },
-                        child: const Icon(Icons.cancel_rounded, color: Color(0xFF8E8E93), size: 18),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
