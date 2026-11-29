@@ -539,16 +539,10 @@ class _ChatSearchScreenState extends State<ChatSearchScreen> {
       TextSpan(
         children: [
           if (before.isNotEmpty) TextSpan(text: before, style: baseStyle),
-          WidgetSpan(
-            alignment: PlaceholderAlignment.baseline,
-            baseline: TextBaseline.alphabetic,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 2),
-              decoration: BoxDecoration(
-                color: const Color(0x38FFFFFF),
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: Text(match, style: baseStyle),
+          TextSpan(
+            text: match,
+            style: baseStyle.copyWith(
+              backgroundColor: const Color(0x38FFFFFF),
             ),
           ),
           if (after.isNotEmpty) TextSpan(text: after, style: baseStyle),
@@ -610,17 +604,17 @@ class _ChatSearchScreenState extends State<ChatSearchScreen> {
                   colors: [
                     Color(0xFF132231),
                     Color(0xFF0E1822),
-                    Color(0xFF17212B),
+                    Color(0xFF1A2530),
                   ],
                 ),
                 borderRadius: BorderRadius.vertical(
-                  bottom: Radius.circular(28),
+                  bottom: Radius.circular(40),
                 ),
               ),
               child: SafeArea(
                 bottom: false,
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
+                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 34),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -699,21 +693,21 @@ class _ChatSearchScreenState extends State<ChatSearchScreen> {
                         ],
                       ),
 
-                      const SizedBox(height: 18),
+                      const SizedBox(height: 28),
 
                       // Headline "Что вы ищете?"
                       const Text(
                         'Что вы ищете?',
                         style: TextStyle(
                           fontFamily: AppTheme.fontDisplay,
-                          fontSize: 28,
+                          fontSize: 30,
                           fontWeight: FontWeight.w700,
                           color: Colors.white,
                           letterSpacing: -0.6,
                         ),
                       ),
 
-                      const SizedBox(height: 18),
+                      const SizedBox(height: 24),
 
                       // Recent searches header
                       Row(
@@ -743,12 +737,12 @@ class _ChatSearchScreenState extends State<ChatSearchScreen> {
                         ],
                       ),
 
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 16),
 
                       // Horizontal recent avatars list
                       if (_recentSearches.isEmpty)
                         const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 12),
+                          padding: EdgeInsets.symmetric(vertical: 18),
                           child: Text(
                             'Здесь появятся пользователи и каналы, которые вы искали',
                             style: TextStyle(
@@ -760,11 +754,11 @@ class _ChatSearchScreenState extends State<ChatSearchScreen> {
                         )
                       else
                         SizedBox(
-                          height: 82,
+                          height: 88,
                           child: ListView.separated(
                             scrollDirection: Axis.horizontal,
                             itemCount: _recentSearches.length,
-                            separatorBuilder: (_, __) => const SizedBox(width: 16),
+                            separatorBuilder: (_, __) => const SizedBox(width: 18),
                             itemBuilder: (context, index) {
                               final item = _recentSearches[index];
                               final isChannel = item['is_channel'] == 1 ||
@@ -792,20 +786,20 @@ class _ChatSearchScreenState extends State<ChatSearchScreen> {
                               return GestureDetector(
                                 onTap: () => _handleSelectSearchResult(item, chatProvider, currentUserId),
                                 child: SizedBox(
-                                  width: 62,
+                                  width: 64,
                                   child: Column(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       AvatarWidget(
                                         avatarUrl: avatar,
                                         title: name,
-                                        size: 56,
+                                        size: 60,
                                         isChannel: isChannel,
                                         isGroup: isGroup,
                                         isBot: isBot,
                                         isSaved: isSaved,
                                       ),
-                                      const SizedBox(height: 6),
+                                      const SizedBox(height: 8),
                                       Text(
                                         name,
                                         maxLines: 1,
@@ -832,7 +826,7 @@ class _ChatSearchScreenState extends State<ChatSearchScreen> {
 
             // "Результаты поиска" Section Header
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 18, 16, 8),
+              padding: const EdgeInsets.fromLTRB(20, 24, 20, 10),
               child: Row(
                 children: [
                   const Text(
@@ -903,7 +897,7 @@ class _ChatSearchScreenState extends State<ChatSearchScreen> {
       splashColor: const Color(0x0FFFFFFF),
       highlightColor: const Color(0x08FFFFFF),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
         child: Row(
           children: [
             AvatarWidget(
@@ -1028,7 +1022,7 @@ class _ChatSearchScreenState extends State<ChatSearchScreen> {
       splashColor: const Color(0x0FFFFFFF),
       highlightColor: const Color(0x08FFFFFF),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
         child: Row(
           children: [
             AvatarWidget(
@@ -1096,3 +1090,4 @@ class _ChatSearchScreenState extends State<ChatSearchScreen> {
     );
   }
 }
+
