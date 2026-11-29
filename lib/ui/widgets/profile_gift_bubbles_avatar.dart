@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import '../../models/user_gift.dart';
+import '../../services/optimization_service.dart';
 import 'gift_detail_modal.dart';
 import 'gift_visuals.dart';
 
@@ -148,15 +149,35 @@ class _ProfileGiftBubblesAvatarState extends State<ProfileGiftBubblesAvatar>
   @override
   void initState() {
     super.initState();
+    OptimizationService.instance.giftBubblesEnabled.addListener(_onOptimizationChanged);
     _rebuildBubbles();
     _ticker = createTicker(_onTick);
     // Delay ticker start until route transition completes (350 ms)
     // so weak phones don't stutter during the screen opening animation!
     Future.delayed(const Duration(milliseconds: 350), () {
-      if (mounted && !_ticker.isActive) {
+      if (mounted &&
+          OptimizationService.instance.giftBubblesEnabled.value &&
+          _bubbles.isNotEmpty &&
+          !_ticker.isActive) {
         _ticker.start();
       }
     });
+  }
+
+  void _onOptimizationChanged() {
+    if (!mounted) return;
+    final enabled = OptimizationService.instance.giftBubblesEnabled.value;
+    setState(() {
+      _rebuildBubbles();
+    });
+    if (!enabled) {
+      if (_ticker.isActive) {
+        _ticker.stop();
+      }
+    } else if (_bubbles.isNotEmpty && !_ticker.isActive) {
+      _lastTimestamp = 0;
+      _ticker.start();
+    }
   }
 
   @override
@@ -165,11 +186,18 @@ class _ProfileGiftBubblesAvatarState extends State<ProfileGiftBubblesAvatar>
     if (oldWidget.gifts.length != widget.gifts.length ||
         oldWidget.avatarRadius != widget.avatarRadius) {
       _rebuildBubbles();
+      if (OptimizationService.instance.giftBubblesEnabled.value &&
+          _bubbles.isNotEmpty &&
+          !_ticker.isActive) {
+        _lastTimestamp = 0;
+        _ticker.start();
+      }
     }
   }
 
   @override
   void dispose() {
+    OptimizationService.instance.giftBubblesEnabled.removeListener(_onOptimizationChanged);
     if (_ticker.isActive) {
       _ticker.stop();
     }
@@ -178,6 +206,10 @@ class _ProfileGiftBubblesAvatarState extends State<ProfileGiftBubblesAvatar>
   }
 
   void _rebuildBubbles() {
+    if (!OptimizationService.instance.giftBubblesEnabled.value) {
+      _bubbles = [];
+      return;
+    }
     final activeGifts = widget.gifts.take(5).toList();
     final count = activeGifts.length;
     if (count == 0) {

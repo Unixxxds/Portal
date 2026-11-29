@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'providers/auth_provider.dart';
 import 'providers/chat_provider.dart';
 import 'services/media_cache_service.dart';
+import 'services/optimization_service.dart';
 import 'services/push_notification_service.dart';
 import 'ui/theme.dart';
 import 'ui/screens/login_screen.dart';
@@ -15,6 +16,9 @@ void main() async {
 
   // Background pre-warming of gift assets & disk cache
   MediaCacheService.instance.precacheGifts();
+
+  // Initialize optimization settings
+  await OptimizationService.instance.init();
 
   // Initialize push notification system
   await PushNotificationService.instance.init(navKey: rootNavigatorKey);

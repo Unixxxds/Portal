@@ -13,6 +13,7 @@ import '../../widgets/badges.dart';
 import '../data_and_storage_screen.dart';
 import '../language_screen.dart';
 import '../notifications_and_sounds_screen.dart';
+import '../optimization_screen.dart';
 import '../privacy_settings_screen.dart';
 
 class SettingsTab extends StatelessWidget {
@@ -168,6 +169,20 @@ class SettingsTab extends StatelessWidget {
                     context,
                     MaterialPageRoute(
                       builder: (context) => const DataAndStorageScreen(),
+                    ),
+                  );
+                },
+              ),
+              _buildSettingTile(
+                icon: Icons.bolt_rounded,
+                iconBg: const Color(0xFFFF9500), // iOS System Orange
+                title: 'Оптимизация',
+                onTap: () {
+                  HapticFeedback.lightImpact();
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const OptimizationScreen(),
                     ),
                   );
                 },
