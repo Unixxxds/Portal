@@ -542,6 +542,31 @@ class _ProfileTabState extends State<ProfileTab> {
                   ),
                   onTap: () {
                     Navigator.pop(ctx);
+                    if (!(user?.isPremium ?? false)) {
+                      HapticFeedback.lightImpact();
+                      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: const Row(
+                            children: [
+                              PremiumBadge(size: 18),
+                              SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  'Установить цвет профиля можно только с Portal Premium',
+                                  style: TextStyle(fontFamily: AppTheme.fontText, color: Colors.white),
+                                ),
+                              ),
+                            ],
+                          ),
+                          backgroundColor: const Color(0xFF1C1C1E),
+                          duration: const Duration(seconds: 2),
+                          behavior: SnackBarBehavior.floating,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                      );
+                      return;
+                    }
                     Navigator.push(
                       context,
                       MaterialPageRoute(builder: (context) => const ProfileColorScreen()),
@@ -1610,13 +1635,17 @@ class _ProfileTabState extends State<ProfileTab> {
                         color: const Color(0xFF242424),
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: const Icon(Icons.palette_outlined, color: Color(0xFF3B98FF), size: 18),
+                      child: Icon(
+                        Icons.palette_outlined,
+                        color: user.isPremium ? const Color(0xFF3B98FF) : const Color(0xFF8E8E93),
+                        size: 18,
+                      ),
                     ),
-                    title: const Text(
+                    title: Text(
                       'Цвет профиля',
                       style: TextStyle(
                         fontFamily: AppTheme.fontText,
-                        color: Colors.white,
+                        color: user.isPremium ? Colors.white : const Color(0xFF8E8E93),
                         fontSize: 15,
                         fontWeight: FontWeight.w500,
                       ),
@@ -1632,26 +1661,58 @@ class _ProfileTabState extends State<ProfileTab> {
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Container(
-                          width: 14,
-                          height: 14,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: profileTheme.isDuoTone ? null : profileTheme.previewColors.first,
-                            gradient: profileTheme.isDuoTone
-                                ? LinearGradient(
-                                    begin: Alignment.topLeft,
-                                    end: Alignment.bottomRight,
-                                    colors: profileTheme.previewColors,
-                                  )
-                                : null,
+                        Opacity(
+                          opacity: user.isPremium ? 1.0 : 0.45,
+                          child: Container(
+                            width: 14,
+                            height: 14,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: profileTheme.isDuoTone ? null : profileTheme.previewColors.first,
+                              gradient: profileTheme.isDuoTone
+                                  ? LinearGradient(
+                                      begin: Alignment.topLeft,
+                                      end: Alignment.bottomRight,
+                                      colors: profileTheme.previewColors,
+                                    )
+                                  : null,
+                            ),
                           ),
                         ),
                         const SizedBox(width: 6),
-                        const Icon(Icons.chevron_right_rounded, color: Color(0xFF929292), size: 18),
+                        Icon(
+                          user.isPremium ? Icons.chevron_right_rounded : Icons.lock_rounded,
+                          color: const Color(0xFF929292),
+                          size: user.isPremium ? 18 : 15,
+                        ),
                       ],
                     ),
                     onTap: () {
+                      if (!user.isPremium) {
+                        HapticFeedback.lightImpact();
+                        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: const Row(
+                              children: [
+                                PremiumBadge(size: 18),
+                                SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    'Установить цвет профиля можно только с Portal Premium',
+                                    style: TextStyle(fontFamily: AppTheme.fontText, color: Colors.white),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            backgroundColor: const Color(0xFF1C1C1E),
+                            duration: const Duration(seconds: 2),
+                            behavior: SnackBarBehavior.floating,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          ),
+                        );
+                        return;
+                      }
                       Navigator.push(
                         context,
                         MaterialPageRoute(builder: (context) => const ProfileColorScreen()),

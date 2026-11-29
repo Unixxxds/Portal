@@ -1772,19 +1772,53 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                   Builder(
                     builder: (ctx) {
                       final currentU = ctx.watch<AuthProvider>().currentUser;
+                      final hasPremium = currentU?.isPremium ?? false;
                       final currentTheme = ProfileColorTheme.fromId(currentU?.profileColor);
 
                       return Container(
                         decoration: BoxDecoration(
-                          color: const Color(0xFF191919),
+                          color: hasPremium ? const Color(0xFF191919) : const Color(0xFF141414),
                           borderRadius: BorderRadius.circular(22),
-                          border: Border.all(color: const Color(0x1AFFFFFF), width: 1.0),
+                          border: Border.all(
+                            color: hasPremium ? const Color(0x1AFFFFFF) : const Color(0x0FFFFFFF),
+                            width: 1.0,
+                          ),
                         ),
                         clipBehavior: Clip.antiAlias,
                         child: Material(
                           color: Colors.transparent,
                           child: InkWell(
                             onTap: () {
+                              if (!hasPremium) {
+                                HapticFeedback.lightImpact();
+                                ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: const Row(
+                                      children: [
+                                        PremiumBadge(size: 18),
+                                        SizedBox(width: 10),
+                                        Expanded(
+                                          child: Text(
+                                            'Установить цвет профиля можно только с Portal Premium',
+                                            style: TextStyle(
+                                              fontFamily: AppTheme.fontText,
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    backgroundColor: const Color(0xFF1C1C1E),
+                                    duration: const Duration(seconds: 2),
+                                    behavior: SnackBarBehavior.floating,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                  ),
+                                );
+                                return;
+                              }
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(builder: (context) => const ProfileColorScreen()),
@@ -1800,44 +1834,47 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                                     width: 32,
                                     height: 32,
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFF34C759),
+                                      color: hasPremium ? const Color(0xFF34C759) : const Color(0xFF3A3A3C),
                                       borderRadius: BorderRadius.circular(8.5),
                                     ),
-                                    child: const Center(
+                                    child: Center(
                                       child: Icon(
                                         Icons.palette_rounded,
-                                        color: Colors.white,
+                                        color: hasPremium ? Colors.white : const Color(0xFF8E8E93),
                                         size: 19,
                                       ),
                                     ),
                                   ),
                                   const SizedBox(width: 14),
-                                  const Text(
+                                  Text(
                                     'Цвет профиля',
                                     style: TextStyle(
                                       fontFamily: AppTheme.fontDisplay,
                                       fontSize: 15.5,
                                       fontWeight: FontWeight.w500,
-                                      color: Colors.white,
+                                      color: hasPremium ? Colors.white : const Color(0xFF8E8E93),
                                     ),
                                   ),
                                   const Spacer(),
                                   Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Container(
-                                        width: 16,
-                                        height: 16,
-                                        decoration: BoxDecoration(
-                                          shape: BoxShape.circle,
-                                          color: currentTheme.isDuoTone ? null : currentTheme.previewColors.first,
-                                          gradient: currentTheme.isDuoTone
-                                              ? LinearGradient(
-                                                  begin: Alignment.topLeft,
-                                                  end: Alignment.bottomRight,
-                                                  colors: currentTheme.previewColors,
-                                                )
-                                              : null,
+                                      Opacity(
+                                        opacity: hasPremium ? 1.0 : 0.45,
+                                        child: Container(
+                                          width: 16,
+                                          height: 16,
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            color: currentTheme.isDuoTone ? null : currentTheme.previewColors.first,
+                                            gradient: currentTheme.isDuoTone
+                                                ? LinearGradient(
+                                                    begin: Alignment.topLeft,
+                                                    end: Alignment.bottomRight,
+                                                    colors: currentTheme.previewColors,
+                                                  )
+                                                : null,
+                                          ),
                                         ),
                                       ),
                                       const SizedBox(width: 8),
@@ -1850,10 +1887,10 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                                         ),
                                       ),
                                       const SizedBox(width: 6),
-                                      const Icon(
-                                        Icons.chevron_right_rounded,
-                                        color: Color(0xFF6B7280),
-                                        size: 20,
+                                      Icon(
+                                        hasPremium ? Icons.chevron_right_rounded : Icons.lock_rounded,
+                                        color: const Color(0xFF6B7280),
+                                        size: hasPremium ? 20 : 16,
                                       ),
                                     ],
                                   ),
