@@ -398,6 +398,8 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
     if (_isTypingSent) {
       WebSocketService.instance.sendTyping(widget.chat.id, isTyping: false);
     }
+    _textFocusNode.unfocus();
+    FocusManager.instance.primaryFocus?.unfocus();
     _textController.dispose();
     _textFocusNode.dispose();
     _scrollController.dispose();
@@ -947,6 +949,9 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
           return;
         }
         if (didPop) {
+          _textFocusNode.unfocus();
+          FocusManager.instance.primaryFocus?.unfocus();
+          SystemChannels.textInput.invokeMethod('TextInput.hide');
           context.read<ChatProvider>().closeChat();
         }
       },
@@ -1512,6 +1517,9 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                     alignment: Alignment.centerLeft,
                     child: GestureDetector(
                       onTap: () {
+                        _textFocusNode.unfocus();
+                        FocusManager.instance.primaryFocus?.unfocus();
+                        SystemChannels.textInput.invokeMethod('TextInput.hide');
                         context.read<ChatProvider>().closeChat();
                         Navigator.pop(context);
                       },

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../../models/chat.dart';
 import '../../../providers/auth_provider.dart';
@@ -27,6 +28,7 @@ class ChatsTab extends StatefulWidget {
 
 class _ChatsTabState extends State<ChatsTab> with SingleTickerProviderStateMixin {
   final _searchController = TextEditingController();
+  final _searchFocusNode = FocusNode();
   String _searchQuery = '';
   Timer? _debounceTimer;
   bool _isSearching = false;
@@ -52,6 +54,7 @@ class _ChatsTabState extends State<ChatsTab> with SingleTickerProviderStateMixin
     _shimmerController.dispose();
     _debounceTimer?.cancel();
     _searchController.dispose();
+    _searchFocusNode.dispose();
     super.dispose();
   }
 
@@ -716,6 +719,7 @@ class _ChatsTabState extends State<ChatsTab> with SingleTickerProviderStateMixin
                     Expanded(
                       child: TextField(
                         controller: _searchController,
+                        focusNode: _searchFocusNode,
                         onChanged: _onSearchChanged,
                         style: const TextStyle(
                           fontFamily: AppTheme.fontText,
@@ -973,6 +977,8 @@ class _ChatsTabState extends State<ChatsTab> with SingleTickerProviderStateMixin
         children: [
           InkWell(
             onTap: () {
+              _searchFocusNode.unfocus();
+              FocusManager.instance.primaryFocus?.unfocus();
               context.read<ChatProvider>().preloadChat(
                 chat.id,
                 participantId: (chat.isChannel || chat.isGroup) ? null : chat.participantId,
@@ -983,7 +989,11 @@ class _ChatsTabState extends State<ChatsTab> with SingleTickerProviderStateMixin
                 TelegramChatRoute(
                   builder: (context) => ChatScreen(chat: chat),
                 ),
-              );
+              ).then((_) {
+                _searchFocusNode.unfocus();
+                FocusManager.instance.primaryFocus?.unfocus();
+                SystemChannels.textInput.invokeMethod('TextInput.hide');
+              });
             },
             onLongPress: () => _showChatContextMenu(context, chat),
             splashColor: const Color(0x0FFFFFFF),
