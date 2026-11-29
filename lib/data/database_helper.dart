@@ -1261,28 +1261,63 @@ class DatabaseHelper {
   }
 
   // Обновление последнего сообщения в чате
-  Future<void> updateChatLastMessage(int chatId, String text, String time, {int unreadDelta = 0}) async {
+  Future<void> updateChatLastMessage(
+    int chatId,
+    String text,
+    String time, {
+    int unreadDelta = 0,
+    int? exactUnreadCount,
+    bool force = false,
+  }) async {
     final db = await instance.database;
     final nowStr = DateTime.now().toIso8601String();
-    if (unreadDelta > 0) {
-      await db.rawUpdate('''
+    final timeClause = force
+        ? ''
+        : "AND (last_message_time IS NULL OR last_message_time <= ? OR last_message_time = '')";
+    if (exactUnreadCount != null) {
+      await db.rawUpdate(
+        '''
+        UPDATE chats 
+        SET last_message_text = ?, 
+            last_message_time = ?, 
+            unread_count = ?, 
+            updated_at = ? 
+        WHERE (id = ? OR participant_id = ?) 
+          $timeClause
+      ''',
+        force
+            ? [text, time, exactUnreadCount, nowStr, chatId, chatId]
+            : [text, time, exactUnreadCount, nowStr, chatId, chatId, time],
+      );
+    } else if (unreadDelta > 0) {
+      await db.rawUpdate(
+        '''
         UPDATE chats 
         SET last_message_text = ?, 
             last_message_time = ?, 
             unread_count = unread_count + ?, 
             updated_at = ? 
         WHERE (id = ? OR participant_id = ?) 
-          AND (last_message_time IS NULL OR last_message_time <= ? OR last_message_time = '')
-      ''', [text, time, unreadDelta, nowStr, chatId, chatId, time]);
+          $timeClause
+      ''',
+        force
+            ? [text, time, unreadDelta, nowStr, chatId, chatId]
+            : [text, time, unreadDelta, nowStr, chatId, chatId, time],
+      );
     } else {
-      await db.rawUpdate('''
+      await db.rawUpdate(
+        '''
         UPDATE chats 
         SET last_message_text = ?, 
             last_message_time = ?, 
             updated_at = ? 
         WHERE (id = ? OR participant_id = ?) 
-          AND (last_message_time IS NULL OR last_message_time <= ? OR last_message_time = '')
-      ''', [text, time, nowStr, chatId, chatId, time]);
+          $timeClause
+      ''',
+        force
+            ? [text, time, nowStr, chatId, chatId]
+            : [text, time, nowStr, chatId, chatId, time],
+      );
     }
   }
 

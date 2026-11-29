@@ -14,26 +14,45 @@ class WebSocketService {
   Timer? _reconnectTimer;
   bool _isConnected = false;
   bool _isDisposed = false;
+  bool _hasConnectedOnce = false;
+  DateTime _lastActivityTime = DateTime.now();
 
   final _eventController = StreamController<Map<String, dynamic>>.broadcast();
   Stream<Map<String, dynamic>> get events => _eventController.stream;
 
   bool get isConnected => _isConnected;
 
+  void ensureConnected() {
+    if (_isDisposed) _isDisposed = false;
+    if (!_isConnected || _channel == null) {
+      connect();
+    }
+  }
+
   Future<void> connect() async {
-    if (_isConnected) return;
+    _isDisposed = false;
+    if (_isConnected && _channel != null) return;
     final token = await SecureStorageService.instance.getToken();
     if (token == null || token.isEmpty) return;
 
     try {
       final uri = Uri.parse('${AppConstants.wsUrl}?token=$token');
       _channel = WebSocketChannel.connect(uri);
-      
+
       _isConnected = true;
+      _lastActivityTime = DateTime.now();
       _startPing();
+
+      final isReconnect = _hasConnectedOnce;
+      _hasConnectedOnce = true;
+      _eventController.add({
+        'type': 'ws_connected',
+        'isReconnect': isReconnect,
+      });
 
       _channel!.stream.listen(
         (data) {
+          _lastActivityTime = DateTime.now();
           try {
             final decoded = jsonDecode(data.toString());
             if (decoded is Map<String, dynamic>) {
@@ -65,11 +84,20 @@ class WebSocketService {
 
   void _startPing() {
     _pingTimer?.cancel();
-    _pingTimer = Timer.periodic(const Duration(seconds: 25), (_) {
+    _pingTimer = Timer.periodic(const Duration(seconds: 20), (_) {
       if (_isConnected && _channel != null) {
+        final silentDuration = DateTime.now().difference(_lastActivityTime);
+        if (silentDuration.inSeconds > 45) {
+          debugPrint('WS heartbeat timeout (${silentDuration.inSeconds}s), reconnecting...');
+          _handleDisconnect();
+          return;
+        }
         try {
           _channel!.sink.add(jsonEncode({'type': 'ping'}));
-        } catch (_) {}
+        } catch (e) {
+          debugPrint('WS ping failed: $e');
+          _handleDisconnect();
+        }
       }
     });
   }

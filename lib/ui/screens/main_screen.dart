@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/chat_provider.dart';
+import '../../services/websocket_service.dart';
 import '../theme.dart';
 import '../widgets/liquid_glass_tab_bar.dart';
 import 'tabs/chats_tab.dart';
@@ -17,13 +18,14 @@ class MainScreen extends StatefulWidget {
   State<MainScreen> createState() => _MainScreenState();
 }
 
-class _MainScreenState extends State<MainScreen> {
+class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   int _activeTabIndex = 2; // Default to Chats tab (index 2)
   late final PageController _pageController;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _pageController = PageController(initialPage: _activeTabIndex);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -36,7 +38,21 @@ class _MainScreenState extends State<MainScreen> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      WebSocketService.instance.ensureConnected();
+      final chatProvider = context.read<ChatProvider>();
+      final authProvider = context.read<AuthProvider>();
+      chatProvider.syncBootstrap(
+        silent: true,
+        onUserLoaded: (user) => authProvider.setCurrentUser(user),
+      );
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _pageController.dispose();
     super.dispose();
   }

@@ -34,6 +34,8 @@ class ChatProvider with ChangeNotifier {
 
   StreamSubscription? _wsSubscription;
   Future<void>? _ongoingSync;
+  Timer? _backgroundSyncTimer;
+  Function(User)? _onUserLoadedCallback;
 
   List<Chat> get chats => _chats;
   int? get activeChatId => _activeChatId;
@@ -65,8 +67,21 @@ class ChatProvider with ChangeNotifier {
   }
 
   void init({Function(User)? onUserLoaded}) {
+    _onUserLoadedCallback = onUserLoaded;
     _listenToWebSocket();
+    WebSocketService.instance.ensureConnected();
+    _startBackgroundSyncTimer();
     loadLocalData(onUserLoaded: onUserLoaded);
+  }
+
+  void _startBackgroundSyncTimer() {
+    _backgroundSyncTimer?.cancel();
+    _backgroundSyncTimer = Timer.periodic(const Duration(seconds: 15), (_) {
+      WebSocketService.instance.ensureConnected();
+      if (!_isSyncing) {
+        syncBootstrap(silent: true, onUserLoaded: _onUserLoadedCallback);
+      }
+    });
   }
 
   void _listenToWebSocket() {
@@ -100,18 +115,23 @@ class ChatProvider with ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> syncBootstrap({Function(User)? onUserLoaded}) {
+  Future<void> syncBootstrap({Function(User)? onUserLoaded, bool silent = false}) {
     if (_isSyncing && _ongoingSync != null) {
       return _ongoingSync!;
     }
-    _ongoingSync = _executeSyncBootstrap(onUserLoaded: onUserLoaded);
+    _ongoingSync = _executeSyncBootstrap(
+      onUserLoaded: onUserLoaded ?? _onUserLoadedCallback,
+      silent: silent,
+    );
     return _ongoingSync!;
   }
 
-  Future<void> _executeSyncBootstrap({Function(User)? onUserLoaded}) async {
+  Future<void> _executeSyncBootstrap({Function(User)? onUserLoaded, bool silent = false}) async {
     _isSyncing = true;
     _syncError = null;
-    notifyListeners();
+    if (!silent) {
+      notifyListeners();
+    }
 
     try {
       final data = await ApiService.instance.getBootstrap();
@@ -1103,10 +1123,115 @@ class ChatProvider with ChangeNotifier {
     });
   }
 
+  void _sortChatsInMemory() {
+    _chats.sort((a, b) {
+      if (a.isPinned != b.isPinned) {
+        return a.isPinned ? -1 : 1;
+      }
+      final aDate = DateTime.tryParse(a.lastMessageTime);
+      final bDate = DateTime.tryParse(b.lastMessageTime);
+      if (aDate != null && bDate != null) {
+        final cmp = bDate.compareTo(aDate);
+        if (cmp != 0) return cmp;
+      } else {
+        final cmp = b.lastMessageTime.compareTo(a.lastMessageTime);
+        if (cmp != 0) return cmp;
+      }
+      return b.id.compareTo(a.id);
+    });
+  }
+
+  Future<void> _updateChatLastMessageRealtime(
+    int chatId,
+    String text,
+    String createdAt, {
+    int unreadDelta = 0,
+    int? exactUnreadCount,
+  }) async {
+    final idx = _chats.indexWhere(
+      (c) => c.id == chatId || (!c.isChannel && !c.isGroup && c.participantId == chatId),
+    );
+
+    if (idx != -1) {
+      final old = _chats[idx];
+      final nextUnread = exactUnreadCount ?? (old.unreadCount + unreadDelta);
+      _chats[idx] = old.copyWith(
+        lastMessageText: text,
+        lastMessageTime: createdAt,
+        unreadCount: nextUnread < 0 ? 0 : nextUnread,
+      );
+      _sortChatsInMemory();
+      notifyListeners();
+
+      await DatabaseHelper.instance.updateChatLastMessage(
+        chatId,
+        text,
+        createdAt,
+        unreadDelta: unreadDelta,
+        exactUnreadCount: exactUnreadCount,
+        force: true,
+      );
+    } else {
+      // Новый чат, которого ещё нет в локальной базе — подтягиваем в фоне без pull-to-refresh
+      await DatabaseHelper.instance.updateChatLastMessage(
+        chatId,
+        text,
+        createdAt,
+        unreadDelta: unreadDelta,
+        exactUnreadCount: exactUnreadCount,
+        force: true,
+      );
+      await syncBootstrap(silent: true, onUserLoaded: _onUserLoadedCallback);
+    }
+  }
+
   void _handleWebSocketEvent(Map<String, dynamic> event) async {
     final type = event['type']?.toString();
 
     switch (type) {
+      case 'ws_connected':
+        if (event['isReconnect'] == true && !_isSyncing) {
+          syncBootstrap(silent: true, onUserLoaded: _onUserLoadedCallback);
+        }
+        break;
+
+      case 'chat_updated':
+        final rawChatId = event['chatId'] ?? event['chat_id'];
+        final cId = rawChatId is int ? rawChatId : int.tryParse(rawChatId?.toString() ?? '') ?? 0;
+        if (cId > 0) {
+          final lastMsgMap = event['lastMessage'];
+          String text = '';
+          String createdAt = DateTime.now().toIso8601String();
+          int senderId = 0;
+          if (lastMsgMap is Map<String, dynamic>) {
+            text = lastMsgMap['text']?.toString() ?? '';
+            createdAt = lastMsgMap['created_at']?.toString() ??
+                lastMsgMap['createdAt']?.toString() ??
+                createdAt;
+            senderId = lastMsgMap['sender_id'] is int
+                ? lastMsgMap['sender_id'] as int
+                : int.tryParse(lastMsgMap['sender_id']?.toString() ?? '') ?? 0;
+          } else if (lastMsgMap is String) {
+            text = lastMsgMap;
+          }
+          final rawUnread = event['unreadCount'] ?? event['unread_count'];
+          final serverUnread = rawUnread is int ? rawUnread : int.tryParse(rawUnread?.toString() ?? '');
+          final isChatActive = (_activeChatId != null &&
+              (_activeChatId == cId || (_activeChatParticipantId != null && _activeChatParticipantId == cId)));
+          final currentUserId = await SecureStorageService.instance.getCurrentUserId() ?? 0;
+          final isFromMe = senderId > 0 && currentUserId > 0 && senderId == currentUserId;
+
+          if (text.isNotEmpty) {
+            await _updateChatLastMessageRealtime(
+              cId,
+              text,
+              createdAt,
+              exactUnreadCount: (isChatActive || isFromMe) ? 0 : serverUnread,
+            );
+          }
+        }
+        break;
+
       case 'new_message':
         final msgData = event['message'];
         if (msgData is Map<String, dynamic>) {
@@ -1201,17 +1326,15 @@ class ChatProvider with ChangeNotifier {
             }
           }
 
-          // Обновляем список чатов
+          // Обновляем список чатов мгновенно в реальном времени
           // Если сообщение от нас ИЛИ чат открыт прямо сейчас — не увеличиваем unread
           final unreadDelta = (isChatActive || isFromMe) ? 0 : 1;
-          await DatabaseHelper.instance.updateChatLastMessage(
+          await _updateChatLastMessageRealtime(
             msg.chatId,
             msg.text,
             msg.createdAt,
             unreadDelta: unreadDelta,
           );
-          _chats = await DatabaseHelper.instance.getChats();
-          notifyListeners();
         }
         break;
 
@@ -1511,6 +1634,7 @@ class ChatProvider with ChangeNotifier {
 
   @override
   void dispose() {
+    _backgroundSyncTimer?.cancel();
     _wsSubscription?.cancel();
     super.dispose();
   }
