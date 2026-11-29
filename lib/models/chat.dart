@@ -114,6 +114,9 @@ class Chat {
 
   String get displayLastMessage {
     final text = lastMessageText.trim();
+    if (text.startsWith('[PORTAL_SYSTEM]:')) {
+      return text.substring('[PORTAL_SYSTEM]:'.length).trim();
+    }
     if (text.startsWith('[PORTAL_FORWARD]:') || text.contains('[PORTAL_FORWARD]:')) {
       try {
         final startIdx = text.indexOf('{');

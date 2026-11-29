@@ -47,15 +47,19 @@ class ChatProvider with ChangeNotifier {
   Message? getPinnedMessage(int chatId) => _pinnedMessages[chatId];
   List<MessageReaction> getMessageReactions(int messageId) => _reactionsByMessage[messageId] ?? [];
 
-  List<Message> get activeMessages {
-    if (_activeChatId == null) return [];
-    final list = _messagesByChat[_activeChatId];
+  List<Message> getMessagesForChat(int chatId, {int? participantId}) {
+    final list = _messagesByChat[chatId];
     if (list != null && list.isNotEmpty) return list;
-    if (_activeChatParticipantId != null) {
-      final pList = _messagesByChat[_activeChatParticipantId!];
+    if (participantId != null) {
+      final pList = _messagesByChat[participantId];
       if (pList != null && pList.isNotEmpty) return pList;
     }
     return list ?? [];
+  }
+
+  List<Message> get activeMessages {
+    if (_activeChatId == null) return [];
+    return getMessagesForChat(_activeChatId!, participantId: _activeChatParticipantId);
   }
 
   bool isUserTyping(int chatId) {
@@ -493,7 +497,10 @@ class ChatProvider with ChangeNotifier {
     }
   }
 
-  void closeChat() {
+  void closeChat({int? chatId}) {
+    if (chatId != null && _activeChatId != null && _activeChatId != chatId) {
+      return;
+    }
     _activeChatId = null;
     _activeChatParticipantId = null;
     notifyListeners();
@@ -1272,15 +1279,18 @@ class ChatProvider with ChangeNotifier {
           final currentUserId = await SecureStorageService.instance.getCurrentUserId() ?? 0;
           final isFromMe = (msg.senderId > 0 && currentUserId > 0 && msg.senderId == currentUserId);
 
-          final isChatActive = (_activeChatId != null &&
+          final isGroupOrChannelMsg = _chats.any((c) => c.id == msg.chatId && (c.isGroup || c.isChannel)) ||
+              msg.text.trim().startsWith('[PORTAL_SYSTEM]:');
+          final isChatActive = _activeChatId != null &&
               (_activeChatId == msg.chatId ||
-                  (_activeChatParticipantId != null &&
-                      (_activeChatParticipantId == msg.chatId || _activeChatParticipantId == msg.senderId))));
+                  (!isGroupOrChannelMsg &&
+                      _activeChatParticipantId != null &&
+                      _activeChatParticipantId == msg.chatId));
 
-          // Если чат открыт на экране
-          if (isChatActive) {
-            final activeKey = _activeChatId ?? msg.chatId;
-            final list = _messagesByChat[activeKey] ?? [];
+          // Обновляем кэш сообщений в памяти для целевого чата
+          final targetKey = isChatActive ? (_activeChatId ?? msg.chatId) : msg.chatId;
+          if (isChatActive || _messagesByChat.containsKey(targetKey)) {
+            final list = List<Message>.from(_messagesByChat[targetKey] ?? []);
 
             // 1. Проверяем: сообщение уже есть в списке по id?
             if (!list.any((m) => m.id == msg.id)) {
@@ -1305,15 +1315,14 @@ class ChatProvider with ChangeNotifier {
               }
 
               _deduplicateMessages(list);
-
-              _messagesByChat[activeKey] = list;
-              if (_activeChatParticipantId != null) {
+              _messagesByChat[targetKey] = list;
+              if (isChatActive && !isGroupOrChannelMsg && _activeChatParticipantId != null) {
                 _messagesByChat[_activeChatParticipantId!] = list;
               }
-              if (msg.chatId != activeKey) {
-                _messagesByChat[msg.chatId] = list;
-              }
             }
+          }
+
+          if (isChatActive) {
             // ТОЛЬКО для входящих сообщений (не от нас!) помечаем как прочитанные
             if (!isFromMe) {
               if (msg.id > 0) {

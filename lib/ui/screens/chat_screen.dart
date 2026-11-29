@@ -394,7 +394,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
 
   @override
   void dispose() {
-    _chatProvider?.closeChat();
+    _chatProvider?.closeChat(chatId: widget.chat.id);
     if (_isTypingSent) {
       WebSocketService.instance.sendTyping(widget.chat.id, isTyping: false);
     }
@@ -796,7 +796,10 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
 
   void _scrollToMessage(int messageId) {
     final chatProvider = context.read<ChatProvider>();
-    final messages = chatProvider.activeMessages;
+    final messages = chatProvider.getMessagesForChat(
+      widget.chat.id,
+      participantId: (widget.chat.isChannel || widget.chat.isGroup) ? null : widget.chat.participantId,
+    );
     final idx = messages.indexWhere((m) => m.id == messageId);
     if (idx == -1) return;
 
@@ -877,7 +880,32 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
     final auth = context.watch<AuthProvider>();
     final chatProvider = context.watch<ChatProvider>();
     final currentUserId = auth.currentUser?.id ?? 0;
-    final messages = chatProvider.activeMessages;
+    final isTyping = chatProvider.isUserTyping(widget.chat.id);
+    final isGroup = widget.chat.isGroup || widget.chat.type == 'group';
+    final isChannel = widget.chat.isChannel || widget.chat.type == 'channel';
+
+    Chat currentChat = chatProvider.chats.firstWhere(
+      (c) => (isGroup ? c.isGroup : (c.isChannel == isChannel)) && c.id == widget.chat.id,
+      orElse: () => widget.chat,
+    );
+
+    if (isGroup && !currentChat.isGroup) {
+      currentChat = currentChat.copyWith(
+        isGroupChat: true,
+        type: 'group',
+        participantId: null,
+        membersCount: widget.chat.membersCount > 0 ? widget.chat.membersCount : currentChat.membersCount,
+        inviteCode: widget.chat.inviteCode ?? currentChat.inviteCode,
+      );
+    }
+
+    final rawMessages = chatProvider.getMessagesForChat(
+      currentChat.id,
+      participantId: (currentChat.isChannel || currentChat.isGroup) ? null : currentChat.participantId,
+    );
+    final messages = currentChat.isGroup
+        ? rawMessages
+        : rawMessages.where((m) => !m.text.trim().startsWith('[PORTAL_SYSTEM]:')).toList();
     if (!_isInitialMessagesRecorded) {
       if (!chatProvider.isLoading || messages.isNotEmpty) {
         for (final m in messages) {
@@ -899,25 +927,6 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
           }
         });
       }
-    }
-
-    final isTyping = chatProvider.isUserTyping(widget.chat.id);
-    final isGroup = widget.chat.isGroup || widget.chat.type == 'group';
-    final isChannel = widget.chat.isChannel || widget.chat.type == 'channel';
-
-    Chat currentChat = chatProvider.chats.firstWhere(
-      (c) => (isGroup ? c.isGroup : (c.isChannel == isChannel)) && c.id == widget.chat.id,
-      orElse: () => widget.chat,
-    );
-
-    if (isGroup && !currentChat.isGroup) {
-      currentChat = currentChat.copyWith(
-        isGroupChat: true,
-        type: 'group',
-        participantId: null,
-        membersCount: widget.chat.membersCount > 0 ? widget.chat.membersCount : currentChat.membersCount,
-        inviteCode: widget.chat.inviteCode ?? currentChat.inviteCode,
-      );
     }
 
     final isChannelOwner = currentChat.isChannel &&
@@ -952,7 +961,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
           _textFocusNode.unfocus();
           FocusManager.instance.primaryFocus?.unfocus();
           SystemChannels.textInput.invokeMethod('TextInput.hide');
-          context.read<ChatProvider>().closeChat();
+          context.read<ChatProvider>().closeChat(chatId: widget.chat.id);
         }
       },
       child: Scaffold(
@@ -998,6 +1007,24 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                               final msg = messages[index];
                               final prevMsg = index > 0 ? messages[index - 1] : null;
                               final showDate = prevMsg == null || _getDayKey(msg.createdAt) != _getDayKey(prevMsg.createdAt);
+
+                              final isSystemMsg = msg.text.trim().startsWith('[PORTAL_SYSTEM]:');
+                              if (isSystemMsg) {
+                                final sysText = msg.text.trim().substring('[PORTAL_SYSTEM]:'.length).trim();
+                                final sysWidget = _buildDateBadge(sysText);
+                                if (showDate) {
+                                  return RepaintBoundary(
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        _buildDateBadge(_formatDateBadge(msg.createdAt)),
+                                        sysWidget,
+                                      ],
+                                    ),
+                                  );
+                                }
+                                return RepaintBoundary(child: sysWidget);
+                              }
 
                               final isMe = msg.senderId == currentUserId;
                               Widget cardWidget;
@@ -1520,7 +1547,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                         _textFocusNode.unfocus();
                         FocusManager.instance.primaryFocus?.unfocus();
                         SystemChannels.textInput.invokeMethod('TextInput.hide');
-                        context.read<ChatProvider>().closeChat();
+                        context.read<ChatProvider>().closeChat(chatId: widget.chat.id);
                         Navigator.pop(context);
                       },
                       child: Container(
@@ -3586,7 +3613,10 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
 
   // Reply preview banner inside the message bubble
   Widget _buildReplyPreviewInBubble(int replyToId) {
-    final messages = context.read<ChatProvider>().activeMessages;
+    final messages = context.read<ChatProvider>().getMessagesForChat(
+      widget.chat.id,
+      participantId: (widget.chat.isChannel || widget.chat.isGroup) ? null : widget.chat.participantId,
+    );
     Message? targetMsg;
     for (final m in messages) {
       if (m.id == replyToId) {
