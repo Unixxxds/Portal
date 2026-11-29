@@ -30,7 +30,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
   bool _isUploadingAvatar = false;
   bool _isSubmitting = false;
 
-  bool _isPublic = false; // false = РџСЂРёРІР°С‚РЅР°СЏ, true = РџСѓР±Р»РёС‡РЅР°СЏ
+  bool _isPublic = false; // false = Приватная, true = Публичная
   late String _generatedInviteCode;
 
   Timer? _debounceTimer;
@@ -42,7 +42,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
   void initState() {
     super.initState();
     _generatedInviteCode = _generateRandomCode();
-    _usernameStatusMessage = 'РћС‚ 3 РґРѕ 16 СЃРёРјРІРѕР»РѕРІ (Р»Р°С‚РёРЅРёС†Р°, С†РёС„СЂС‹, _)';
+    _usernameStatusMessage = 'От 3 до 16 символов (латиница, цифры, _)';
   }
 
   String _generateRandomCode() {
@@ -68,7 +68,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
       setState(() {
         _isCheckingUsername = false;
         _isUsernameAvailable = null;
-        _usernameStatusMessage = 'РћС‚ 3 РґРѕ 16 СЃРёРјРІРѕР»РѕРІ (Р»Р°С‚РёРЅРёС†Р°, С†РёС„СЂС‹, _)';
+        _usernameStatusMessage = 'От 3 до 16 символов (латиница, цифры, _)';
       });
       return;
     }
@@ -77,7 +77,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
       setState(() {
         _isCheckingUsername = false;
         _isUsernameAvailable = false;
-        _usernameStatusMessage = 'РњРёРЅРёРјСѓРј 3 СЃРёРјРІРѕР»Р°';
+        _usernameStatusMessage = 'Минимум 3 символа';
       });
       return;
     }
@@ -86,7 +86,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
       setState(() {
         _isCheckingUsername = false;
         _isUsernameAvailable = false;
-        _usernameStatusMessage = 'РњР°РєСЃРёРјСѓРј 16 СЃРёРјРІРѕР»РѕРІ';
+        _usernameStatusMessage = 'Максимум 16 символов';
       });
       return;
     }
@@ -95,7 +95,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
       setState(() {
         _isCheckingUsername = false;
         _isUsernameAvailable = false;
-        _usernameStatusMessage = 'Р Р°Р·СЂРµС€РµРЅС‹ С‚РѕР»СЊРєРѕ Р»Р°С‚РёРЅСЃРєРёРµ Р±СѓРєРІС‹, С†РёС„СЂС‹ Рё _';
+        _usernameStatusMessage = 'Разрешены только латинские буквы, цифры и _';
       });
       return;
     }
@@ -103,7 +103,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
     setState(() {
       _isCheckingUsername = true;
       _isUsernameAvailable = null;
-      _usernameStatusMessage = 'РџСЂРѕРІРµСЂРєР° РґРѕСЃС‚СѓРїРЅРѕСЃС‚Рё...';
+      _usernameStatusMessage = 'Проверка доступности...';
     });
 
     _debounceTimer = Timer(const Duration(milliseconds: 350), () async {
@@ -113,9 +113,9 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
         _isCheckingUsername = false;
         _isUsernameAvailable = available;
         if (available) {
-          _usernameStatusMessage = 'РРјСЏ РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ @$clean СЃРІРѕР±РѕРґРЅРѕ';
+          _usernameStatusMessage = 'Имя пользователя @$clean свободно';
         } else {
-          _usernameStatusMessage = 'Р­С‚Рѕ РёРјСЏ РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ СѓР¶Рµ Р·Р°РЅСЏС‚Рѕ';
+          _usernameStatusMessage = 'Это имя пользователя уже занято';
         }
       });
     });
@@ -130,8 +130,8 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
         const script = r"""
 Add-Type -AssemblyName System.Windows.Forms
 $dialog = New-Object System.Windows.Forms.OpenFileDialog
-$dialog.Title = 'Р’С‹Р±РµСЂРёС‚Рµ Р°РІР°С‚Р°СЂРєСѓ РіСЂСѓРїРїС‹'
-$dialog.Filter = 'РР·РѕР±СЂР°Р¶РµРЅРёСЏ (*.png;*.jpg;*.jpeg;*.webp)|*.png;*.jpg;*.jpeg;*.webp|Р’СЃРµ С„Р°Р№Р»С‹ (*.*)|*.*'
+$dialog.Title = 'Выберите аватарку группы'
+$dialog.Filter = 'Изображения (*.png;*.jpg;*.jpeg;*.webp)|*.png;*.jpg;*.jpeg;*.webp|Все файлы (*.*)|*.*'
 if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
     Write-Output $dialog.FileName
 }
@@ -190,7 +190,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
     if (title.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text('Р’РІРµРґРёС‚Рµ РЅР°Р·РІР°РЅРёРµ РіСЂСѓРїРїС‹'),
+          content: const Text('Введите название группы'),
           behavior: SnackBarBehavior.floating,
           backgroundColor: const Color(0xFF191919),
           shape: const StadiumBorder(side: BorderSide(color: Color(0x22FFFFFF), width: 0.8)),
@@ -203,7 +203,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
       if (username.length < 3) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const Text('Р’РІРµРґРёС‚Рµ РёРјСЏ РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ РґР»СЏ РїСѓР±Р»РёС‡РЅРѕР№ РіСЂСѓРїРїС‹ (РѕС‚ 3 СЃРёРјРІРѕР»РѕРІ)'),
+            content: const Text('Введите имя пользователя для публичной группы (от 3 символов)'),
             behavior: SnackBarBehavior.floating,
             backgroundColor: const Color(0xFF191919),
             shape: const StadiumBorder(side: BorderSide(color: Color(0x22FFFFFF), width: 0.8)),
@@ -214,7 +214,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
       if (_isUsernameAvailable != true) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const Text('Р’С‹Р±СЂР°РЅРЅРѕРµ РёРјСЏ РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ РЅРµРґРѕСЃС‚СѓРїРЅРѕ'),
+            content: const Text('Выбранное имя пользователя недоступно'),
             behavior: SnackBarBehavior.floating,
             backgroundColor: const Color(0xFF191919),
             shape: const StadiumBorder(side: BorderSide(color: Color(0x22FFFFFF), width: 0.8)),
@@ -255,7 +255,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Р“СЂСѓРїРїР° В«$titleВ» СѓСЃРїРµС€РЅРѕ СЃРѕР·РґР°РЅР°!'),
+          content: Text('Группа «$title» успешно создана!'),
           behavior: SnackBarBehavior.floating,
           backgroundColor: const Color(0xFF191919),
           shape: const StadiumBorder(side: BorderSide(color: Color(0x22FFFFFF), width: 0.8)),
@@ -299,7 +299,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
       setState(() => _isSubmitting = false);
       String errorMsg = e.toString().replaceAll('Exception: ', '');
       if (errorMsg.contains('502') || errorMsg.contains('status code of 502')) {
-        errorMsg = 'РЎРµСЂРІРµСЂ РІСЂРµРјРµРЅРЅРѕ РЅРµРґРѕСЃС‚СѓРїРµРЅ (502 Bad Gateway). РћР±РЅРѕРІРёС‚Рµ Рё РїРµСЂРµР·Р°РїСѓСЃС‚РёС‚Рµ Р±СЌРєРµРЅРґ РЅР° СЃРµСЂРІРµСЂРµ.';
+        errorMsg = 'Сервер временно недоступен (502 Bad Gateway). Обновите и перезапустите бэкенд на сервере.';
       }
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -317,7 +317,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
     Clipboard.setData(ClipboardData(text: 'https://portalmsg.ru/$_generatedInviteCode'));
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: const Text('РЎСЃС‹Р»РєР° СЃРєРѕРїРёСЂРѕРІР°РЅР° РІ Р±СѓС„РµСЂ РѕР±РјРµРЅР°'),
+        content: const Text('Ссылка скопирована в буфер обмена'),
         behavior: SnackBarBehavior.floating,
         backgroundColor: const Color(0xFF191919),
         shape: const StadiumBorder(side: BorderSide(color: Color(0x22FFFFFF), width: 0.8)),
@@ -361,7 +361,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                   const Expanded(
                     child: Center(
                       child: Text(
-                        'РќРѕРІР°СЏ РіСЂСѓРїРїР°',
+                        'Новая группа',
                         style: TextStyle(
                           color: Colors.white,
                           fontSize: 17,
@@ -442,7 +442,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                     GestureDetector(
                       onTap: _pickAvatar,
                       child: Text(
-                        _localAvatarPath == null ? 'РЈСЃС‚Р°РЅРѕРІРёС‚СЊ С„РѕС‚Рѕ' : 'РР·РјРµРЅРёС‚СЊ С„РѕС‚Рѕ',
+                        _localAvatarPath == null ? 'Установить фото' : 'Изменить фото',
                         style: const TextStyle(
                           color: Color(0xFF2990FF),
                           fontSize: 14,
@@ -469,7 +469,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                           fontFamily: AppTheme.fontText,
                         ),
                         decoration: const InputDecoration(
-                          hintText: 'РќР°Р·РІР°РЅРёРµ РіСЂСѓРїРїС‹',
+                          hintText: 'Название группы',
                           hintStyle: TextStyle(
                             color: Color(0xFF636366),
                             fontSize: 16,
@@ -499,7 +499,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                           fontFamily: AppTheme.fontText,
                         ),
                         decoration: const InputDecoration(
-                          hintText: 'РћРїРёСЃР°РЅРёРµ (РЅРµРѕР±СЏР·Р°С‚РµР»СЊРЅРѕ)',
+                          hintText: 'Описание (необязательно)',
                           hintStyle: TextStyle(
                             color: Color(0xFF636366),
                             fontSize: 15,
@@ -512,11 +512,11 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
 
                     const SizedBox(height: 28),
 
-                    // Group Type Selector (РџСЂРёРІР°С‚РЅР°СЏ / РџСѓР±Р»РёС‡РЅР°СЏ)
+                    // Group Type Selector (Приватная / Публичная)
                     Align(
                       alignment: Alignment.centerLeft,
                       child: Text(
-                        'РўРРџ Р“Р РЈРџРџР«',
+                        'ТИП ГРУППЫ',
                         style: TextStyle(
                           color: Colors.white.withOpacity(0.5),
                           fontSize: 12.5,
@@ -535,7 +535,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                       ),
                       child: Column(
                         children: [
-                          // Option 1: РџСЂРёРІР°С‚РЅР°СЏ
+                          // Option 1: Приватная
                           InkWell(
                             onTap: () {
                               HapticFeedback.selectionClick();
@@ -557,7 +557,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
                                         Text(
-                                          'РџСЂРёРІР°С‚РЅР°СЏ',
+                                          'Приватная',
                                           style: TextStyle(
                                             color: Colors.white,
                                             fontSize: 16,
@@ -567,7 +567,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                                         ),
                                         const SizedBox(height: 2),
                                         const Text(
-                                          'Р’С…РѕРґ С‚РѕР»СЊРєРѕ РїРѕ СѓРЅРёРєР°Р»СЊРЅРѕР№ СЃСЃС‹Р»РєРµ',
+                                          'Вход только по уникальной ссылке',
                                           style: TextStyle(
                                             color: Color(0xFF8E8E93),
                                             fontSize: 13,
@@ -590,7 +590,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
 
                           const Divider(height: 1, color: Color(0xFF2C2C2E), indent: 52),
 
-                          // Option 2: РџСѓР±Р»РёС‡РЅР°СЏ
+                          // Option 2: Публичная
                           InkWell(
                             onTap: () {
                               HapticFeedback.selectionClick();
@@ -612,7 +612,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
                                         Text(
-                                          'РџСѓР±Р»РёС‡РЅР°СЏ',
+                                          'Публичная',
                                           style: TextStyle(
                                             color: Colors.white,
                                             fontSize: 16,
@@ -622,7 +622,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                                         ),
                                         const SizedBox(height: 2),
                                         const Text(
-                                          'Р›СЋР±РѕР№ РјРѕР¶РµС‚ РЅР°Р№С‚Рё С‡РµСЂРµР· РїРѕРёСЃРє',
+                                          'Любой может найти через поиск',
                                           style: TextStyle(
                                             color: Color(0xFF8E8E93),
                                             fontSize: 13,
@@ -653,7 +653,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                       Align(
                         alignment: Alignment.centerLeft,
                         child: Text(
-                          'РЎРЎР«Р›РљРђ-РџР РР“Р›РђРЁР•РќРР•',
+                          'ССЫЛКА-ПРИГЛАШЕНИЕ',
                           style: TextStyle(
                             color: Colors.white.withOpacity(0.5),
                             fontSize: 12.5,
@@ -712,7 +712,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                       const Align(
                         alignment: Alignment.centerLeft,
                         child: Text(
-                          'РџРѕ СЌС‚РѕР№ СЃСЃС‹Р»РєРµ РїРѕР»СЊР·РѕРІР°С‚РµР»Рё СЃРјРѕРіСѓС‚ РїСЂРёСЃРѕРµРґРёРЅРёС‚СЊСЃСЏ Рє РІР°С€РµР№ РїСЂРёРІР°С‚РЅРѕР№ РіСЂСѓРїРїРµ.',
+                          'По этой ссылке пользователи смогут присоединиться к вашей приватной группе.',
                           style: TextStyle(
                             color: Color(0xFF8E8E93),
                             fontSize: 13,
@@ -727,7 +727,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                       Align(
                         alignment: Alignment.centerLeft,
                         child: Text(
-                          'Р®Р—Р•Р РќР•Р™Рњ Р“Р РЈРџРџР«',
+                          'ЮЗЕРНЕЙМ ГРУППЫ',
                           style: TextStyle(
                             color: Colors.white.withOpacity(0.5),
                             fontSize: 12.5,
@@ -795,7 +795,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                       Align(
                         alignment: Alignment.centerLeft,
                         child: Text(
-                          _usernameStatusMessage ?? 'РџРѕР»СЊР·РѕРІР°С‚РµР»Рё СЃРјРѕРіСѓС‚ РЅР°С…РѕРґРёС‚СЊ РіСЂСѓРїРїСѓ РїРѕ @$_usernameController.text',
+                          _usernameStatusMessage ?? 'Пользователи смогут находить группу по @$_usernameController.text',
                           style: TextStyle(
                             color: _isUsernameAvailable == true
                                 ? const Color(0xFF34C759)
@@ -834,7 +834,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                                 ),
                               )
                             : const Text(
-                                'РЎРѕР·РґР°С‚СЊ РіСЂСѓРїРїСѓ',
+                                'Создать группу',
                                 style: TextStyle(
                                   color: Colors.black,
                                   fontSize: 16,

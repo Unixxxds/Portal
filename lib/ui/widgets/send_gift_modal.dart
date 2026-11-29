@@ -81,7 +81,7 @@ class _SendGiftModalState extends State<SendGiftModal> {
       name: 'Lada Priora',
       assetPath: 'lib/assets/gifts/cars/lada-model-priora.png',
       price: 50,
-      description: 'Р­РєСЃРєР»СЋР·РёРІРЅР°СЏ РєРѕР»Р»РµРєС†РёСЏ CARS: Lada Priora',
+      description: 'Эксклюзивная коллекция CARS: Lada Priora',
     ),
     CatalogGiftItem(
       id: 'gargona',
@@ -89,7 +89,7 @@ class _SendGiftModalState extends State<SendGiftModal> {
       name: 'Chrome Gorgon',
       assetPath: 'lib/assets/gifts/gargona/Chrome-Gorgon.json',
       price: 50,
-      description: 'Р›РµРіРµРЅРґР°СЂРЅС‹Р№ Р°РЅРёРјРёСЂРѕРІР°РЅРЅС‹Р№ РїРѕРґР°СЂРѕРє Chrome Gorgon',
+      description: 'Легендарный анимированный подарок Chrome Gorgon',
     ),
     CatalogGiftItem(
       id: 'girl',
@@ -97,7 +97,7 @@ class _SendGiftModalState extends State<SendGiftModal> {
       name: 'Anime Girl',
       assetPath: 'lib/assets/gifts/girl/animegirl.json',
       price: 50,
-      description: 'РћС‡Р°СЂРѕРІР°С‚РµР»СЊРЅС‹Р№ Р°РЅРёРјРёСЂРѕРІР°РЅРЅС‹Р№ РїРѕРґР°СЂРѕРє Anime Girl',
+      description: 'Очаровательный анимированный подарок Anime Girl',
     ),
     CatalogGiftItem(
       id: 'theel',
@@ -105,7 +105,7 @@ class _SendGiftModalState extends State<SendGiftModal> {
       name: 'Bumblebee',
       assetPath: 'lib/assets/gifts/theel/Bumblebee.json',
       price: 50,
-      description: 'Р­РЅРµСЂРіРёС‡РЅС‹Р№ Р°РЅРёРјРёСЂРѕРІР°РЅРЅС‹Р№ РїРѕРґР°СЂРѕРє Bumblebee',
+      description: 'Энергичный анимированный подарок Bumblebee',
     ),
   ];
 
@@ -300,7 +300,7 @@ class _SendGiftModalState extends State<SendGiftModal> {
           Padding(
             padding: const EdgeInsets.only(left: 4, bottom: 14),
             child: Text(
-              'Р’С‹Р±РµСЂРёС‚Рµ РїРѕРґР°СЂРѕРє РґР»СЏ РѕС‚РїСЂР°РІРєРё ${widget.chat.title.isNotEmpty ? widget.chat.title : ''}:',
+              'Выберите подарок для отправки ${widget.chat.title.isNotEmpty ? widget.chat.title : ''}:',
               style: const TextStyle(
                 fontFamily: AppTheme.fontText,
                 fontSize: 13.5,
@@ -567,7 +567,7 @@ class _GiftConfirmModalState extends State<_GiftConfirmModal> {
     final userBalance = currentUser?.sparks ?? 0;
     if (userBalance < widget.gift.price) {
       setState(() {
-        _errorMessage = 'РќРµРґРѕСЃС‚Р°С‚РѕС‡РЅРѕ Sparks РЅР° Р±Р°Р»Р°РЅСЃРµ (РЅСѓР¶РЅРѕ ${widget.gift.price})';
+        _errorMessage = 'Недостаточно Sparks на балансе (нужно ${widget.gift.price})';
       });
       return;
     }
@@ -604,7 +604,7 @@ class _GiftConfirmModalState extends State<_GiftConfirmModal> {
       setState(() {
         _isSending = false;
         _isEditingUsername = true;
-        _errorMessage = 'РЈ РїРѕР»СѓС‡Р°С‚РµР»СЏ РЅРµ СѓРєР°Р·Р°РЅ @СЋР·РµСЂРЅРµР№Рј. Р’РІРµРґРёС‚Рµ РµРіРѕ @СЋР·РµСЂРЅРµР№Рј РЅРёР¶Рµ.';
+        _errorMessage = 'У получателя не указан @юзернейм. Введите его @юзернейм ниже.';
       });
       return;
     }
@@ -631,7 +631,7 @@ class _GiftConfirmModalState extends State<_GiftConfirmModal> {
           setState(() {
             _errorMessage = rawMsg;
             _isSending = false;
-            if (rawMsg.contains('РЅРµ РЅР°Р№РґРµРЅ') || rawMsg.contains('СЋР·РµСЂРЅРµР№Рј') || rawMsg.contains('username')) {
+            if (rawMsg.contains('не найден') || rawMsg.contains('юзернейм') || rawMsg.contains('username')) {
               _isEditingUsername = true;
             }
           });
@@ -713,7 +713,7 @@ class _GiftConfirmModalState extends State<_GiftConfirmModal> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'РџРѕРґР°СЂРѕРє "${widget.gift.name}" СѓСЃРїРµС€РЅРѕ РѕС‚РїСЂР°РІР»РµРЅ!',
+                    'Подарок "${widget.gift.name}" успешно отправлен!',
                     style: const TextStyle(
                       fontFamily: AppTheme.fontText,
                       color: Colors.white,
@@ -740,7 +740,7 @@ class _GiftConfirmModalState extends State<_GiftConfirmModal> {
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
     final screenHeight = MediaQuery.of(context).size.height;
-    final recipientName = widget.chat.title.isNotEmpty ? widget.chat.title : 'РџРѕР»СЊР·РѕРІР°С‚РµР»СЋ';
+    final recipientName = widget.chat.title.isNotEmpty ? widget.chat.title : 'Пользователю';
     final auth = context.watch<AuthProvider>();
     final balance = auth.currentUser?.sparks ?? 0;
 
@@ -963,7 +963,7 @@ class _GiftConfirmModalState extends State<_GiftConfirmModal> {
                                       color: Colors.white,
                                     ),
                                     decoration: const InputDecoration(
-                                      hintText: 'СЋР·РµСЂРЅРµР№Рј РїРѕР»СѓС‡Р°С‚РµР»СЏ',
+                                      hintText: 'юзернейм получателя',
                                       hintStyle: TextStyle(
                                         color: Color(0x66FFFFFF),
                                         fontSize: 13,
@@ -1020,8 +1020,8 @@ class _GiftConfirmModalState extends State<_GiftConfirmModal> {
                                 children: [
                                   Text(
                                     (_effectiveUsername != null && _effectiveUsername!.isNotEmpty)
-                                        ? 'РљРѕРјСѓ: $recipientName (@$_effectiveUsername)'
-                                        : 'РљРѕРјСѓ: $recipientName (СѓРєР°Р·Р°С‚СЊ @СЋР·РµСЂРЅРµР№Рј)',
+                                        ? 'Кому: $recipientName (@$_effectiveUsername)'
+                                        : 'Кому: $recipientName (указать @юзернейм)',
                                     style: const TextStyle(
                                       fontFamily: AppTheme.fontDisplay,
                                       fontSize: 13,
@@ -1065,7 +1065,7 @@ class _GiftConfirmModalState extends State<_GiftConfirmModal> {
                               color: Colors.white,
                             ),
                             decoration: InputDecoration(
-                              hintText: 'РџРѕРґРїРёСЃСЊ Рє РїРѕРґР°СЂРєСѓ (РЅРµРѕР±СЏР·Р°С‚РµР»СЊРЅРѕ)...',
+                              hintText: 'Подпись к подарку (необязательно)...',
                               hintStyle: TextStyle(
                                 fontFamily: AppTheme.fontText,
                                 fontSize: 14,
@@ -1118,7 +1118,7 @@ class _GiftConfirmModalState extends State<_GiftConfirmModal> {
                                       ),
                                       const SizedBox(width: 8),
                                       Text(
-                                        'РћС‚РїСЂР°РІРёС‚СЊ Р·Р° ${widget.gift.price} Sparks',
+                                        'Отправить за ${widget.gift.price} Sparks',
                                         style: const TextStyle(
                                           fontFamily: AppTheme.fontDisplay,
                                           fontSize: 16,

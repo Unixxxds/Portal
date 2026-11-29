@@ -61,7 +61,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     required String title,
     ImageSource source = ImageSource.gallery,
     bool pickMedia = false,
-    String filter = 'РР·РѕР±СЂР°Р¶РµРЅРёСЏ Рё Р°РЅРёРјР°С†РёРё (*.gif;*.webp;*.png;*.jpg;*.jpeg;*.mp4;*.mov)|*.gif;*.webp;*.png;*.jpg;*.jpeg;*.mp4;*.mov|РђРЅРёРјРёСЂРѕРІР°РЅРЅС‹Рµ GIF (*.gif)|*.gif|РђРЅРёРјРёСЂРѕРІР°РЅРЅС‹Рµ WebP (*.webp)|*.webp|Р’СЃРµ С„Р°Р№Р»С‹ (*.*)|*.*',
+    String filter = 'Изображения и анимации (*.gif;*.webp;*.png;*.jpg;*.jpeg;*.mp4;*.mov)|*.gif;*.webp;*.png;*.jpg;*.jpeg;*.mp4;*.mov|Анимированные GIF (*.gif)|*.gif|Анимированные WebP (*.webp)|*.webp|Все файлы (*.*)|*.*',
   }) async {
     // 1. Mobile platforms (Android / iOS)
     if (Platform.isAndroid || Platform.isIOS) {
@@ -127,7 +127,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
 
   Future<void> _uploadAvatar({ImageSource source = ImageSource.gallery}) async {
     final filePath = await _pickImage(
-      title: 'Р’С‹Р±РµСЂРёС‚Рµ Р°РІР°С‚Р°СЂРєСѓ',
+      title: 'Выберите аватарку',
       source: source,
     );
     if (filePath == null) return;
@@ -142,7 +142,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
         });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const Text('РђРІР°С‚Р°СЂРєР° СѓСЃРїРµС€РЅРѕ РѕР±РЅРѕРІР»РµРЅР°', style: TextStyle(color: Colors.white)),
+            content: const Text('Аватарка успешно обновлена', style: TextStyle(color: Colors.white)),
             backgroundColor: const Color(0xFF191919),
             duration: const Duration(seconds: 1),
             behavior: SnackBarBehavior.floating,
@@ -154,7 +154,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('РћС€РёР±РєР° Р·Р°РіСЂСѓР·РєРё: $e'),
+            content: Text('Ошибка загрузки: $e'),
             backgroundColor: const Color(0xFF191919),
           ),
         );
@@ -177,10 +177,10 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
     }
 
     final filePath = await _pickImage(
-      title: 'Р’С‹Р±РµСЂРёС‚Рµ Р±Р°РЅРЅРµСЂ РїСЂРѕС„РёР»СЏ (РїРѕРґРґРµСЂР¶РёРІР°СЋС‚СЃСЏ Live-С„РѕС‚Рѕ, Р°РЅРёРјРёСЂРѕРІР°РЅРЅС‹Рµ GIF, WebP)',
+      title: 'Выберите баннер профиля (поддерживаются Live-фото, анимированные GIF, WebP)',
       source: source,
       pickMedia: pickMedia,
-      filter: 'Р‘Р°РЅРЅРµСЂС‹ Рё Р°РЅРёРјР°С†РёРё (*.gif;*.webp;*.png;*.jpg;*.jpeg;*.mp4;*.mov)|*.gif;*.webp;*.png;*.jpg;*.jpeg;*.mp4;*.mov|РђРЅРёРјРёСЂРѕРІР°РЅРЅС‹Рµ GIF (*.gif)|*.gif|РђРЅРёРјРёСЂРѕРІР°РЅРЅС‹Рµ WebP (*.webp)|*.webp|Р’СЃРµ С„Р°Р№Р»С‹ (*.*)|*.*',
+      filter: 'Баннеры и анимации (*.gif;*.webp;*.png;*.jpg;*.jpeg;*.mp4;*.mov)|*.gif;*.webp;*.png;*.jpg;*.jpeg;*.mp4;*.mov|Анимированные GIF (*.gif)|*.gif|Анимированные WebP (*.webp)|*.webp|Все файлы (*.*)|*.*',
     );
     if (filePath == null) return;
 
@@ -194,7 +194,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
         });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const Text('Р‘Р°РЅРЅРµСЂ СѓСЃРїРµС€РЅРѕ Р·Р°РіСЂСѓР¶РµРЅ', style: TextStyle(color: Colors.white)),
+            content: const Text('Баннер успешно загружен', style: TextStyle(color: Colors.white)),
             backgroundColor: const Color(0xFF191919),
             duration: const Duration(seconds: 1),
             behavior: SnackBarBehavior.floating,
@@ -206,7 +206,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('РћС€РёР±РєР° Р·Р°РіСЂСѓР·РєРё: $e'),
+            content: Text('Ошибка загрузки: $e'),
             backgroundColor: const Color(0xFF191919),
           ),
         );
@@ -254,7 +254,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                 ),
                 const SizedBox(height: 16),
                 const Text(
-                  'Р‘Р°РЅРЅРµСЂ С‚РѕР»СЊРєРѕ СЃ Premium',
+                  'Баннер только с Premium',
                   style: TextStyle(
                     fontFamily: AppTheme.fontDisplay,
                     fontSize: 18,
@@ -265,7 +265,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                 ),
                 const SizedBox(height: 10),
                 const Text(
-                  'РЈСЃС‚Р°РЅРѕРІРєР° РєР°СЃС‚РѕРјРЅС‹С… Рё Р°РЅРёРјРёСЂРѕРІР°РЅРЅС‹С… Р±Р°РЅРЅРµСЂРѕРІ РїСЂРѕС„РёР»СЏ РґРѕСЃС‚СѓРїРЅР° РёСЃРєР»СЋС‡РёС‚РµР»СЊРЅРѕ СЃ РїРѕРґРїРёСЃРєРѕР№ Portal Premium.',
+                  'Установка кастомных и анимированных баннеров профиля доступна исключительно с подпиской Portal Premium.',
                   style: TextStyle(
                     fontFamily: AppTheme.fontText,
                     fontSize: 14,
@@ -286,7 +286,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                     ),
                     child: const Center(
                       child: Text(
-                        'РџРѕРЅСЏС‚РЅРѕ',
+                        'Понятно',
                         style: TextStyle(
                           fontFamily: AppTheme.fontDisplay,
                           color: Colors.white,
@@ -346,7 +346,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                     ),
                   ),
                   title: Text(
-                    isMobile ? 'Р’С‹Р±СЂР°С‚СЊ РёР· РіР°Р»РµСЂРµРё' : 'Р—Р°РіСЂСѓР·РёС‚СЊ С„РѕС‚Рѕ СЃ СѓСЃС‚СЂРѕР№СЃС‚РІР°',
+                    isMobile ? 'Выбрать из галереи' : 'Загрузить фото с устройства',
                     style: const TextStyle(
                       fontFamily: AppTheme.fontText,
                       color: Colors.white,
@@ -355,7 +355,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                     ),
                   ),
                   subtitle: Text(
-                    isMobile ? 'РћС‚РєСЂС‹С‚СЊ РјРµРґРёР°С‚РµРєСѓ Рё РІС‹Р±СЂР°С‚СЊ СЃРЅРёРјРѕРє' : 'РћС‚РєСЂС‹С‚СЊ РїСЂРѕРІРѕРґРЅРёРє С„Р°Р№Р»РѕРІ Рё РІС‹Р±СЂР°С‚СЊ РёР·РѕР±СЂР°Р¶РµРЅРёРµ',
+                    isMobile ? 'Открыть медиатеку и выбрать снимок' : 'Открыть проводник файлов и выбрать изображение',
                     style: const TextStyle(fontFamily: AppTheme.fontText, color: Color(0xFF929292), fontSize: 12),
                   ),
                   onTap: () {
@@ -376,7 +376,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                       child: const Icon(Icons.camera_alt_outlined, color: Colors.white, size: 20),
                     ),
                     title: const Text(
-                      'РЎРґРµР»Р°С‚СЊ СЃРЅРёРјРѕРє',
+                      'Сделать снимок',
                       style: TextStyle(
                         fontFamily: AppTheme.fontText,
                         color: Colors.white,
@@ -385,7 +385,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                       ),
                     ),
                     subtitle: const Text(
-                      'РћС‚РєСЂС‹С‚СЊ РєР°РјРµСЂСѓ СѓСЃС‚СЂРѕР№СЃС‚РІР°',
+                      'Открыть камеру устройства',
                       style: TextStyle(fontFamily: AppTheme.fontText, color: Color(0xFF929292), fontSize: 12),
                     ),
                     onTap: () {
@@ -406,7 +406,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                     child: const Icon(Icons.link_rounded, color: Colors.white, size: 20),
                   ),
                   title: const Text(
-                    'РЈРєР°Р·Р°С‚СЊ СЃСЃС‹Р»РєСѓ РЅР° С„РѕС‚Рѕ',
+                    'Указать ссылку на фото',
                     style: TextStyle(
                       fontFamily: AppTheme.fontText,
                       color: Colors.white,
@@ -417,8 +417,8 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                   onTap: () {
                     Navigator.pop(ctx);
                     _showUrlDialog(
-                      title: 'РЎСЃС‹Р»РєР° РЅР° Р°РІР°С‚Р°СЂРєСѓ',
-                      hint: 'https://... РёР»Рё /uploads/...',
+                      title: 'Ссылка на аватарку',
+                      hint: 'https://... или /uploads/...',
                       currentVal: _currentAvatar,
                       onSave: (val) => setState(() => _currentAvatar = val),
                     );
@@ -437,7 +437,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                       child: const Icon(Icons.delete_outline_rounded, color: Color(0xFFEF4444), size: 20),
                     ),
                     title: const Text(
-                      'РЈРґР°Р»РёС‚СЊ Р°РІР°С‚Р°СЂРєСѓ',
+                      'Удалить аватарку',
                       style: TextStyle(
                         fontFamily: AppTheme.fontText,
                         color: Color(0xFFEF4444),
@@ -506,7 +506,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                     ),
                   ),
                   title: Text(
-                    isMobile ? 'Р’С‹Р±СЂР°С‚СЊ Р±Р°РЅРЅРµСЂ РёР· РіР°Р»РµСЂРµРё' : 'Р—Р°РіСЂСѓР·РёС‚СЊ Р±Р°РЅРЅРµСЂ СЃ СѓСЃС‚СЂРѕР№СЃС‚РІР°',
+                    isMobile ? 'Выбрать баннер из галереи' : 'Загрузить баннер с устройства',
                     style: const TextStyle(
                       fontFamily: AppTheme.fontText,
                       color: Colors.white,
@@ -515,7 +515,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                     ),
                   ),
                   subtitle: const Text(
-                    'PNG, JPG, СЃС‚Р°С‚РёС‡РЅС‹Рµ РёР·РѕР±СЂР°Р¶РµРЅРёСЏ',
+                    'PNG, JPG, статичные изображения',
                     style: TextStyle(fontFamily: AppTheme.fontText, color: Color(0xFF929292), fontSize: 12),
                   ),
                   onTap: () {
@@ -537,7 +537,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                   title: const Row(
                     children: [
                       Text(
-                        'Live-С„РѕС‚Рѕ / РђРЅРёРјР°С†РёСЏ',
+                        'Live-фото / Анимация',
                         style: TextStyle(
                           fontFamily: AppTheme.fontText,
                           color: Colors.white,
@@ -550,7 +550,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                     ],
                   ),
                   subtitle: const Text(
-                    'Р–РёРІРѕРµ С„РѕС‚Рѕ, Р·Р°С†РёРєР»РµРЅРЅР°СЏ Р°РЅРёРјР°С†РёСЏ GIF РёР»Рё WebP',
+                    'Живое фото, зацикленная анимация GIF или WebP',
                     style: TextStyle(fontFamily: AppTheme.fontText, color: Color(0xFF929292), fontSize: 12),
                   ),
                   onTap: () {
@@ -570,7 +570,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                     child: const Icon(Icons.link_rounded, color: Colors.white, size: 20),
                   ),
                   title: const Text(
-                    'РЈРєР°Р·Р°С‚СЊ СЃСЃС‹Р»РєСѓ РЅР° Р±Р°РЅРЅРµСЂ',
+                    'Указать ссылку на баннер',
                     style: TextStyle(
                       fontFamily: AppTheme.fontText,
                       color: Colors.white,
@@ -581,8 +581,8 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                   onTap: () {
                     Navigator.pop(ctx);
                     _showUrlDialog(
-                      title: 'РЎСЃС‹Р»РєР° РЅР° Р±Р°РЅРЅРµСЂ',
-                      hint: 'https://... РёР»Рё /uploads/...',
+                      title: 'Ссылка на баннер',
+                      hint: 'https://... или /uploads/...',
                       currentVal: _currentBanner,
                       onSave: (val) => setState(() => _currentBanner = val),
                     );
@@ -601,7 +601,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                       child: const Icon(Icons.delete_outline_rounded, color: Color(0xFFEF4444), size: 20),
                     ),
                     title: const Text(
-                      'РЈРґР°Р»РёС‚СЊ Р±Р°РЅРЅРµСЂ',
+                      'Удалить баннер',
                       style: TextStyle(
                         fontFamily: AppTheme.fontText,
                         color: Color(0xFFEF4444),
@@ -662,14 +662,14 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('РћС‚РјРµРЅР°', style: TextStyle(color: Color(0xFF929292))),
+            child: const Text('Отмена', style: TextStyle(color: Color(0xFF929292))),
           ),
           TextButton(
             onPressed: () {
               onSave(controller.text.trim());
               Navigator.pop(ctx);
             },
-            child: const Text('РЎРѕС…СЂР°РЅРёС‚СЊ', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+            child: const Text('Сохранить', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
           ),
         ],
       ),
@@ -728,7 +728,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'РљР°РЅР°Р» РІ РїСЂРѕС„РёР»Рµ',
+                                  'Канал в профиле',
                                   style: TextStyle(
                                     fontFamily: AppTheme.fontDisplay,
                                     fontSize: 18,
@@ -738,7 +738,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                                 ),
                                 SizedBox(height: 3),
                                 Text(
-                                  'Р’С‹Р±РµСЂРёС‚Рµ РІР°С€ РєР°РЅР°Р» РґР»СЏ РѕС‚РѕР±СЂР°Р¶РµРЅРёСЏ РЅР° СЃС‚СЂР°РЅРёС†Рµ РїСЂРѕС„РёР»СЏ',
+                                  'Выберите ваш канал для отображения на странице профиля',
                                   style: TextStyle(
                                     fontFamily: AppTheme.fontText,
                                     fontSize: 13,
@@ -787,7 +787,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                             ),
                           ),
                           title: const Text(
-                            'РќРµ РѕС‚РѕР±СЂР°Р¶Р°С‚СЊ РєР°РЅР°Р»',
+                            'Не отображать канал',
                             style: TextStyle(
                               fontFamily: AppTheme.fontText,
                               fontSize: 15,
@@ -796,7 +796,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                             ),
                           ),
                           subtitle: const Text(
-                            'РЈР±СЂР°С‚СЊ РїР»Р°С€РєСѓ РєР°РЅР°Р»Р° РёР· РїСЂРѕС„РёР»СЏ',
+                            'Убрать плашку канала из профиля',
                             style: TextStyle(
                               fontFamily: AppTheme.fontText,
                               fontSize: 12,
@@ -860,8 +860,8 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                                 ),
                                 subtitle: Text(
                                   channel.subscribersCount > 0
-                                      ? '${channel.subscribersCount} РїРѕРґРїРёСЃС‡РёРєРѕРІ'
-                                      : 'РќРѕРІС‹Р№ РєР°РЅР°Р»',
+                                      ? '${channel.subscribersCount} подписчиков'
+                                      : 'Новый канал',
                                   style: const TextStyle(
                                     fontFamily: AppTheme.fontText,
                                     fontSize: 12,
@@ -900,7 +900,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                               ),
                               const SizedBox(height: 10),
                               const Text(
-                                'РЈ РІР°СЃ РїРѕРєР° РЅРµС‚ СЃРѕР·РґР°РЅРЅС‹С… РєР°РЅР°Р»РѕРІ',
+                                'У вас пока нет созданных каналов',
                                 style: TextStyle(
                                   fontFamily: AppTheme.fontDisplay,
                                   fontSize: 15,
@@ -910,7 +910,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                               ),
                               const SizedBox(height: 4),
                               const Text(
-                                'РЎРѕР·РґР°Р№С‚Рµ СЃРѕР±СЃС‚РІРµРЅРЅС‹Р№ РєР°РЅР°Р», С‡С‚РѕР±С‹ Р·Р°РєСЂРµРїРёС‚СЊ РµРіРѕ РЅР° СЃС‚СЂР°РЅРёС†Рµ СЃРІРѕРµРіРѕ РїСЂРѕС„РёР»СЏ',
+                                'Создайте собственный канал, чтобы закрепить его на странице своего профиля',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   fontFamily: AppTheme.fontText,
@@ -943,7 +943,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                                 ),
                                 icon: const Icon(Icons.add_rounded, size: 18),
                                 label: const Text(
-                                  'РЎРѕР·РґР°С‚СЊ РєР°РЅР°Р»',
+                                  'Создать канал',
                                   style: TextStyle(
                                     fontFamily: AppTheme.fontDisplay,
                                     fontSize: 14,
@@ -971,7 +971,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
     if (firstName.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text('РРјСЏ РѕР±СЏР·Р°С‚РµР»СЊРЅРѕ РґР»СЏ Р·Р°РїРѕР»РЅРµРЅРёСЏ'),
+          content: const Text('Имя обязательно для заполнения'),
           backgroundColor: const Color(0xFF191919),
           behavior: SnackBarBehavior.floating,
           shape: const StadiumBorder(side: BorderSide(color: Color(0x22FFFFFF), width: 0.8)),
@@ -986,7 +986,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: const Text(
-              'РРјСЏ РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ РґРѕР»Р¶РЅРѕ СЃРѕРґРµСЂР¶Р°С‚СЊ РѕС‚ 5 РґРѕ 12 СЃРёРјРІРѕР»РѕРІ',
+              'Имя пользователя должно содержать от 5 до 12 символов',
               style: TextStyle(fontFamily: AppTheme.fontText, color: Colors.white),
             ),
             backgroundColor: const Color(0xFF191919),
@@ -1003,7 +1003,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: const Text(
-              'РРјСЏ РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ РјРѕР¶РµС‚ СЃРѕРґРµСЂР¶Р°С‚СЊ С‚РѕР»СЊРєРѕ Р»Р°С‚РёРЅСЃРєРёРµ Р±СѓРєРІС‹, С†РёС„СЂС‹ Рё _',
+              'Имя пользователя может содержать только латинские буквы, цифры и _',
               style: TextStyle(fontFamily: AppTheme.fontText, color: Colors.white),
             ),
             backgroundColor: const Color(0xFF191919),
@@ -1037,7 +1037,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: const Text(
-              'РџСЂРѕС„РёР»СЊ СѓСЃРїРµС€РЅРѕ СЃРѕС…СЂР°РЅРµРЅ Рё РѕР±РЅРѕРІР»РµРЅ РІ Р±Р°Р·Рµ',
+              'Профиль успешно сохранен и обновлен в базе',
               style: TextStyle(fontFamily: AppTheme.fontText, color: Colors.white),
             ),
             backgroundColor: const Color(0xFF191919),
@@ -1055,7 +1055,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('РћС€РёР±РєР° СЃРѕС…СЂР°РЅРµРЅРёСЏ: $e'),
+            content: Text('Ошибка сохранения: $e'),
             backgroundColor: const Color(0xFF191919),
             behavior: SnackBarBehavior.floating,
           ),
@@ -1084,7 +1084,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
         child: Column(
           children: [
             // =================================================================
-            // TOP BAR: РћС‚РјРµРЅР° | Р РµРґР°РєС‚РёСЂРѕРІР°РЅРёРµ | Р“РѕС‚РѕРІРѕ
+            // TOP BAR: Отмена | Редактирование | Готово
             // =================================================================
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
@@ -1108,7 +1108,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                   ),
                   const Spacer(),
                   const Text(
-                    'Р РµРґР°РєС‚РёСЂРѕРІР°РЅРёРµ',
+                    'Редактирование',
                     style: TextStyle(
                       fontFamily: AppTheme.fontDisplay,
                       fontSize: 17,
@@ -1135,7 +1135,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                               ),
                             )
                           : const Text(
-                              'Р“РѕС‚РѕРІРѕ',
+                              'Готово',
                               style: TextStyle(
                                 fontFamily: AppTheme.fontDisplay,
                                 fontSize: 13.5,
@@ -1265,8 +1265,8 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                                   ],
                                   Text(
                                     _isUploadingBanner
-                                        ? 'Р—Р°РіСЂСѓР·РєР°...'
-                                        : (isPremium ? 'Р—Р°РіСЂСѓР·РёС‚СЊ Р±Р°РЅРЅРµСЂ' : 'Р‘Р°РЅРЅРµСЂ (Premium)'),
+                                        ? 'Загрузка...'
+                                        : (isPremium ? 'Загрузить баннер' : 'Баннер (Premium)'),
                                     style: TextStyle(
                                       fontFamily: AppTheme.fontText,
                                       fontSize: 12,
@@ -1347,7 +1347,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                                 const Icon(Icons.file_upload_outlined, color: Colors.white, size: 16),
                                 const SizedBox(width: 6),
                                 Text(
-                                  _isUploadingAvatar ? 'Р—Р°РіСЂСѓР·РєР° С„Р°Р№Р»Р°...' : 'Р—Р°РіСЂСѓР·РёС‚СЊ С„РѕС‚Рѕ РїСЂРѕС„РёР»СЏ',
+                                  _isUploadingAvatar ? 'Загрузка файла...' : 'Загрузить фото профиля',
                                   style: const TextStyle(
                                     fontFamily: AppTheme.fontText,
                                     fontSize: 13,
@@ -1400,7 +1400,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Р‘Р°РЅРЅРµСЂ РїСЂРѕС„РёР»СЏ',
+                                  'Баннер профиля',
                                   style: TextStyle(
                                     fontFamily: AppTheme.fontDisplay,
                                     color: Colors.white,
@@ -1410,7 +1410,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                                 ),
                                 SizedBox(height: 2),
                                 Text(
-                                  'РљР°СЃС‚РѕРјРЅС‹Р№ Р±Р°РЅРЅРµСЂ РґРѕСЃС‚СѓРїРµРЅ С‚РѕР»СЊРєРѕ СЃ РїРѕРґРїРёСЃРєРѕР№ Premium',
+                                  'Кастомный баннер доступен только с подпиской Premium',
                                   style: TextStyle(
                                     fontFamily: AppTheme.fontText,
                                     color: Color(0xFF8BA5C8),
@@ -1428,7 +1428,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                   const SizedBox(height: 20),
 
                   // ===========================================================
-                  // GROUPED CARD 1: РРњРЇ Р Р¤РђРњРР›РРЇ (1:1 СЃ СЂРµС„РµСЂРµРЅСЃРѕРј)
+                  // GROUPED CARD 1: ИМЯ И ФАМИЛИЯ (1:1 с референсом)
                   // ===========================================================
                   Container(
                     decoration: BoxDecoration(
@@ -1451,7 +1451,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                               fontWeight: FontWeight.w500,
                             ),
                             decoration: const InputDecoration(
-                              hintText: 'РРјСЏ',
+                              hintText: 'Имя',
                               hintStyle: TextStyle(
                                 fontFamily: AppTheme.fontText,
                                 color: Color(0xFF6B7280),
@@ -1477,7 +1477,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                               fontWeight: FontWeight.w500,
                             ),
                             decoration: const InputDecoration(
-                              hintText: 'Р¤Р°РјРёР»РёСЏ (РЅРµРѕР±СЏР·Р°С‚РµР»СЊРЅРѕ)',
+                              hintText: 'Фамилия (необязательно)',
                               hintStyle: TextStyle(
                                 fontFamily: AppTheme.fontText,
                                 color: Color(0xFF6B7280),
@@ -1495,7 +1495,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                   const Padding(
                     padding: EdgeInsets.fromLTRB(16, 8, 16, 18),
                     child: Text(
-                      'РЈРєР°Р¶РёС‚Рµ РёРјСЏ Рё, РµСЃР»Рё С…РѕС‚РёС‚Рµ, РґРѕР±Р°РІСЊС‚Рµ С„РѕС‚РѕРіСЂР°С„РёСЋ РґР»СЏ Р’Р°С€РµРіРѕ РїСЂРѕС„РёР»СЏ.',
+                      'Укажите имя и, если хотите, добавьте фотографию для Вашего профиля.',
                       style: TextStyle(
                         fontFamily: AppTheme.fontText,
                         fontSize: 12.5,
@@ -1506,7 +1506,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                   ),
 
                   // ===========================================================
-                  // GROUPED CARD 2: Рћ РЎР•Р‘Р• (РїРµСЂРµРјРµС‰РµРЅ РїРѕРґ РїР»Р°С€РєСѓ РёРјРµРЅРё Рё С„Р°РјРёР»РёРё)
+                  // GROUPED CARD 2: О СЕБЕ (перемещен под плашку имени и фамилии)
                   // ===========================================================
                   Container(
                     decoration: BoxDecoration(
@@ -1526,7 +1526,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                         height: 1.35,
                       ),
                       decoration: const InputDecoration(
-                        hintText: 'Рћ СЃРµР±Рµ',
+                        hintText: 'О себе',
                         hintStyle: TextStyle(
                           fontFamily: AppTheme.fontText,
                           color: Color(0xFF6B7280),
@@ -1546,7 +1546,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                   const Padding(
                     padding: EdgeInsets.fromLTRB(16, 8, 16, 18),
                     child: Text(
-                      'Р Р°Р·РґРµР» В«Рћ СЃРµР±РµВ» РІРёРґРµРЅ РІСЃРµРј.',
+                      'Раздел «О себе» виден всем.',
                       style: TextStyle(
                         fontFamily: AppTheme.fontText,
                         fontSize: 12.5,
@@ -1557,7 +1557,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                   ),
 
                   // ===========================================================
-                  // GROUPED CARD 3: РРњРЇ РџРћР›Р¬Р—РћР’РђРўР•Р›РЇ РЎ РРљРћРќРљРћР™ @ (1:1 СЃ СЂРµС„РµСЂРµРЅСЃРѕРј)
+                  // GROUPED CARD 3: ИМЯ ПОЛЬЗОВАТЕЛЯ С ИКОНКОЙ @ (1:1 с референсом)
                   // ===========================================================
                   Container(
                     decoration: BoxDecoration(
@@ -1568,7 +1568,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                     child: Row(
                       children: [
-                        // Р¤РёРѕР»РµС‚РѕРІР°СЏ РёРєРѕРЅРєР° @
+                        // Фиолетовая иконка @
                         Container(
                           width: 32,
                           height: 32,
@@ -1586,7 +1586,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                         ),
                         const SizedBox(width: 14),
                         const Text(
-                          'РРјСЏ РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ',
+                          'Имя пользователя',
                           style: TextStyle(
                             fontFamily: AppTheme.fontDisplay,
                             fontSize: 15.5,
@@ -1647,7 +1647,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                   const Padding(
                     padding: EdgeInsets.fromLTRB(16, 8, 16, 24),
                     child: Text(
-                      'РћС‚ 5 РґРѕ 12 СЃРёРјРІРѕР»РѕРІ (С‚РѕР»СЊРєРѕ Р»Р°С‚РёРЅСЃРєРёРµ Р±СѓРєРІС‹ a-z, С†РёС„СЂС‹ Рё СЃРёРјРІРѕР» _). Р”СЂСѓРіРёРµ Р»СЋРґРё СЃРјРѕРіСѓС‚ РЅР°С…РѕРґРёС‚СЊ РІР°СЃ РїРѕ СЌС‚РѕРјСѓ РёРјРµРЅРё.',
+                      'От 5 до 12 символов (только латинские буквы a-z, цифры и символ _). Другие люди смогут находить вас по этому имени.',
                       style: TextStyle(
                         fontFamily: AppTheme.fontText,
                         fontSize: 12,
@@ -1658,7 +1658,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                   ),
 
                   // ===========================================================
-                  // GROUPED CARD 4: РљРђРќРђР› Р’ РџР РћР¤РР›Р•
+                  // GROUPED CARD 4: КАНАЛ В ПРОФИЛЕ
                   // ===========================================================
                   Container(
                     decoration: BoxDecoration(
@@ -1676,7 +1676,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                           child: Row(
                             children: [
-                              // РЎРёРЅСЏСЏ РёРєРѕРЅРєР° СЂСѓРїРѕСЂР°
+                              // Синяя иконка рупора
                               Container(
                                 width: 32,
                                 height: 32,
@@ -1694,7 +1694,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                               ),
                               const SizedBox(width: 14),
                               const Text(
-                                'РљР°РЅР°Р»С‹',
+                                'Каналы',
                                 style: TextStyle(
                                   fontFamily: AppTheme.fontDisplay,
                                   fontSize: 15.5,
@@ -1730,7 +1730,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                                       ],
                                     ] else ...[
                                       const Text(
-                                        'РќРµ РІС‹Р±СЂР°РЅ',
+                                        'Не выбран',
                                         style: TextStyle(
                                           fontFamily: AppTheme.fontText,
                                           fontSize: 14.5,
@@ -1756,7 +1756,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                   const Padding(
                     padding: EdgeInsets.fromLTRB(16, 8, 16, 24),
                     child: Text(
-                      'Р’С‹Р±РµСЂРёС‚Рµ РєР°РЅР°Р», РІ РєРѕС‚РѕСЂРѕРј РІС‹ СЏРІР»СЏРµС‚РµСЃСЊ СЃРѕР·РґР°С‚РµР»РµРј. РћРЅ Р±СѓРґРµС‚ Р·Р°РєСЂРµРїР»РµРЅ Рё РѕС‚РѕР±СЂР°Р¶Р°С‚СЊСЃСЏ РІ РІР°С€РµРј РїСЂРѕС„РёР»Рµ.',
+                      'Выберите канал, в котором вы являетесь создателем. Он будет закреплен и отображаться в вашем профиле.',
                       style: TextStyle(
                         fontFamily: AppTheme.fontText,
                         fontSize: 12,
@@ -1767,7 +1767,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                   ),
 
                   // ===========================================================
-                  // GROUPED CARD 5: Р¦Р’Р•Рў РџР РћР¤РР›РЇ
+                  // GROUPED CARD 5: ЦВЕТ ПРОФИЛЯ
                   // ===========================================================
                   Builder(
                     builder: (ctx) {
@@ -1800,7 +1800,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                                         SizedBox(width: 10),
                                         Expanded(
                                           child: Text(
-                                            'РЈСЃС‚Р°РЅРѕРІРёС‚СЊ С†РІРµС‚ РїСЂРѕС„РёР»СЏ РјРѕР¶РЅРѕ С‚РѕР»СЊРєРѕ СЃ Portal Premium',
+                                            'Установить цвет профиля можно только с Portal Premium',
                                             style: TextStyle(
                                               fontFamily: AppTheme.fontText,
                                               color: Colors.white,
@@ -1829,7 +1829,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                               child: Row(
                                 children: [
-                                  // РРєРѕРЅРєР° РїР°Р»РёС‚СЂС‹
+                                  // Иконка палитры
                                   Container(
                                     width: 32,
                                     height: 32,
@@ -1847,7 +1847,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                                   ),
                                   const SizedBox(width: 14),
                                   Text(
-                                    'Р¦РІРµС‚ РїСЂРѕС„РёР»СЏ',
+                                    'Цвет профиля',
                                     style: TextStyle(
                                       fontFamily: AppTheme.fontDisplay,
                                       fontSize: 15.5,
@@ -1905,7 +1905,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                   const Padding(
                     padding: EdgeInsets.fromLTRB(16, 8, 16, 24),
                     child: Text(
-                      'Р’С‹Р±РµСЂРёС‚Рµ РёРЅРґРёРІРёРґСѓР°Р»СЊРЅСѓСЋ С†РІРµС‚РѕРІСѓСЋ РіР°РјРјСѓ С„РѕРЅР° Рё РїР»Р°С€РµРє РґР»СЏ РѕС„РѕСЂРјР»РµРЅРёСЏ Р’Р°С€РµРіРѕ РїСЂРѕС„РёР»СЏ.',
+                      'Выберите индивидуальную цветовую гамму фона и плашек для оформления Вашего профиля.',
                       style: TextStyle(
                         fontFamily: AppTheme.fontText,
                         fontSize: 12,

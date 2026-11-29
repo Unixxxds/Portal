@@ -50,11 +50,11 @@ class _ProfileTabState extends State<ProfileTab> {
   }
 
   void _copyToClipboard(String text, String label) {
-    if (text.isEmpty || text == 'РРЅС„РѕСЂРјР°С†РёСЏ Рѕ СЃРµР±Рµ РЅРµ СѓРєР°Р·Р°РЅР°') return;
+    if (text.isEmpty || text == 'Информация о себе не указана') return;
     Clipboard.setData(ClipboardData(text: text));
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('$label СЃРєРѕРїРёСЂРѕРІР°РЅ РІ Р±СѓС„РµСЂ РѕР±РјРµРЅР°'),
+        content: Text('$label скопирован в буфер обмена'),
         duration: const Duration(seconds: 1),
         backgroundColor: AppTheme.bgSurface3,
       ),
@@ -89,14 +89,14 @@ class _ProfileTabState extends State<ProfileTab> {
               Text(
                 value.isNotEmpty
                     ? value
-                    : (label.toLowerCase() == 'Рѕ СЃРµР±Рµ'
-                        ? 'РРЅС„РѕСЂРјР°С†РёСЏ Рѕ СЃРµР±Рµ РЅРµ СѓРєР°Р·Р°РЅР°'
-                        : (label.toLowerCase() == 'РЅРѕРјРµСЂ С‚РµР»РµС„РѕРЅР°' ? '+7 999 000-00-00' : '')),
+                    : (label.toLowerCase() == 'о себе'
+                        ? 'Информация о себе не указана'
+                        : (label.toLowerCase() == 'номер телефона' ? '+7 999 000-00-00' : '')),
                 style: TextStyle(
                   fontFamily: AppTheme.fontText,
                   fontSize: 15,
                   fontWeight: FontWeight.w300,
-                  color: (value == 'РРЅС„РѕСЂРјР°С†РёСЏ Рѕ СЃРµР±Рµ РЅРµ СѓРєР°Р·Р°РЅР°' || value.isEmpty)
+                  color: (value == 'Информация о себе не указана' || value.isEmpty)
                       ? const Color(0xFF8E8E93)
                       : Colors.white,
                 ),
@@ -124,7 +124,7 @@ class _ProfileTabState extends State<ProfileTab> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'РёРјСЏ РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ',
+                'имя пользователя',
                 style: TextStyle(
                   fontFamily: AppTheme.fontText,
                   fontSize: 11.5,
@@ -148,7 +148,7 @@ class _ProfileTabState extends State<ProfileTab> {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     const Text(
-                      'Р° С‚Р°РєР¶Рµ ',
+                      'а также ',
                       style: TextStyle(
                         fontFamily: AppTheme.fontText,
                         fontSize: 13,
@@ -212,7 +212,7 @@ class _ProfileTabState extends State<ProfileTab> {
   Future<void> _loadUserGifts(int userId) async {
     _loadedUserId = userId;
 
-    // 1. РџРѕРєР°Р·С‹РІР°РµРј Р»РѕРєР°Р»СЊРЅС‹Р№ РєСЌС€
+    // 1. Показываем локальный кэш
     if (_userGifts.isEmpty) {
       final memGifts = ProfileCacheService.getGifts(userId);
       if (memGifts != null && memGifts.isNotEmpty && mounted) {
@@ -232,7 +232,7 @@ class _ProfileTabState extends State<ProfileTab> {
       }
     }
 
-    // 2. Р’СЃРµРіРґР° Р·Р°РіСЂСѓР¶Р°РµРј Р°РєС‚СѓР°Р»СЊРЅС‹Р№ СЃРїРёСЃРѕРє СЃ СЃРµСЂРІРµСЂР° (РёСЃС‚РѕС‡РЅРёРє РїСЂР°РІРґС‹)
+    // 2. Всегда загружаем актуальный список с сервера (источник правды)
     try {
       if (_userGifts.isEmpty && mounted) {
         setState(() => _isLoadingGifts = true);
@@ -294,7 +294,7 @@ class _ProfileTabState extends State<ProfileTab> {
               if (!mounted) return;
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: const Text('Р¤РѕС‚Рѕ РїСЂРѕС„РёР»СЏ РѕР±РЅРѕРІР»РµРЅРѕ', style: TextStyle(color: Colors.white)),
+                  content: const Text('Фото профиля обновлено', style: TextStyle(color: Colors.white)),
                   backgroundColor: const Color(0xFF191919),
                   duration: const Duration(seconds: 1),
                   behavior: SnackBarBehavior.floating,
@@ -308,7 +308,7 @@ class _ProfileTabState extends State<ProfileTab> {
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('РћС€РёР±РєР° Р·Р°РіСЂСѓР·РєРё: $e'), backgroundColor: const Color(0xFF191919)),
+          SnackBar(content: Text('Ошибка загрузки: $e'), backgroundColor: const Color(0xFF191919)),
         );
       }
     }
@@ -350,7 +350,7 @@ class _ProfileTabState extends State<ProfileTab> {
             if (!mounted) return;
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: const Text('Р‘Р°РЅРЅРµСЂ РїСЂРѕС„РёР»СЏ РѕР±РЅРѕРІР»РµРЅ', style: TextStyle(color: Colors.white)),
+                content: const Text('Баннер профиля обновлен', style: TextStyle(color: Colors.white)),
                 backgroundColor: const Color(0xFF191919),
                 duration: const Duration(seconds: 1),
                 behavior: SnackBarBehavior.floating,
@@ -363,7 +363,7 @@ class _ProfileTabState extends State<ProfileTab> {
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('РћС€РёР±РєР° Р·Р°РіСЂСѓР·РєРё: $e'), backgroundColor: const Color(0xFF191919)),
+          SnackBar(content: Text('Ошибка загрузки: $e'), backgroundColor: const Color(0xFF191919)),
         );
       }
     }
@@ -405,7 +405,7 @@ class _ProfileTabState extends State<ProfileTab> {
                 ),
                 const SizedBox(height: 16),
                 const Text(
-                  'Р‘Р°РЅРЅРµСЂ С‚РѕР»СЊРєРѕ СЃ Premium',
+                  'Баннер только с Premium',
                   style: TextStyle(
                     fontFamily: AppTheme.fontDisplay,
                     fontSize: 18,
@@ -416,7 +416,7 @@ class _ProfileTabState extends State<ProfileTab> {
                 ),
                 const SizedBox(height: 10),
                 const Text(
-                  'РљР°СЃС‚РѕРјРЅС‹Р№ Р±Р°РЅРЅРµСЂ РґРѕСЃС‚СѓРїРµРЅ С‚РѕР»СЊРєРѕ СЃ РїРѕРґРїРёСЃРєРѕР№ Premium. РћС„РѕСЂРјРёС‚Рµ Premium, С‡С‚РѕР±С‹ РїРµСЂСЃРѕРЅР°Р»РёР·РёСЂРѕРІР°С‚СЊ С„РѕРЅ СЃРІРѕРµРіРѕ РїСЂРѕС„РёР»СЏ.',
+                  'Кастомный баннер доступен только с подпиской Premium. Оформите Premium, чтобы персонализировать фон своего профиля.',
                   style: TextStyle(
                     fontFamily: AppTheme.fontText,
                     fontSize: 14,
@@ -437,7 +437,7 @@ class _ProfileTabState extends State<ProfileTab> {
                     ),
                     child: const Center(
                       child: Text(
-                        'РџРѕРЅСЏС‚РЅРѕ',
+                        'Понятно',
                         style: TextStyle(
                           fontFamily: AppTheme.fontDisplay,
                           color: Colors.white,
@@ -496,7 +496,7 @@ class _ProfileTabState extends State<ProfileTab> {
                     child: const Icon(Icons.edit_note_rounded, color: Colors.white, size: 20),
                   ),
                   title: const Text(
-                    'Р РµРґР°РєС‚РёСЂРѕРІР°С‚СЊ РїСЂРѕС„РёР»СЊ',
+                    'Редактировать профиль',
                     style: TextStyle(
                       fontFamily: AppTheme.fontText,
                       color: Colors.white,
@@ -505,7 +505,7 @@ class _ProfileTabState extends State<ProfileTab> {
                     ),
                   ),
                   subtitle: const Text(
-                    'РРјСЏ, С„Р°РјРёР»РёСЏ, СЋР·РµСЂРЅРµР№Рј, Рѕ СЃРµР±Рµ',
+                    'Имя, фамилия, юзернейм, о себе',
                     style: TextStyle(fontFamily: AppTheme.fontText, color: Color(0xFF929292), fontSize: 12),
                   ),
                   onTap: () {
@@ -528,7 +528,7 @@ class _ProfileTabState extends State<ProfileTab> {
                     child: const Icon(Icons.palette_outlined, color: Color(0xFF3B98FF), size: 20),
                   ),
                   title: const Text(
-                    'Р¦РІРµС‚ РїСЂРѕС„РёР»СЏ',
+                    'Цвет профиля',
                     style: TextStyle(
                       fontFamily: AppTheme.fontText,
                       color: Colors.white,
@@ -537,7 +537,7 @@ class _ProfileTabState extends State<ProfileTab> {
                     ),
                   ),
                   subtitle: const Text(
-                    'Р¤РѕРЅ, С‚РµРјС‹ РѕС„РѕСЂРјР»РµРЅРёСЏ Рё РїРѕРґР°СЂРєРё',
+                    'Фон, темы оформления и подарки',
                     style: TextStyle(fontFamily: AppTheme.fontText, color: Color(0xFF929292), fontSize: 12),
                   ),
                   onTap: () {
@@ -553,7 +553,7 @@ class _ProfileTabState extends State<ProfileTab> {
                               SizedBox(width: 10),
                               Expanded(
                                 child: Text(
-                                  'РЈСЃС‚Р°РЅРѕРІРёС‚СЊ С†РІРµС‚ РїСЂРѕС„РёР»СЏ РјРѕР¶РЅРѕ С‚РѕР»СЊРєРѕ СЃ Portal Premium',
+                                  'Установить цвет профиля можно только с Portal Premium',
                                   style: TextStyle(fontFamily: AppTheme.fontText, color: Colors.white),
                                 ),
                               ),
@@ -585,7 +585,7 @@ class _ProfileTabState extends State<ProfileTab> {
                     child: const Icon(Icons.add_a_photo_outlined, color: Colors.white, size: 19),
                   ),
                   title: const Text(
-                    'РР·РјРµРЅРёС‚СЊ С„РѕС‚Рѕ РїСЂРѕС„РёР»СЏ',
+                    'Изменить фото профиля',
                     style: TextStyle(
                       fontFamily: AppTheme.fontText,
                       color: Colors.white,
@@ -594,7 +594,7 @@ class _ProfileTabState extends State<ProfileTab> {
                     ),
                   ),
                   subtitle: const Text(
-                    'Р’С‹Р±СЂР°С‚СЊ РЅРѕРІРѕРµ С„РѕС‚Рѕ РёР· РіР°Р»РµСЂРµРё',
+                    'Выбрать новое фото из галереи',
                     style: TextStyle(fontFamily: AppTheme.fontText, color: Color(0xFF929292), fontSize: 12),
                   ),
                   onTap: () {
@@ -620,7 +620,7 @@ class _ProfileTabState extends State<ProfileTab> {
                   title: Row(
                     children: [
                       const Text(
-                        'РР·РјРµРЅРёС‚СЊ Р±Р°РЅРЅРµСЂ',
+                        'Изменить баннер',
                         style: TextStyle(
                           fontFamily: AppTheme.fontText,
                           color: Colors.white,
@@ -636,8 +636,8 @@ class _ProfileTabState extends State<ProfileTab> {
                   ),
                   subtitle: Text(
                     isPremium
-                        ? 'РЎС‚Р°С‚РёС‡РЅС‹Р№ С„РѕРЅ, Live-С„РѕС‚Рѕ РёР»Рё GIF/WebP Р°РЅРёРјР°С†РёСЏ'
-                        : 'Р”РѕСЃС‚СѓРїРЅРѕ С‚РѕР»СЊРєРѕ СЃ РїРѕРґРїРёСЃРєРѕР№ Premium',
+                        ? 'Статичный фон, Live-фото или GIF/WebP анимация'
+                        : 'Доступно только с подпиской Premium',
                     style: TextStyle(
                       fontFamily: AppTheme.fontText,
                       color: isPremium ? const Color(0xFF929292) : const Color(0xFF3B98FF),
@@ -666,7 +666,7 @@ class _ProfileTabState extends State<ProfileTab> {
                       child: const Icon(Icons.copy_rounded, color: Colors.white, size: 18),
                     ),
                     title: const Text(
-                      'РЎРєРѕРїРёСЂРѕРІР°С‚СЊ СЃСЃС‹Р»РєСѓ РЅР° РїСЂРѕС„РёР»СЊ',
+                      'Скопировать ссылку на профиль',
                       style: TextStyle(
                         fontFamily: AppTheme.fontText,
                         color: Colors.white,
@@ -683,7 +683,7 @@ class _ProfileTabState extends State<ProfileTab> {
                       Clipboard.setData(ClipboardData(text: 'https://t.me/${user.username}'));
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
-                          content: const Text('РЎСЃС‹Р»РєР° СЃРєРѕРїРёСЂРѕРІР°РЅР° РІ Р±СѓС„РµСЂ', style: TextStyle(color: Colors.white)),
+                          content: const Text('Ссылка скопирована в буфер', style: TextStyle(color: Colors.white)),
                           backgroundColor: const Color(0xFF191919),
                           duration: const Duration(seconds: 1),
                           behavior: SnackBarBehavior.floating,
@@ -702,15 +702,15 @@ class _ProfileTabState extends State<ProfileTab> {
   }
 
   String _formatSubscribersCount(int count) {
-    if (count <= 0) return '0 РїРѕРґРїРёСЃС‡РёРєРѕРІ';
+    if (count <= 0) return '0 подписчиков';
     final mod10 = count % 10;
     final mod100 = count % 100;
-    String word = 'РїРѕРґРїРёСЃС‡РёРєРѕРІ';
+    String word = 'подписчиков';
     if (mod100 < 11 || mod100 > 14) {
       if (mod10 == 1) {
-        word = 'РїРѕРґРїРёСЃС‡РёРє';
+        word = 'подписчик';
       } else if (mod10 >= 2 && mod10 <= 4) {
-        word = 'РїРѕРґРїРёСЃС‡РёРєР°';
+        word = 'подписчика';
       }
     }
     return '$count $word';
@@ -744,11 +744,11 @@ class _ProfileTabState extends State<ProfileTab> {
       final yesterday = now.subtract(const Duration(days: 1));
       final isYesterday = dt.year == yesterday.year && dt.month == yesterday.month && dt.day == yesterday.day;
       if (isYesterday) {
-        return 'Р’С‡РµСЂР°';
+        return 'Вчера';
       }
 
       if (dt.year == now.year) {
-        const months = ['СЏРЅРІ', 'С„РµРІ', 'РјР°СЂ', 'Р°РїСЂ', 'РјР°Р№', 'РёСЋРЅ', 'РёСЋР»', 'Р°РІРі', 'СЃРµРЅ', 'РѕРєС‚', 'РЅРѕСЏ', 'РґРµРє'];
+        const months = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
         return '${dt.day} ${months[dt.month - 1]}';
       } else {
         final d = dt.day.toString().padLeft(2, '0');
@@ -766,19 +766,19 @@ class _ProfileTabState extends State<ProfileTab> {
 
   String _cleanPostText(String raw) {
     final trimmed = raw.trim();
-    if (trimmed.isEmpty) return 'РќРµС‚ РїСѓР±Р»РёРєР°С†РёР№';
+    if (trimmed.isEmpty) return 'Нет публикаций';
     if (trimmed.startsWith('[PORTAL_PHOTO]:')) {
       try {
         final jsonStr = trimmed.substring('[PORTAL_PHOTO]:'.length).trim();
         final map = jsonDecode(jsonStr) as Map<String, dynamic>;
         final caption = map['caption']?.toString() ?? '';
-        return caption.isNotEmpty ? 'рџ“· $caption' : 'рџ“· Р¤РѕС‚РѕРіСЂР°С„РёСЏ';
+        return caption.isNotEmpty ? '📷 $caption' : '📷 Фотография';
       } catch (_) {
-        return 'рџ“· Р¤РѕС‚РѕРіСЂР°С„РёСЏ';
+        return '📷 Фотография';
       }
     }
-    if (trimmed.startsWith('[PORTAL_STICKER]:')) return 'РЎС‚РёРєРµСЂ';
-    if (trimmed.startsWith('[PORTAL_VOICE]:')) return 'рџЋ¤ Р“РѕР»РѕСЃРѕРІРѕРµ СЃРѕРѕР±С‰РµРЅРёРµ';
+    if (trimmed.startsWith('[PORTAL_STICKER]:')) return 'Стикер';
+    if (trimmed.startsWith('[PORTAL_VOICE]:')) return '🎤 Голосовое сообщение';
     return trimmed;
   }
 
@@ -948,7 +948,7 @@ class _ProfileTabState extends State<ProfileTab> {
                       ),
                     ),
 
-                    // Top Bar over banner: РљСЂСѓРіР»Р°СЏ РєРЅРѕРїРєР° СЃ QR-РєРѕРґРѕРј + "РР·Рј."
+                    // Top Bar over banner: Круглая кнопка с QR-кодом + "Изм."
                     Positioned(
                       top: MediaQuery.of(context).padding.top + 8,
                       left: 18,
@@ -995,7 +995,7 @@ class _ProfileTabState extends State<ProfileTab> {
                                   Icon(Icons.edit_outlined, color: Colors.white, size: 15),
                                   SizedBox(width: 5),
                                   Text(
-                                    'РР·Рј.',
+                                    'Изм.',
                                     style: TextStyle(
                                       fontFamily: AppTheme.fontText,
                                       fontSize: 13.5,
@@ -1075,7 +1075,7 @@ class _ProfileTabState extends State<ProfileTab> {
               const SizedBox(height: 42),
             ] else ...[
               // ===============================================================
-              // TOP BAR: "РџСЂРѕС„РёР»СЊ" + РљРЅРѕРїРєР° "РР·Рј." (Default without banner)
+              // TOP BAR: "Профиль" + Кнопка "Изм." (Default without banner)
               // ===============================================================
               Padding(
                 padding: const EdgeInsets.fromLTRB(18, 12, 16, 16),
@@ -1121,7 +1121,7 @@ class _ProfileTabState extends State<ProfileTab> {
                             Icon(Icons.edit_outlined, color: Colors.white, size: 15),
                             SizedBox(width: 5),
                             Text(
-                              'РР·Рј.',
+                              'Изм.',
                               style: TextStyle(
                                 fontFamily: AppTheme.fontText,
                                 fontSize: 13.5,
@@ -1236,7 +1236,7 @@ class _ProfileTabState extends State<ProfileTab> {
                   ),
                   const SizedBox(height: 6),
 
-                  // Frosted glass Sparks balance capsule (РїР»Р°С€РєР° СЃ Р±Р°Р»Р°РЅСЃРѕРј Sparks РІ СЂР°Р·РґРµР»Рµ РЇ)
+                  // Frosted glass Sparks balance capsule (плашка с балансом Sparks в разделе Я)
                   ClipRRect(
                     borderRadius: BorderRadius.circular(999),
                     child: BackdropFilter(
@@ -1285,7 +1285,7 @@ class _ProfileTabState extends State<ProfileTab> {
             const SizedBox(height: 12),
 
             // =================================================================
-            // PINNED CHANNEL CARD (РљР°РЅР°Р» РІ РїСЂРѕС„РёР»Рµ)
+            // PINNED CHANNEL CARD (Канал в профиле)
             // =================================================================
             Builder(
               builder: (context) {
@@ -1299,14 +1299,14 @@ class _ProfileTabState extends State<ProfileTab> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // РќР°Рґ РїР»Р°С€РєРѕР№: СЃР»РµРІР° "РљРђРќРђР›", СЃРїСЂР°РІР° "(РєРѕР»-РІРѕ) РїРѕРґРїРёСЃС‡РёРєРѕРІ"
+                      // Над плашкой: слева "КАНАЛ", справа "(кол-во) подписчиков"
                       Padding(
                         padding: const EdgeInsets.only(left: 4, right: 4, bottom: 8),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             const Text(
-                              'РљРђРќРђР›',
+                              'КАНАЛ',
                               style: TextStyle(
                                 fontFamily: AppTheme.fontDisplay,
                                 fontSize: 13,
@@ -1328,7 +1328,7 @@ class _ProfileTabState extends State<ProfileTab> {
                         ),
                       ),
 
-                      // РЎР°РјР° СЃРєСЂСѓРіР»РµРЅРЅР°СЏ РїР»Р°С€РєР° (Р±РµР· РѕР±РІРѕРґРєРё, Р°РґР°РїС‚РёСЂСѓРµС‚СЃСЏ Рє С‚РµРјРµ)
+                      // Сама скругленная плашка (без обводки, адаптируется к теме)
                       Container(
                         decoration: BoxDecoration(
                           color: profileTheme.cardColor,
@@ -1352,7 +1352,7 @@ class _ProfileTabState extends State<ProfileTab> {
                               child: Row(
                                 crossAxisAlignment: CrossAxisAlignment.center,
                                 children: [
-                                  // РЎР»РµРІР° Р°РІР°С‚Р°СЂРєР° РєР°РЅР°Р»Р°
+                                  // Слева аватарка канала
                                   AvatarWidget(
                                     avatarUrl: pinnedChannel.avatar,
                                     title: pinnedChannel.title,
@@ -1360,7 +1360,7 @@ class _ProfileTabState extends State<ProfileTab> {
                                   ),
                                   const SizedBox(width: 12),
 
-                                  // РћРєРѕР»Рѕ Р°РІР°С‚Р°СЂРєРё: РЅР°Р·РІР°РЅРёРµ РєР°РЅР°Р»Р° + РіР°Р»РѕС‡РєР°, СЃРЅРёР·Сѓ С‚РµРєСЃС‚ РїРѕСЃР»РµРґРЅРµРіРѕ РїРѕСЃС‚Р°
+                                  // Около аватарки: название канала + галочка, снизу текст последнего поста
                                   Expanded(
                                     child: Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1389,7 +1389,7 @@ class _ProfileTabState extends State<ProfileTab> {
                                               ),
                                             ],
                                             const SizedBox(width: 8),
-                                            // Р’ РїСЂР°РІРѕРј РІРµСЂС…РЅРµРј СѓРіР»Сѓ РІСЂРµРјСЏ РѕС‚РїСЂР°РІРєРё РїРѕСЃР»РµРґРЅРµРіРѕ РїРѕСЃС‚Р°
+                                            // В правом верхнем углу время отправки последнего поста
                                             Text(
                                               _formatPostTime(pinnedChannel.lastMessageTime),
                                               style: const TextStyle(
@@ -1429,7 +1429,7 @@ class _ProfileTabState extends State<ProfileTab> {
             ),
 
             // =================================================================
-            // GROUPED CARD: Рћ РЎР•Р‘Р• / РРњРЇ РџРћР›Р¬Р—РћР’РђРўР•Р›РЇ / РўР•Р›Р•Р¤РћРќ
+            // GROUPED CARD: О СЕБЕ / ИМЯ ПОЛЬЗОВАТЕЛЯ / ТЕЛЕФОН
             // =================================================================
             Container(
               margin: const EdgeInsets.symmetric(horizontal: 16),
@@ -1439,14 +1439,14 @@ class _ProfileTabState extends State<ProfileTab> {
               ),
               child: Column(
                 children: [
-                  // Рѕ СЃРµР±Рµ
+                  // о себе
                   _buildInfoRow(
-                    label: 'Рѕ СЃРµР±Рµ',
+                    label: 'о себе',
                     value: description,
                   ),
                   const Divider(color: Color(0x14FFFFFF), height: 1, indent: 16, endIndent: 16),
 
-                  // РёРјСЏ РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ & РґРѕРї СЋР·РµСЂРЅРµР№РјС‹
+                  // имя пользователя & доп юзернеймы
                   _buildUsernameRow(
                     username: username,
                     secondaryUsernames: secondaryUsernames,
@@ -1455,12 +1455,12 @@ class _ProfileTabState extends State<ProfileTab> {
                   ),
                   const Divider(color: Color(0x14FFFFFF), height: 1, indent: 16, endIndent: 16),
 
-                  // РЅРѕРјРµСЂ С‚РµР»РµС„РѕРЅР°
+                  // номер телефона
                   _buildInfoRow(
-                    label: 'РЅРѕРјРµСЂ С‚РµР»РµС„РѕРЅР°',
+                    label: 'номер телефона',
                     value: phone,
                     isInteractive: true,
-                    onTap: () => _copyToClipboard(phone, phone.contains('@') ? 'E-mail' : 'РќРѕРјРµСЂ С‚РµР»РµС„РѕРЅР°'),
+                    onTap: () => _copyToClipboard(phone, phone.contains('@') ? 'E-mail' : 'Номер телефона'),
                   ),
                 ],
               ),
@@ -1468,7 +1468,7 @@ class _ProfileTabState extends State<ProfileTab> {
             const SizedBox(height: 16),
 
             // =================================================================
-            // SECTION: РџРћР”РђР РљР (3-Column Square Grid)
+            // SECTION: ПОДАРКИ (3-Column Square Grid)
             // =================================================================
             if (_userGifts.isNotEmpty) ...[
               Padding(
@@ -1476,7 +1476,7 @@ class _ProfileTabState extends State<ProfileTab> {
                 child: Row(
                   children: [
                     const Text(
-                      'РџРѕРґР°СЂРєРё',
+                      'Подарки',
                       style: TextStyle(
                         fontFamily: AppTheme.fontDisplay,
                         fontSize: 16,
@@ -1548,7 +1548,7 @@ class _ProfileTabState extends State<ProfileTab> {
               ),
               child: Column(
                 children: [
-                  // 1. РР·Р±СЂР°РЅРЅРѕРµ
+                  // 1. Избранное
                   if (savedMessagesChat != null) ...[
                     ListTile(
                       leading: Container(
@@ -1561,7 +1561,7 @@ class _ProfileTabState extends State<ProfileTab> {
                         child: const Icon(Icons.bookmark_rounded, color: Colors.white, size: 18),
                       ),
                       title: const Text(
-                        'РР·Р±СЂР°РЅРЅРѕРµ',
+                        'Избранное',
                         style: TextStyle(
                           fontFamily: AppTheme.fontText,
                           color: Colors.white,
@@ -1570,7 +1570,7 @@ class _ProfileTabState extends State<ProfileTab> {
                         ),
                       ),
                       subtitle: const Text(
-                        'РЎРѕС…СЂР°РЅРµРЅРЅС‹Рµ СЃРѕРѕР±С‰РµРЅРёСЏ',
+                        'Сохраненные сообщения',
                         style: TextStyle(
                           fontFamily: AppTheme.fontText,
                           color: Color(0xFF929292),
@@ -1588,7 +1588,7 @@ class _ProfileTabState extends State<ProfileTab> {
                     const Divider(color: Color(0x14FFFFFF), thickness: 0.8, indent: 56, height: 1),
                   ],
 
-                  // 2. Р РµРґР°РєС‚РёСЂРѕРІР°С‚СЊ РїСЂРѕС„РёР»СЊ (РРјСЏ, СЋР·РµСЂРЅРµР№Рј, Р±РёРѕ, Р±Р°РЅРЅРµСЂ)
+                  // 2. Редактировать профиль (Имя, юзернейм, био, баннер)
                   ListTile(
                     leading: Container(
                       width: 32,
@@ -1600,7 +1600,7 @@ class _ProfileTabState extends State<ProfileTab> {
                       child: const Icon(Icons.person_outline_rounded, color: Colors.white, size: 18),
                     ),
                     title: const Text(
-                      'Р РµРґР°РєС‚РёСЂРѕРІР°С‚СЊ РїСЂРѕС„РёР»СЊ',
+                      'Редактировать профиль',
                       style: TextStyle(
                         fontFamily: AppTheme.fontText,
                         color: Colors.white,
@@ -1609,7 +1609,7 @@ class _ProfileTabState extends State<ProfileTab> {
                       ),
                     ),
                     subtitle: Text(
-                      user.username.isNotEmpty ? '@${user.username}' : 'РРјСЏ, СЋР·РµСЂРЅРµР№Рј, РѕРїРёСЃР°РЅРёРµ',
+                      user.username.isNotEmpty ? '@${user.username}' : 'Имя, юзернейм, описание',
                       style: const TextStyle(
                         fontFamily: AppTheme.fontText,
                         color: Color(0xFF929292),
@@ -1626,7 +1626,7 @@ class _ProfileTabState extends State<ProfileTab> {
                   ),
                   const Divider(color: Color(0x14FFFFFF), thickness: 0.8, indent: 56, height: 1),
 
-                  // 3. Р¦РІРµС‚ РїСЂРѕС„РёР»СЏ (РўРµРјС‹ Рё С„РѕРЅС‹)
+                  // 3. Цвет профиля (Темы и фоны)
                   ListTile(
                     leading: Container(
                       width: 32,
@@ -1642,7 +1642,7 @@ class _ProfileTabState extends State<ProfileTab> {
                       ),
                     ),
                     title: Text(
-                      'Р¦РІРµС‚ РїСЂРѕС„РёР»СЏ',
+                      'Цвет профиля',
                       style: TextStyle(
                         fontFamily: AppTheme.fontText,
                         color: user.isPremium ? Colors.white : const Color(0xFF8E8E93),
@@ -1699,7 +1699,7 @@ class _ProfileTabState extends State<ProfileTab> {
                                 SizedBox(width: 10),
                                 Expanded(
                                   child: Text(
-                                    'РЈСЃС‚Р°РЅРѕРІРёС‚СЊ С†РІРµС‚ РїСЂРѕС„РёР»СЏ РјРѕР¶РЅРѕ С‚РѕР»СЊРєРѕ СЃ Portal Premium',
+                                    'Установить цвет профиля можно только с Portal Premium',
                                     style: TextStyle(fontFamily: AppTheme.fontText, color: Colors.white),
                                   ),
                                 ),
@@ -1720,7 +1720,7 @@ class _ProfileTabState extends State<ProfileTab> {
                     },
                   ),
 
-                  // 3. Р­Р»РµРєС‚СЂРѕРЅРЅР°СЏ РїРѕС‡С‚Р°
+                  // 3. Электронная почта
                   if (user.email != null && user.email!.isNotEmpty) ...[
                     const Divider(color: Color(0x14FFFFFF), thickness: 0.8, indent: 56, height: 1),
                     ListTile(
@@ -1734,7 +1734,7 @@ class _ProfileTabState extends State<ProfileTab> {
                         child: const Icon(Icons.mail_outline_rounded, color: Colors.white, size: 18),
                       ),
                       title: const Text(
-                        'Р­Р»РµРєС‚СЂРѕРЅРЅР°СЏ РїРѕС‡С‚Р°',
+                        'Электронная почта',
                         style: TextStyle(
                           fontFamily: AppTheme.fontText,
                           color: Colors.white,
@@ -1778,7 +1778,7 @@ class _ProfileTabState extends State<ProfileTab> {
                       Icon(Icons.logout_rounded, color: AppTheme.destructive, size: 19),
                       SizedBox(width: 8),
                       Text(
-                        'Р’С‹Р№С‚Рё РёР· Р°РєРєР°СѓРЅС‚Р°',
+                        'Выйти из аккаунта',
                         style: TextStyle(
                           fontFamily: AppTheme.fontText,
                           color: AppTheme.destructive,
@@ -1949,7 +1949,7 @@ class _ProfileTabState extends State<ProfileTab> {
           side: const BorderSide(color: Color(0x1AFFFFFF), width: 1.0),
         ),
         title: const Text(
-          'Р’С‹С…РѕРґ РёР· Р°РєРєР°СѓРЅС‚Р°',
+          'Выход из аккаунта',
           style: TextStyle(
             fontFamily: AppTheme.fontDisplay,
             color: Colors.white,
@@ -1957,7 +1957,7 @@ class _ProfileTabState extends State<ProfileTab> {
           ),
         ),
         content: const Text(
-          'Р’С‹ СѓРІРµСЂРµРЅС‹, С‡С‚Рѕ С…РѕС‚РёС‚Рµ РІС‹Р№С‚Рё РёР· Portal РЅР° СЌС‚РѕРј СѓСЃС‚СЂРѕР№СЃС‚РІРµ?',
+          'Вы уверены, что хотите выйти из Portal на этом устройстве?',
           style: TextStyle(
             fontFamily: AppTheme.fontText,
             color: Color(0xFF929292),
@@ -1967,14 +1967,14 @@ class _ProfileTabState extends State<ProfileTab> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('РћС‚РјРµРЅР°', style: TextStyle(color: Color(0xFF929292))),
+            child: const Text('Отмена', style: TextStyle(color: Color(0xFF929292))),
           ),
           TextButton(
             onPressed: () {
               Navigator.pop(ctx);
               auth.logout();
             },
-            child: const Text('Р’С‹Р№С‚Рё', style: TextStyle(color: AppTheme.destructive, fontWeight: FontWeight.w600)),
+            child: const Text('Выйти', style: TextStyle(color: AppTheme.destructive, fontWeight: FontWeight.w600)),
           ),
         ],
       ),
