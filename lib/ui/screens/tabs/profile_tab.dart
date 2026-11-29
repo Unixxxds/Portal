@@ -274,9 +274,26 @@ class _ProfileTabState extends State<ProfileTab> {
   Future<void> _pickAndUploadProfileAvatar(BuildContext context) async {
     try {
       final picker = ImagePicker();
-      final picked = await picker.pickImage(source: ImageSource.gallery, imageQuality: 92);
+      XFile? picked;
+      try {
+        picked = await picker.pickImage(
+          source: ImageSource.gallery,
+          imageQuality: 90,
+          maxWidth: 1200,
+          maxHeight: 1200,
+        );
+      } catch (_) {
+        picked = await picker.pickImage(source: ImageSource.gallery);
+      }
       if (picked != null && picked.path.isNotEmpty) {
-        final file = File(picked.path);
+        File file = File(picked.path);
+        if (!await file.exists()) {
+          final bytes = await picked.readAsBytes();
+          if (bytes.isNotEmpty) {
+            final tmpPath = '${Directory.systemTemp.path}/avatar_${DateTime.now().millisecondsSinceEpoch}.jpg';
+            file = await File(tmpPath).writeAsBytes(bytes);
+          }
+        }
         if (await file.exists()) {
           final url = await ApiService.instance.uploadAvatar(file);
           if (context.mounted && url.isNotEmpty) {
@@ -597,9 +614,12 @@ class _ProfileTabState extends State<ProfileTab> {
                     'Выбрать новое фото из галереи',
                     style: TextStyle(fontFamily: AppTheme.fontText, color: Color(0xFF929292), fontSize: 12),
                   ),
-                  onTap: () {
+                  onTap: () async {
                     Navigator.pop(ctx);
-                    _pickAndUploadProfileAvatar(context);
+                    await Future.delayed(const Duration(milliseconds: 350));
+                    if (mounted) {
+                      _pickAndUploadProfileAvatar(this.context);
+                    }
                   },
                 ),
                 const Divider(height: 1, color: Color(0x14FFFFFF), indent: 56),

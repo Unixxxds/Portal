@@ -72,15 +72,26 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           try {
             picked = await picker.pickMedia();
           } catch (_) {
-            picked = await picker.pickImage(source: source, imageQuality: 95);
+            picked = await picker.pickImage(source: source, imageQuality: 92, maxWidth: 1600, maxHeight: 1600);
           }
         } else {
-          picked = await picker.pickImage(source: source, imageQuality: 92);
+          try {
+            picked = await picker.pickImage(source: source, imageQuality: 90, maxWidth: 1200, maxHeight: 1200);
+          } catch (_) {
+            picked = await picker.pickImage(source: source);
+          }
         }
         if (picked != null && picked.path.isNotEmpty) {
           final file = File(picked.path);
           if (await file.exists()) {
             return picked.path;
+          }
+          // Fallback: copy XFile bytes to temp file if iOS PHPicker temp path is virtual
+          final bytes = await picked.readAsBytes();
+          if (bytes.isNotEmpty) {
+            final tmpPath = '${Directory.systemTemp.path}/avatar_${DateTime.now().millisecondsSinceEpoch}.jpg';
+            await File(tmpPath).writeAsBytes(bytes);
+            return tmpPath;
           }
         }
       } catch (e) {
@@ -358,9 +369,12 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                     isMobile ? 'Открыть медиатеку и выбрать снимок' : 'Открыть проводник файлов и выбрать изображение',
                     style: const TextStyle(fontFamily: AppTheme.fontText, color: Color(0xFF929292), fontSize: 12),
                   ),
-                  onTap: () {
+                  onTap: () async {
                     Navigator.pop(ctx);
-                    _uploadAvatar(source: ImageSource.gallery);
+                    await Future.delayed(const Duration(milliseconds: 350));
+                    if (mounted) {
+                      _uploadAvatar(source: ImageSource.gallery);
+                    }
                   },
                 ),
                 if (isMobile) ...[
@@ -388,9 +402,12 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                       'Открыть камеру устройства',
                       style: TextStyle(fontFamily: AppTheme.fontText, color: Color(0xFF929292), fontSize: 12),
                     ),
-                    onTap: () {
+                    onTap: () async {
                       Navigator.pop(ctx);
-                      _uploadAvatar(source: ImageSource.camera);
+                      await Future.delayed(const Duration(milliseconds: 350));
+                      if (mounted) {
+                        _uploadAvatar(source: ImageSource.camera);
+                      }
                     },
                   ),
                 ],
@@ -1284,26 +1301,26 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                         Positioned(
                           left: 16,
                           bottom: 12,
-                          child: Stack(
-                            children: [
-                              Container(
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  border: Border.all(color: const Color(0xFF191919), width: 3),
+                          child: GestureDetector(
+                            onTap: _isUploadingAvatar ? null : _showAvatarOptions,
+                            child: Stack(
+                              children: [
+                                Container(
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    border: Border.all(color: const Color(0xFF191919), width: 3),
+                                  ),
+                                  child: AvatarWidget(
+                                    avatarUrl: _currentAvatar,
+                                    title: _firstNameController.text.isNotEmpty
+                                        ? _firstNameController.text
+                                        : 'U',
+                                    size: 74,
+                                  ),
                                 ),
-                                child: AvatarWidget(
-                                  avatarUrl: _currentAvatar,
-                                  title: _firstNameController.text.isNotEmpty
-                                      ? _firstNameController.text
-                                      : 'U',
-                                  size: 74,
-                                ),
-                              ),
-                              Positioned(
-                                right: 0,
-                                bottom: 0,
-                                child: GestureDetector(
-                                  onTap: _isUploadingAvatar ? null : _showAvatarOptions,
+                                Positioned(
+                                  right: 0,
+                                  bottom: 0,
                                   child: Container(
                                     width: 26,
                                     height: 26,
@@ -1330,8 +1347,8 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                                     ),
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
 
