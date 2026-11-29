@@ -112,12 +112,12 @@ class _DataAndStorageScreenState extends State<DataAndStorageScreen> {
             children: [
               Icon(Icons.check_circle_rounded, color: Color(0xFF34C759), size: 20),
               SizedBox(width: 10),
-              Text('Кэш успешно очищен'),
+              Text('РљСЌС€ СѓСЃРїРµС€РЅРѕ РѕС‡РёС‰РµРЅ'),
             ],
           ),
           behavior: SnackBarBehavior.floating,
           backgroundColor: const Color(0xFF1C1C1E),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: const StadiumBorder(side: BorderSide(color: Color(0x22FFFFFF), width: 0.8)),
           duration: const Duration(seconds: 2),
         ),
       );
@@ -151,12 +151,12 @@ class _DataAndStorageScreenState extends State<DataAndStorageScreen> {
             children: [
               Icon(Icons.check_circle_rounded, color: Color(0xFF34C759), size: 20),
               SizedBox(width: 10),
-              Text('База данных оптимизирована и сжата'),
+              Text('Р‘Р°Р·Р° РґР°РЅРЅС‹С… РѕРїС‚РёРјРёР·РёСЂРѕРІР°РЅР° Рё СЃР¶Р°С‚Р°'),
             ],
           ),
           behavior: SnackBarBehavior.floating,
           backgroundColor: const Color(0xFF1C1C1E),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: const StadiumBorder(side: BorderSide(color: Color(0x22FFFFFF), width: 0.8)),
           duration: const Duration(seconds: 2),
         ),
       );
@@ -201,7 +201,7 @@ class _DataAndStorageScreenState extends State<DataAndStorageScreen> {
                 ),
                 const SizedBox(height: 18),
                 const Text(
-                  'Очистить кэш Portal',
+                  'РћС‡РёСЃС‚РёС‚СЊ РєСЌС€ Portal',
                   style: TextStyle(
                     fontFamily: AppTheme.fontDisplay,
                     fontSize: 20,
@@ -211,7 +211,7 @@ class _DataAndStorageScreenState extends State<DataAndStorageScreen> {
                 ),
                 const SizedBox(height: 6),
                 const Text(
-                  'Выберите данные для удаления. Фотографии будут повторно загружены из сети при следующем открытии чата.',
+                  'Р’С‹Р±РµСЂРёС‚Рµ РґР°РЅРЅС‹Рµ РґР»СЏ СѓРґР°Р»РµРЅРёСЏ. Р¤РѕС‚РѕРіСЂР°С„РёРё Р±СѓРґСѓС‚ РїРѕРІС‚РѕСЂРЅРѕ Р·Р°РіСЂСѓР¶РµРЅС‹ РёР· СЃРµС‚Рё РїСЂРё СЃР»РµРґСѓСЋС‰РµРј РѕС‚РєСЂС‹С‚РёРё С‡Р°С‚Р°.',
                   style: TextStyle(
                     fontFamily: AppTheme.fontText,
                     fontSize: 13,
@@ -223,7 +223,7 @@ class _DataAndStorageScreenState extends State<DataAndStorageScreen> {
 
                 // Checkboxes
                 _buildCheckboxTile(
-                  title: 'Фотографии и медиа',
+                  title: 'Р¤РѕС‚РѕРіСЂР°С„РёРё Рё РјРµРґРёР°',
                   sizeStr: MediaCacheService.formatBytes(_usage.photosBytes),
                   color: const Color(0xFF007AFF),
                   icon: Icons.photo_library_rounded,
@@ -234,7 +234,7 @@ class _DataAndStorageScreenState extends State<DataAndStorageScreen> {
                 ),
                 const Divider(color: Color(0x1AFFFFFF), height: 1, indent: 44),
                 _buildCheckboxTile(
-                  title: 'Голосовые сообщения',
+                  title: 'Р“РѕР»РѕСЃРѕРІС‹Рµ СЃРѕРѕР±С‰РµРЅРёСЏ',
                   sizeStr: MediaCacheService.formatBytes(_usage.voicesBytes),
                   color: const Color(0xFFFF9500),
                   icon: Icons.mic_rounded,
@@ -245,7 +245,7 @@ class _DataAndStorageScreenState extends State<DataAndStorageScreen> {
                 ),
                 const Divider(color: Color(0x1AFFFFFF), height: 1, indent: 44),
                 _buildCheckboxTile(
-                  title: 'Временные файлы и эскизы',
+                  title: 'Р’СЂРµРјРµРЅРЅС‹Рµ С„Р°Р№Р»С‹ Рё СЌСЃРєРёР·С‹',
                   sizeStr: MediaCacheService.formatBytes(_usage.otherBytes),
                   color: const Color(0xFF8E8E93),
                   icon: Icons.folder_zip_rounded,
@@ -278,7 +278,7 @@ class _DataAndStorageScreenState extends State<DataAndStorageScreen> {
                       ),
                     ),
                     child: Text(
-                      'Очистить (${MediaCacheService.formatBytes(selectedBytes)})',
+                      'РћС‡РёСЃС‚РёС‚СЊ (${MediaCacheService.formatBytes(selectedBytes)})',
                       style: const TextStyle(
                         fontFamily: AppTheme.fontDisplay,
                         fontSize: 16,
@@ -294,7 +294,7 @@ class _DataAndStorageScreenState extends State<DataAndStorageScreen> {
                   child: TextButton(
                     onPressed: () => Navigator.pop(ctx),
                     child: const Text(
-                      'Отмена',
+                      'РћС‚РјРµРЅР°',
                       style: TextStyle(
                         color: Color(0xFF007AFF),
                         fontSize: 16,
@@ -381,7 +381,7 @@ class _DataAndStorageScreenState extends State<DataAndStorageScreen> {
                 onPressed: _isClearing ? null : () => Navigator.pop(context),
               ),
               title: const Text(
-                'Данные и память',
+                'Р”Р°РЅРЅС‹Рµ Рё РїР°РјСЏС‚СЊ',
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: 17,
@@ -408,31 +408,31 @@ class _DataAndStorageScreenState extends State<DataAndStorageScreen> {
                       // =============================================================
                       // 2. CATEGORIES BREAKDOWN
                       // =============================================================
-                      _buildSectionHeader('ИСПОЛЬЗОВАНИЕ ПАМЯТИ'),
+                      _buildSectionHeader('РРЎРџРћР›Р¬Р—РћР’РђРќРР• РџРђРњРЇРўР'),
                       _buildGroupedCard([
                         _buildDetailTile(
                           icon: Icons.photo_library_rounded,
                           iconBg: const Color(0xFF007AFF),
-                          title: 'Фотографии и медиа',
-                          subtitle: 'Сохранённые фото из чатов',
+                          title: 'Р¤РѕС‚РѕРіСЂР°С„РёРё Рё РјРµРґРёР°',
+                          subtitle: 'РЎРѕС…СЂР°РЅС‘РЅРЅС‹Рµ С„РѕС‚Рѕ РёР· С‡Р°С‚РѕРІ',
                           sizeText: MediaCacheService.formatBytes(_usage.photosBytes),
                           onClear: () => _performClear(true, false, false),
                         ),
                         _buildDetailTile(
                           icon: Icons.mic_rounded,
                           iconBg: const Color(0xFFFF9500),
-                          title: 'Голосовые сообщения',
-                          subtitle: 'Аудиозаписи и голосовые',
+                          title: 'Р“РѕР»РѕСЃРѕРІС‹Рµ СЃРѕРѕР±С‰РµРЅРёСЏ',
+                          subtitle: 'РђСѓРґРёРѕР·Р°РїРёСЃРё Рё РіРѕР»РѕСЃРѕРІС‹Рµ',
                           sizeText: MediaCacheService.formatBytes(_usage.voicesBytes),
                           onClear: () => _performClear(false, true, false),
                         ),
                         _buildDetailTile(
                           icon: Icons.storage_rounded,
                           iconBg: const Color(0xFF8B5CF6),
-                          title: 'База данных сообщений',
-                          subtitle: 'Локальный архив чатов SQLite',
+                          title: 'Р‘Р°Р·Р° РґР°РЅРЅС‹С… СЃРѕРѕР±С‰РµРЅРёР№',
+                          subtitle: 'Р›РѕРєР°Р»СЊРЅС‹Р№ Р°СЂС…РёРІ С‡Р°С‚РѕРІ SQLite',
                           sizeText: MediaCacheService.formatBytes(_usage.databaseBytes),
-                          actionLabel: 'Сжать',
+                          actionLabel: 'РЎР¶Р°С‚СЊ',
                           onClear: _optimizeDb,
                         ),
                       ]),
@@ -442,12 +442,12 @@ class _DataAndStorageScreenState extends State<DataAndStorageScreen> {
                       // =============================================================
                       // 3. AUTO-DOWNLOAD MEDIA
                       // =============================================================
-                      _buildSectionHeader('АВТОЗАГРУЗКА МЕДИА'),
+                      _buildSectionHeader('РђР’РўРћР—РђР“Р РЈР—РљРђ РњР•Р”РРђ'),
                       _buildGroupedCard([
                         _buildSwitchTile(
                           icon: Icons.wifi_rounded,
                           iconBg: const Color(0xFF34C759),
-                          title: 'Через Wi-Fi',
+                          title: 'Р§РµСЂРµР· Wi-Fi',
                           value: _autoDownloadWifi,
                           onChanged: (val) {
                             setState(() => _autoDownloadWifi = val);
@@ -457,7 +457,7 @@ class _DataAndStorageScreenState extends State<DataAndStorageScreen> {
                         _buildSwitchTile(
                           icon: Icons.signal_cellular_alt_rounded,
                           iconBg: const Color(0xFF5AC8FA),
-                          title: 'Через мобильную сеть',
+                          title: 'Р§РµСЂРµР· РјРѕР±РёР»СЊРЅСѓСЋ СЃРµС‚СЊ',
                           value: _autoDownloadMobile,
                           onChanged: (val) {
                             setState(() => _autoDownloadMobile = val);
@@ -467,7 +467,7 @@ class _DataAndStorageScreenState extends State<DataAndStorageScreen> {
                         _buildSwitchTile(
                           icon: Icons.save_alt_rounded,
                           iconBg: const Color(0xFFAF52DE),
-                          title: 'Сохранять в галерею',
+                          title: 'РЎРѕС…СЂР°РЅСЏС‚СЊ РІ РіР°Р»РµСЂРµСЋ',
                           value: _saveToGallery,
                           onChanged: (val) {
                             setState(() => _saveToGallery = val);
@@ -482,7 +482,7 @@ class _DataAndStorageScreenState extends State<DataAndStorageScreen> {
                       const Padding(
                         padding: EdgeInsets.symmetric(horizontal: 24),
                         child: Text(
-                          'Все полученные фотографии автоматически кэшируются на устройстве и доступны без подключения к интернету. При очистке кэша они освобождают память и при необходимости скачаются снова из облака.',
+                          'Р’СЃРµ РїРѕР»СѓС‡РµРЅРЅС‹Рµ С„РѕС‚РѕРіСЂР°С„РёРё Р°РІС‚РѕРјР°С‚РёС‡РµСЃРєРё РєСЌС€РёСЂСѓСЋС‚СЃСЏ РЅР° СѓСЃС‚СЂРѕР№СЃС‚РІРµ Рё РґРѕСЃС‚СѓРїРЅС‹ Р±РµР· РїРѕРґРєР»СЋС‡РµРЅРёСЏ Рє РёРЅС‚РµСЂРЅРµС‚Сѓ. РџСЂРё РѕС‡РёСЃС‚РєРµ РєСЌС€Р° РѕРЅРё РѕСЃРІРѕР±РѕР¶РґР°СЋС‚ РїР°РјСЏС‚СЊ Рё РїСЂРё РЅРµРѕР±С…РѕРґРёРјРѕСЃС‚Рё СЃРєР°С‡Р°СЋС‚СЃСЏ СЃРЅРѕРІР° РёР· РѕР±Р»Р°РєР°.',
                           style: TextStyle(
                             fontFamily: AppTheme.fontText,
                             fontSize: 12.5,
@@ -524,7 +524,7 @@ class _DataAndStorageScreenState extends State<DataAndStorageScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                // 1. Над линией: Проценты завершения очистки (без жёлтых линий)
+                // 1. РќР°Рґ Р»РёРЅРёРµР№: РџСЂРѕС†РµРЅС‚С‹ Р·Р°РІРµСЂС€РµРЅРёСЏ РѕС‡РёСЃС‚РєРё (Р±РµР· Р¶С‘Р»С‚С‹С… Р»РёРЅРёР№)
                 Text(
                   '$percent%',
                   style: const TextStyle(
@@ -538,7 +538,7 @@ class _DataAndStorageScreenState extends State<DataAndStorageScreen> {
                 ),
                 const SizedBox(height: 18),
 
-                // 2. Линия заполнения (скруглённая по всем углам)
+                // 2. Р›РёРЅРёСЏ Р·Р°РїРѕР»РЅРµРЅРёСЏ (СЃРєСЂСѓРіР»С‘РЅРЅР°СЏ РїРѕ РІСЃРµРј СѓРіР»Р°Рј)
                 SizedBox(
                   width: 250,
                   child: ClipRRect(
@@ -564,11 +564,11 @@ class _DataAndStorageScreenState extends State<DataAndStorageScreen> {
                 ),
                 const SizedBox(height: 18),
 
-                // 3. Под линией: надпись (без подложки и без жёлтых линий)
+                // 3. РџРѕРґ Р»РёРЅРёРµР№: РЅР°РґРїРёСЃСЊ (Р±РµР· РїРѕРґР»РѕР¶РєРё Рё Р±РµР· Р¶С‘Р»С‚С‹С… Р»РёРЅРёР№)
                 const SizedBox(
                   width: 270,
                   child: Text(
-                    'пожалуйста, не закрывайте это окно до завершения отчистки кэша.',
+                    'РїРѕР¶Р°Р»СѓР№СЃС‚Р°, РЅРµ Р·Р°РєСЂС‹РІР°Р№С‚Рµ СЌС‚Рѕ РѕРєРЅРѕ РґРѕ Р·Р°РІРµСЂС€РµРЅРёСЏ РѕС‚С‡РёСЃС‚РєРё РєСЌС€Р°.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontFamily: AppTheme.fontText,
@@ -620,7 +620,7 @@ class _DataAndStorageScreenState extends State<DataAndStorageScreen> {
           ),
           const SizedBox(height: 4),
           const Text(
-            'Занято кэшем Portal',
+            'Р—Р°РЅСЏС‚Рѕ РєСЌС€РµРј Portal',
             style: TextStyle(
               fontFamily: AppTheme.fontText,
               fontSize: 13,
@@ -672,10 +672,10 @@ class _DataAndStorageScreenState extends State<DataAndStorageScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              _buildLegendItem('Фото', const Color(0xFF007AFF)),
-              _buildLegendItem('Голосовые', const Color(0xFFFF9500)),
-              _buildLegendItem('База', const Color(0xFF8B5CF6)),
-              _buildLegendItem('Другое', const Color(0xFF636366)),
+              _buildLegendItem('Р¤РѕС‚Рѕ', const Color(0xFF007AFF)),
+              _buildLegendItem('Р“РѕР»РѕСЃРѕРІС‹Рµ', const Color(0xFFFF9500)),
+              _buildLegendItem('Р‘Р°Р·Р°', const Color(0xFF8B5CF6)),
+              _buildLegendItem('Р”СЂСѓРіРѕРµ', const Color(0xFF636366)),
             ],
           ),
 
@@ -697,7 +697,7 @@ class _DataAndStorageScreenState extends State<DataAndStorageScreen> {
                 ),
               ),
               child: Text(
-                total > 0 ? 'Очистить кэш (${MediaCacheService.formatBytes(total)})' : 'Кэш чист',
+                total > 0 ? 'РћС‡РёСЃС‚РёС‚СЊ РєСЌС€ (${MediaCacheService.formatBytes(total)})' : 'РљСЌС€ С‡РёСЃС‚',
                 style: const TextStyle(
                   fontFamily: AppTheme.fontDisplay,
                   fontSize: 15,
@@ -841,7 +841,7 @@ class _DataAndStorageScreenState extends State<DataAndStorageScreen> {
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
-                actionLabel ?? 'Очистить',
+                actionLabel ?? 'РћС‡РёСЃС‚РёС‚СЊ',
                 style: const TextStyle(
                   color: Color(0xFF007AFF),
                   fontSize: 12,

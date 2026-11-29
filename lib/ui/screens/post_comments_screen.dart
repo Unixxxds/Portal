@@ -244,7 +244,7 @@ class _PostCommentsScreenState extends State<PostCommentsScreen> {
             content: Text(e.toString().replaceAll('Exception: ', '')),
             behavior: SnackBarBehavior.floating,
             backgroundColor: AppTheme.destructive,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            shape: const StadiumBorder(side: BorderSide(color: Color(0x22FFFFFF), width: 0.8)),
           ),
         );
       }
@@ -271,12 +271,12 @@ class _PostCommentsScreenState extends State<PostCommentsScreen> {
     try {
       final dt = DateTime.parse(isoString).toLocal();
       const months = [
-        'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
-        'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'
+        'СЏРЅРІР°СЂСЏ', 'С„РµРІСЂР°Р»СЏ', 'РјР°СЂС‚Р°', 'Р°РїСЂРµР»СЏ', 'РјР°СЏ', 'РёСЋРЅСЏ',
+        'РёСЋР»СЏ', 'Р°РІРіСѓСЃС‚Р°', 'СЃРµРЅС‚СЏР±СЂСЏ', 'РѕРєС‚СЏР±СЂСЏ', 'РЅРѕСЏР±СЂСЏ', 'РґРµРєР°Р±СЂСЏ'
       ];
       return '${dt.day} ${months[dt.month - 1]}';
     } catch (_) {
-      return 'Сегодня';
+      return 'РЎРµРіРѕРґРЅСЏ';
     }
   }
 
@@ -304,16 +304,16 @@ class _PostCommentsScreenState extends State<PostCommentsScreen> {
 
   String _getSubtitleText() {
     if (_isLoading && _comments.isEmpty) {
-      return 'Комментарии';
+      return 'РљРѕРјРјРµРЅС‚Р°СЂРёРё';
     }
     final count = _comments.length;
-    if (count == 0) return 'Комментарии';
+    if (count == 0) return 'РљРѕРјРјРµРЅС‚Р°СЂРёРё';
     final mod10 = count % 10;
     final mod100 = count % 100;
-    if (mod100 >= 11 && mod100 <= 19) return '$count комментариев';
-    if (mod10 == 1) return '$count комментарий';
-    if (mod10 >= 2 && mod10 <= 4) return '$count комментария';
-    return '$count комментариев';
+    if (mod100 >= 11 && mod100 <= 19) return '$count РєРѕРјРјРµРЅС‚Р°СЂРёРµРІ';
+    if (mod10 == 1) return '$count РєРѕРјРјРµРЅС‚Р°СЂРёР№';
+    if (mod10 >= 2 && mod10 <= 4) return '$count РєРѕРјРјРµРЅС‚Р°СЂРёСЏ';
+    return '$count РєРѕРјРјРµРЅС‚Р°СЂРёРµРІ';
   }
 
   @override
@@ -324,8 +324,8 @@ class _PostCommentsScreenState extends State<PostCommentsScreen> {
     final channel = widget.channel;
     final post = widget.post;
 
-    final rawTitle = channel.title.startsWith('📢') ? channel.title.substring(1).trim() : channel.title;
-    final channelTitle = rawTitle.isEmpty ? 'Канал' : rawTitle;
+    final rawTitle = channel.title.startsWith('рџ“ў') ? channel.title.substring(1).trim() : channel.title;
+    final channelTitle = rawTitle.isEmpty ? 'РљР°РЅР°Р»' : rawTitle;
 
     return PopScope(
       canPop: !_showEmojiPicker,
@@ -554,7 +554,7 @@ class _PostCommentsScreenState extends State<PostCommentsScreen> {
                                 border: Border.all(color: const Color(0x14FFFFFF), width: 0.8),
                               ),
                               child: const Text(
-                                'Комментариев пока нет...',
+                                'РљРѕРјРјРµРЅС‚Р°СЂРёРµРІ РїРѕРєР° РЅРµС‚...',
                                 style: TextStyle(
                                   fontFamily: AppTheme.fontText,
                                   fontSize: 13,
@@ -599,7 +599,7 @@ class _PostCommentsScreenState extends State<PostCommentsScreen> {
                     AvatarWidget(
                       size: 28,
                       avatarUrl: currentUser?.avatar ?? '',
-                      title: currentUser?.displayName ?? 'Я',
+                      title: currentUser?.displayName ?? 'РЇ',
                     ),
                     const SizedBox(width: 8),
 
@@ -639,7 +639,7 @@ class _PostCommentsScreenState extends State<PostCommentsScreen> {
                                   height: 1.25,
                                 ),
                                 decoration: const InputDecoration(
-                                  hintText: 'Сообщение...',
+                                  hintText: 'РЎРѕРѕР±С‰РµРЅРёРµ...',
                                   hintStyle: TextStyle(
                                     fontFamily: AppTheme.fontText,
                                     color: Color(0xFF929292),
@@ -731,7 +731,7 @@ class _PostCommentsScreenState extends State<PostCommentsScreen> {
           ),
           const SizedBox(height: 6),
           const Text(
-            '📷 Фотография',
+            'рџ“· Р¤РѕС‚РѕРіСЂР°С„РёСЏ',
             style: TextStyle(
               fontFamily: AppTheme.fontText,
               color: Colors.white,

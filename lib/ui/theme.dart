@@ -102,5 +102,21 @@ class AppTheme {
       thickness: 0.5,
       space: 0,
     ),
+    snackBarTheme: const SnackBarThemeData(
+      backgroundColor: Color(0xFF1E1E20),
+      contentTextStyle: TextStyle(
+        fontFamily: fontText,
+        color: Colors.white,
+        fontSize: 14.5,
+        fontWeight: FontWeight.w500,
+      ),
+      actionTextColor: accentBlue,
+      behavior: SnackBarBehavior.floating,
+      elevation: 8,
+      shape: StadiumBorder(
+        side: BorderSide(color: Color(0x22FFFFFF), width: 0.8),
+      ),
+      insetPadding: EdgeInsets.fromLTRB(16, 0, 16, 18),
+    ),
   );
 }

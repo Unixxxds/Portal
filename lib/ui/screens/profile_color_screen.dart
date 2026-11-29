@@ -38,13 +38,13 @@ class _ProfileColorScreenState extends State<ProfileColorScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: const Text(
-              'Цвет профиля успешно обновлен',
+              'Р¦РІРµС‚ РїСЂРѕС„РёР»СЏ СѓСЃРїРµС€РЅРѕ РѕР±РЅРѕРІР»РµРЅ',
               style: TextStyle(fontFamily: AppTheme.fontText, color: Colors.white),
             ),
             backgroundColor: const Color(0xFF191919),
             duration: const Duration(seconds: 2),
             behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            shape: const StadiumBorder(side: BorderSide(color: Color(0x22FFFFFF), width: 0.8)),
           ),
         );
         Navigator.pop(context);
@@ -53,7 +53,7 @@ class _ProfileColorScreenState extends State<ProfileColorScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Ошибка сохранения: $e'),
+            content: Text('РћС€РёР±РєР° СЃРѕС…СЂР°РЅРµРЅРёСЏ: $e'),
             backgroundColor: const Color(0xFF191919),
           ),
         );
@@ -83,7 +83,7 @@ class _ProfileColorScreenState extends State<ProfileColorScreen> {
         child: Column(
           children: [
             // =================================================================
-            // TOP BAR: Back button + Title "Профиль"
+            // TOP BAR: Back button + Title "РџСЂРѕС„РёР»СЊ"
             // =================================================================
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -113,7 +113,7 @@ class _ProfileColorScreenState extends State<ProfileColorScreen> {
                       borderRadius: BorderRadius.circular(18),
                     ),
                     child: const Text(
-                      'Профиль',
+                      'РџСЂРѕС„РёР»СЊ',
                       style: TextStyle(
                         fontFamily: AppTheme.fontText,
                         fontSize: 14,
@@ -155,7 +155,7 @@ class _ProfileColorScreenState extends State<ProfileColorScreen> {
                       ),
                       child: const Center(
                         child: Text(
-                          'Сбросить цвет профиля',
+                          'РЎР±СЂРѕСЃРёС‚СЊ С†РІРµС‚ РїСЂРѕС„РёР»СЏ',
                           style: TextStyle(
                             fontFamily: AppTheme.fontText,
                             fontSize: 15,
@@ -172,7 +172,7 @@ class _ProfileColorScreenState extends State<ProfileColorScreen> {
             ),
 
             // =================================================================
-            // BOTTOM BUTTON: "Применить" (белая и максимально скругленная)
+            // BOTTOM BUTTON: "РџСЂРёРјРµРЅРёС‚СЊ" (Р±РµР»Р°СЏ Рё РјР°РєСЃРёРјР°Р»СЊРЅРѕ СЃРєСЂСѓРіР»РµРЅРЅР°СЏ)
             // =================================================================
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
@@ -198,7 +198,7 @@ class _ProfileColorScreenState extends State<ProfileColorScreen> {
                           ),
                         )
                       : const Text(
-                          'Применить',
+                          'РџСЂРёРјРµРЅРёС‚СЊ',
                           style: TextStyle(
                             fontFamily: AppTheme.fontDisplay,
                             fontSize: 16,
@@ -218,7 +218,7 @@ class _ProfileColorScreenState extends State<ProfileColorScreen> {
   Widget _buildPreviewCard(User? user, ProfileColorTheme theme) {
     final displayName = user?.fullName.isNotEmpty == true
         ? user!.fullName
-        : (user?.username.isNotEmpty == true ? '@${user!.username}' : 'Пользователь');
+        : (user?.username.isNotEmpty == true ? '@${user!.username}' : 'РџРѕР»СЊР·РѕРІР°С‚РµР»СЊ');
 
     return Container(
       height: 250,
@@ -328,7 +328,7 @@ class _ProfileColorScreenState extends State<ProfileColorScreen> {
                       ),
                     ),
                     const Text(
-                      'в сети',
+                      'РІ СЃРµС‚Рё',
                       style: TextStyle(
                         fontFamily: AppTheme.fontText,
                         fontSize: 13,

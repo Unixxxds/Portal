@@ -44,7 +44,7 @@ class _CreateChannelScreenState extends State<CreateChannelScreen> {
   @override
   void initState() {
     super.initState();
-    _usernameStatusMessage = 'От 5 до 12 символов (латиница, цифры, _)';
+    _usernameStatusMessage = 'РћС‚ 5 РґРѕ 12 СЃРёРјРІРѕР»РѕРІ (Р»Р°С‚РёРЅРёС†Р°, С†РёС„СЂС‹, _)';
   }
 
   @override
@@ -64,7 +64,7 @@ class _CreateChannelScreenState extends State<CreateChannelScreen> {
       setState(() {
         _isCheckingUsername = false;
         _isUsernameAvailable = null;
-        _usernameStatusMessage = 'От 5 до 12 символов (латиница, цифры, _)';
+        _usernameStatusMessage = 'РћС‚ 5 РґРѕ 12 СЃРёРјРІРѕР»РѕРІ (Р»Р°С‚РёРЅРёС†Р°, С†РёС„СЂС‹, _)';
       });
       return;
     }
@@ -73,7 +73,7 @@ class _CreateChannelScreenState extends State<CreateChannelScreen> {
       setState(() {
         _isCheckingUsername = false;
         _isUsernameAvailable = false;
-        _usernameStatusMessage = 'Минимум 5 символов';
+        _usernameStatusMessage = 'РњРёРЅРёРјСѓРј 5 СЃРёРјРІРѕР»РѕРІ';
       });
       return;
     }
@@ -82,7 +82,7 @@ class _CreateChannelScreenState extends State<CreateChannelScreen> {
       setState(() {
         _isCheckingUsername = false;
         _isUsernameAvailable = false;
-        _usernameStatusMessage = 'Максимум 12 символов';
+        _usernameStatusMessage = 'РњР°РєСЃРёРјСѓРј 12 СЃРёРјРІРѕР»РѕРІ';
       });
       return;
     }
@@ -91,7 +91,7 @@ class _CreateChannelScreenState extends State<CreateChannelScreen> {
       setState(() {
         _isCheckingUsername = false;
         _isUsernameAvailable = false;
-        _usernameStatusMessage = 'Разрешены только латинские буквы, цифры и _';
+        _usernameStatusMessage = 'Р Р°Р·СЂРµС€РµРЅС‹ С‚РѕР»СЊРєРѕ Р»Р°С‚РёРЅСЃРєРёРµ Р±СѓРєРІС‹, С†РёС„СЂС‹ Рё _';
       });
       return;
     }
@@ -99,7 +99,7 @@ class _CreateChannelScreenState extends State<CreateChannelScreen> {
     setState(() {
       _isCheckingUsername = true;
       _isUsernameAvailable = null;
-      _usernameStatusMessage = 'Проверка доступности...';
+      _usernameStatusMessage = 'РџСЂРѕРІРµСЂРєР° РґРѕСЃС‚СѓРїРЅРѕСЃС‚Рё...';
     });
 
     _debounceTimer = Timer(const Duration(milliseconds: 350), () async {
@@ -109,9 +109,9 @@ class _CreateChannelScreenState extends State<CreateChannelScreen> {
         _isCheckingUsername = false;
         _isUsernameAvailable = available;
         if (available) {
-          _usernameStatusMessage = 'Имя пользователя @$clean свободно';
+          _usernameStatusMessage = 'РРјСЏ РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ @$clean СЃРІРѕР±РѕРґРЅРѕ';
         } else {
-          _usernameStatusMessage = 'Это имя пользователя уже занято';
+          _usernameStatusMessage = 'Р­С‚Рѕ РёРјСЏ РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ СѓР¶Рµ Р·Р°РЅСЏС‚Рѕ';
         }
       });
     });
@@ -124,8 +124,8 @@ class _CreateChannelScreenState extends State<CreateChannelScreen> {
         const script = r"""
 Add-Type -AssemblyName System.Windows.Forms
 $dialog = New-Object System.Windows.Forms.OpenFileDialog
-$dialog.Title = 'Выберите аватарку канала'
-$dialog.Filter = 'Изображения (*.png;*.jpg;*.jpeg;*.webp)|*.png;*.jpg;*.jpeg;*.webp|Все файлы (*.*)|*.*'
+$dialog.Title = 'Р’С‹Р±РµСЂРёС‚Рµ Р°РІР°С‚Р°СЂРєСѓ РєР°РЅР°Р»Р°'
+$dialog.Filter = 'РР·РѕР±СЂР°Р¶РµРЅРёСЏ (*.png;*.jpg;*.jpeg;*.webp)|*.png;*.jpg;*.jpeg;*.webp|Р’СЃРµ С„Р°Р№Р»С‹ (*.*)|*.*'
 if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
     Write-Output $dialog.FileName
 }
@@ -172,10 +172,10 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
     if (title.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text('Введите название канала'),
+          content: const Text('Р’РІРµРґРёС‚Рµ РЅР°Р·РІР°РЅРёРµ РєР°РЅР°Р»Р°'),
           behavior: SnackBarBehavior.floating,
           backgroundColor: const Color(0xFF191919),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          shape: const StadiumBorder(side: BorderSide(color: Color(0x22FFFFFF), width: 0.8)),
         ),
       );
       return;
@@ -184,10 +184,10 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
     if (username.length < 5 || username.length > 12) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text('Имя пользователя должно содержать от 5 до 12 символов'),
+          content: const Text('РРјСЏ РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ РґРѕР»Р¶РЅРѕ СЃРѕРґРµСЂР¶Р°С‚СЊ РѕС‚ 5 РґРѕ 12 СЃРёРјРІРѕР»РѕРІ'),
           behavior: SnackBarBehavior.floating,
           backgroundColor: const Color(0xFF191919),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          shape: const StadiumBorder(side: BorderSide(color: Color(0x22FFFFFF), width: 0.8)),
         ),
       );
       return;
@@ -196,10 +196,10 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
     if (_isUsernameAvailable != true) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text('Выбранное имя пользователя недоступно'),
+          content: const Text('Р’С‹Р±СЂР°РЅРЅРѕРµ РёРјСЏ РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ РЅРµРґРѕСЃС‚СѓРїРЅРѕ'),
           behavior: SnackBarBehavior.floating,
           backgroundColor: const Color(0xFF191919),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          shape: const StadiumBorder(side: BorderSide(color: Color(0x22FFFFFF), width: 0.8)),
         ),
       );
       return;
@@ -235,10 +235,10 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Канал «$title» успешно создан!'),
+          content: Text('РљР°РЅР°Р» В«$titleВ» СѓСЃРїРµС€РЅРѕ СЃРѕР·РґР°РЅ!'),
           behavior: SnackBarBehavior.floating,
           backgroundColor: const Color(0xFF191919),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          shape: const StadiumBorder(side: BorderSide(color: Color(0x22FFFFFF), width: 0.8)),
         ),
       );
 
@@ -278,7 +278,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
             content: Text(e.toString().replaceAll('Exception: ', '')),
             behavior: SnackBarBehavior.floating,
             backgroundColor: AppTheme.destructive,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            shape: const StadiumBorder(side: BorderSide(color: Color(0x22FFFFFF), width: 0.8)),
           ),
         );
       }
@@ -323,7 +323,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
         ),
         centerTitle: true,
         title: const Text(
-          'Новый канал',
+          'РќРѕРІС‹Р№ РєР°РЅР°Р»',
           style: TextStyle(
             fontFamily: AppTheme.fontDisplay,
             fontSize: 18,
@@ -351,7 +351,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                       height: 16,
                       child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF3B98FF)),
                     )
-                  : const Text('Создать'),
+                  : const Text('РЎРѕР·РґР°С‚СЊ'),
             ),
           ),
         ],
@@ -394,7 +394,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Каналы: ${widget.ownedCount} из ${widget.maxChannels}',
+                          'РљР°РЅР°Р»С‹: ${widget.ownedCount} РёР· ${widget.maxChannels}',
                           style: const TextStyle(
                             fontFamily: AppTheme.fontDisplay,
                             fontSize: 14,
@@ -405,8 +405,8 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                         const SizedBox(height: 2),
                         Text(
                           isPremium
-                              ? 'Лимит подписки Premium (до 8 каналов)'
-                              : 'Базовый лимит: до 3 каналов (Premium: до 8)',
+                              ? 'Р›РёРјРёС‚ РїРѕРґРїРёСЃРєРё Premium (РґРѕ 8 РєР°РЅР°Р»РѕРІ)'
+                              : 'Р‘Р°Р·РѕРІС‹Р№ Р»РёРјРёС‚: РґРѕ 3 РєР°РЅР°Р»РѕРІ (Premium: РґРѕ 8)',
                           style: const TextStyle(
                             fontFamily: AppTheme.fontText,
                             fontSize: 12,
@@ -493,7 +493,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
               child: GestureDetector(
                 onTap: _isUploadingAvatar ? null : _pickAvatar,
                 child: const Text(
-                  'Выбрать аватарку',
+                  'Р’С‹Р±СЂР°С‚СЊ Р°РІР°С‚Р°СЂРєСѓ',
                   style: TextStyle(
                     fontFamily: AppTheme.fontText,
                     fontSize: 13,
@@ -509,7 +509,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
             // TITLE INPUT
             // =================================================================
             const Text(
-              'Название канала',
+              'РќР°Р·РІР°РЅРёРµ РєР°РЅР°Р»Р°',
               style: TextStyle(
                 fontFamily: AppTheme.fontDisplay,
                 fontSize: 13.5,
@@ -535,7 +535,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                   fontSize: 15,
                 ),
                 decoration: const InputDecoration(
-                  hintText: 'Например: Портал Новости',
+                  hintText: 'РќР°РїСЂРёРјРµСЂ: РџРѕСЂС‚Р°Р» РќРѕРІРѕСЃС‚Рё',
                   hintStyle: TextStyle(color: Color(0xFF555555), fontSize: 15),
                   border: InputBorder.none,
                   counterText: '',
@@ -552,7 +552,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 const Text(
-                  'Имя пользователя (@username)',
+                  'РРјСЏ РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ (@username)',
                   style: TextStyle(
                     fontFamily: AppTheme.fontDisplay,
                     fontSize: 13.5,
@@ -640,7 +640,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
             // DESCRIPTION INPUT
             // =================================================================
             const Text(
-              'Описание (необязательно)',
+              'РћРїРёСЃР°РЅРёРµ (РЅРµРѕР±СЏР·Р°С‚РµР»СЊРЅРѕ)',
               style: TextStyle(
                 fontFamily: AppTheme.fontDisplay,
                 fontSize: 13.5,
@@ -668,7 +668,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                   height: 1.35,
                 ),
                 decoration: const InputDecoration(
-                  hintText: 'О чем будет ваш канал? Расскажите подписчикам...',
+                  hintText: 'Рћ С‡РµРј Р±СѓРґРµС‚ РІР°С€ РєР°РЅР°Р»? Р Р°СЃСЃРєР°Р¶РёС‚Рµ РїРѕРґРїРёСЃС‡РёРєР°Рј...',
                   hintStyle: TextStyle(color: Color(0xFF555555), fontSize: 14),
                   border: InputBorder.none,
                   counterText: '',
@@ -700,7 +700,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                         child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
                       )
                     : const Text(
-                        'Создать канал',
+                        'РЎРѕР·РґР°С‚СЊ РєР°РЅР°Р»',
                         style: TextStyle(
                           fontFamily: AppTheme.fontDisplay,
                           fontSize: 16,

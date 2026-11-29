@@ -112,7 +112,7 @@ class _AddAccountModalState extends State<AddAccountModal> {
     final emailRegex = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$');
 
     if (email.isEmpty || !emailRegex.hasMatch(email)) {
-      setState(() => _error = 'Введите корректный адрес электронной почты');
+      setState(() => _error = 'Р’РІРµРґРёС‚Рµ РєРѕСЂСЂРµРєС‚РЅС‹Р№ Р°РґСЂРµСЃ СЌР»РµРєС‚СЂРѕРЅРЅРѕР№ РїРѕС‡С‚С‹');
       return;
     }
 
@@ -136,7 +136,7 @@ class _AddAccountModalState extends State<AddAccountModal> {
           if (mounted) _digitFocusNodes[0].requestFocus();
         });
       } else {
-        throw Exception(res['message'] ?? 'Не удалось отправить код');
+        throw Exception(res['message'] ?? 'РќРµ СѓРґР°Р»РѕСЃСЊ РѕС‚РїСЂР°РІРёС‚СЊ РєРѕРґ');
       }
     } catch (e) {
       setState(() {
@@ -149,7 +149,7 @@ class _AddAccountModalState extends State<AddAccountModal> {
   Future<void> _verifyCode() async {
     final code = _getCode();
     if (code.length < 6) {
-      setState(() => _error = 'Введите полный 6-значный код');
+      setState(() => _error = 'Р’РІРµРґРёС‚Рµ РїРѕР»РЅС‹Р№ 6-Р·РЅР°С‡РЅС‹Р№ РєРѕРґ');
       return;
     }
 
@@ -162,7 +162,7 @@ class _AddAccountModalState extends State<AddAccountModal> {
     try {
       final res = await ApiService.instance.verifyCode(email, code);
       if (res['success'] == true) {
-        // Проверка 2FA
+        // РџСЂРѕРІРµСЂРєР° 2FA
         if (res['requiresCloudPassword'] == true) {
           setState(() {
             _tempToken = res['tempToken']?.toString();
@@ -173,7 +173,7 @@ class _AddAccountModalState extends State<AddAccountModal> {
           return;
         }
 
-        // Успешный вход
+        // РЈСЃРїРµС€РЅС‹Р№ РІС…РѕРґ
         if (res['token'] != null && res['user'] != null) {
           await _finishLogin(
             token: res['token'].toString(),
@@ -181,7 +181,7 @@ class _AddAccountModalState extends State<AddAccountModal> {
           );
         }
       } else {
-        throw Exception(res['error'] ?? res['message'] ?? 'Неверный код подтверждения');
+        throw Exception(res['error'] ?? res['message'] ?? 'РќРµРІРµСЂРЅС‹Р№ РєРѕРґ РїРѕРґС‚РІРµСЂР¶РґРµРЅРёСЏ');
       }
     } catch (e) {
       setState(() {
@@ -195,7 +195,7 @@ class _AddAccountModalState extends State<AddAccountModal> {
     if (_tempToken == null) return;
     final password = _cloudPasswordController.text.trim();
     if (password.isEmpty) {
-      setState(() => _error = 'Введите облачный пароль');
+      setState(() => _error = 'Р’РІРµРґРёС‚Рµ РѕР±Р»Р°С‡РЅС‹Р№ РїР°СЂРѕР»СЊ');
       return;
     }
 
@@ -212,7 +212,7 @@ class _AddAccountModalState extends State<AddAccountModal> {
           userData: res['user'] as Map<String, dynamic>,
         );
       } else {
-        throw Exception(res['error'] ?? 'Неверный облачный пароль');
+        throw Exception(res['error'] ?? 'РќРµРІРµСЂРЅС‹Р№ РѕР±Р»Р°С‡РЅС‹Р№ РїР°СЂРѕР»СЊ');
       }
     } catch (e) {
       setState(() {
@@ -252,13 +252,13 @@ class _AddAccountModalState extends State<AddAccountModal> {
               const Icon(Icons.check_circle_rounded, color: Color(0xFF34C759), size: 20),
               const SizedBox(width: 10),
               Text(
-                'Вы вошли как ${newUser.fullName.isNotEmpty ? newUser.fullName : newUser.username}',
+                'Р’С‹ РІРѕС€Р»Рё РєР°Рє ${newUser.fullName.isNotEmpty ? newUser.fullName : newUser.username}',
               ),
             ],
           ),
           behavior: SnackBarBehavior.floating,
           backgroundColor: const Color(0xFF1C1C1E),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: const StadiumBorder(side: BorderSide(color: Color(0x22FFFFFF), width: 0.8)),
         ),
       );
     }
@@ -297,7 +297,7 @@ class _AddAccountModalState extends State<AddAccountModal> {
               children: [
                 const Expanded(
                   child: Text(
-                    'Добавить аккаунт',
+                    'Р”РѕР±Р°РІРёС‚СЊ Р°РєРєР°СѓРЅС‚',
                     style: TextStyle(
                       fontFamily: AppTheme.fontDisplay,
                       fontSize: 20,
@@ -329,7 +329,7 @@ class _AddAccountModalState extends State<AddAccountModal> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          'Введите адрес электронной почты вашего второго аккаунта Portal.',
+          'Р’РІРµРґРёС‚Рµ Р°РґСЂРµСЃ СЌР»РµРєС‚СЂРѕРЅРЅРѕР№ РїРѕС‡С‚С‹ РІР°С€РµРіРѕ РІС‚РѕСЂРѕРіРѕ Р°РєРєР°СѓРЅС‚Р° Portal.',
           style: TextStyle(
             fontFamily: AppTheme.fontText,
             fontSize: 13.5,
@@ -397,7 +397,7 @@ class _AddAccountModalState extends State<AddAccountModal> {
             child: _isLoading
                 ? const CupertinoActivityIndicator(color: Colors.white)
                 : const Text(
-                    'Получить код',
+                    'РџРѕР»СѓС‡РёС‚СЊ РєРѕРґ',
                     style: TextStyle(
                       fontFamily: AppTheme.fontDisplay,
                       fontSize: 16,
@@ -415,7 +415,7 @@ class _AddAccountModalState extends State<AddAccountModal> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Код подтверждения отправлен на ${_emailController.text}',
+          'РљРѕРґ РїРѕРґС‚РІРµСЂР¶РґРµРЅРёСЏ РѕС‚РїСЂР°РІР»РµРЅ РЅР° ${_emailController.text}',
           style: const TextStyle(
             fontFamily: AppTheme.fontText,
             fontSize: 13.5,
@@ -491,7 +491,7 @@ class _AddAccountModalState extends State<AddAccountModal> {
         Center(
           child: _countdown > 0
               ? Text(
-                  'Отправить повторно через $_countdown сек',
+                  'РћС‚РїСЂР°РІРёС‚СЊ РїРѕРІС‚РѕСЂРЅРѕ С‡РµСЂРµР· $_countdown СЃРµРє',
                   style: const TextStyle(
                     fontFamily: AppTheme.fontText,
                     fontSize: 13,
@@ -501,7 +501,7 @@ class _AddAccountModalState extends State<AddAccountModal> {
               : TextButton(
                   onPressed: _sendCode,
                   child: const Text(
-                    'Отправить код повторно',
+                    'РћС‚РїСЂР°РІРёС‚СЊ РєРѕРґ РїРѕРІС‚РѕСЂРЅРѕ',
                     style: TextStyle(
                       color: Color(0xFF007AFF),
                       fontSize: 14,
@@ -529,7 +529,7 @@ class _AddAccountModalState extends State<AddAccountModal> {
             child: _isLoading
                 ? const CupertinoActivityIndicator(color: Colors.white)
                 : const Text(
-                    'Войти',
+                    'Р’РѕР№С‚Рё',
                     style: TextStyle(
                       fontFamily: AppTheme.fontDisplay,
                       fontSize: 16,
@@ -547,7 +547,7 @@ class _AddAccountModalState extends State<AddAccountModal> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          'Для этого аккаунта включена двухфакторная аутентификация. Введите ваш облачный пароль.',
+          'Р”Р»СЏ СЌС‚РѕРіРѕ Р°РєРєР°СѓРЅС‚Р° РІРєР»СЋС‡РµРЅР° РґРІСѓС…С„Р°РєС‚РѕСЂРЅР°СЏ Р°СѓС‚РµРЅС‚РёС„РёРєР°С†РёСЏ. Р’РІРµРґРёС‚Рµ РІР°С€ РѕР±Р»Р°С‡РЅС‹Р№ РїР°СЂРѕР»СЊ.',
           style: TextStyle(
             fontFamily: AppTheme.fontText,
             fontSize: 13.5,
@@ -558,7 +558,7 @@ class _AddAccountModalState extends State<AddAccountModal> {
         if (_cloudPasswordHint != null && _cloudPasswordHint!.isNotEmpty) ...[
           const SizedBox(height: 8),
           Text(
-            'Подсказка: $_cloudPasswordHint',
+            'РџРѕРґСЃРєР°Р·РєР°: $_cloudPasswordHint',
             style: const TextStyle(
               fontFamily: AppTheme.fontText,
               fontSize: 12.5,
@@ -585,7 +585,7 @@ class _AddAccountModalState extends State<AddAccountModal> {
               fontSize: 16,
             ),
             decoration: const InputDecoration(
-              hintText: 'Облачный пароль',
+              hintText: 'РћР±Р»Р°С‡РЅС‹Р№ РїР°СЂРѕР»СЊ',
               hintStyle: TextStyle(
                 fontFamily: AppTheme.fontText,
                 color: Color(0xFF636366),
@@ -625,7 +625,7 @@ class _AddAccountModalState extends State<AddAccountModal> {
             child: _isLoading
                 ? const CupertinoActivityIndicator(color: Colors.white)
                 : const Text(
-                    'Подтвердить',
+                    'РџРѕРґС‚РІРµСЂРґРёС‚СЊ',
                     style: TextStyle(
                       fontFamily: AppTheme.fontDisplay,
                       fontSize: 16,

@@ -68,7 +68,7 @@ class _GroupJoinDialogState extends State<GroupJoinDialog> {
         var targetChat = chatProvider.chats.where((c) => c.isGroup && c.id == chatId).firstOrNull;
         targetChat ??= Chat(
           id: chatId,
-          title: widget.groupData['title']?.toString() ?? 'Группа',
+          title: widget.groupData['title']?.toString() ?? 'Р“СЂСѓРїРїР°',
           type: 'group',
           avatar: widget.groupData['avatar']?.toString() ?? '',
           ownerId: widget.groupData['owner_id'] as int?,
@@ -95,10 +95,10 @@ class _GroupJoinDialogState extends State<GroupJoinDialog> {
       final msg = e.toString().replaceAll('Exception: ', '');
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(msg.isNotEmpty ? msg : 'Не удалось присоединиться к группе'),
+          content: Text(msg.isNotEmpty ? msg : 'РќРµ СѓРґР°Р»РѕСЃСЊ РїСЂРёСЃРѕРµРґРёРЅРёС‚СЊСЃСЏ Рє РіСЂСѓРїРїРµ'),
           behavior: SnackBarBehavior.floating,
           backgroundColor: const Color(0xFF191919),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          shape: const StadiumBorder(side: BorderSide(color: Color(0x22FFFFFF), width: 0.8)),
         ),
       );
     }
@@ -106,7 +106,7 @@ class _GroupJoinDialogState extends State<GroupJoinDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final title = widget.groupData['title']?.toString() ?? 'Группа';
+    final title = widget.groupData['title']?.toString() ?? 'Р“СЂСѓРїРїР°';
     final avatar = widget.groupData['avatar']?.toString() ?? '';
     final description = widget.groupData['description']?.toString() ?? '';
     final membersCount = widget.groupData['members_count'] is int
@@ -196,7 +196,7 @@ class _GroupJoinDialogState extends State<GroupJoinDialog> {
               ],
               const SizedBox(height: 24),
 
-              // 5. White Rounded Pill Button "Присоединиться"
+              // 5. White Rounded Pill Button "РџСЂРёСЃРѕРµРґРёРЅРёС‚СЊСЃСЏ"
               SizedBox(
                 width: double.infinity,
                 height: 48,
@@ -221,7 +221,7 @@ class _GroupJoinDialogState extends State<GroupJoinDialog> {
                           ),
                         )
                       : Text(
-                          isMember ? 'Перейти в группу' : 'Присоединиться',
+                          isMember ? 'РџРµСЂРµР№С‚Рё РІ РіСЂСѓРїРїСѓ' : 'РџСЂРёСЃРѕРµРґРёРЅРёС‚СЊСЃСЏ',
                           style: const TextStyle(
                             fontFamily: AppTheme.fontText,
                             fontSize: 15.5,
@@ -248,7 +248,7 @@ class _GroupJoinDialogState extends State<GroupJoinDialog> {
                     ),
                   ),
                   child: const Text(
-                    'Отмена',
+                    'РћС‚РјРµРЅР°',
                     style: TextStyle(
                       fontFamily: AppTheme.fontText,
                       fontSize: 14,

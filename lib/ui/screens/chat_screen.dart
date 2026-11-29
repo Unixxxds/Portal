@@ -149,7 +149,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
   late final AnimationController _headerBounceController;
   late final Animation<double> _headerBounceAnimation;
 
-  // Attachment paperclip button progress notifier (0.0 = закрыто, 1.0 = half, 2.0 = full)
+  // Attachment paperclip button progress notifier (0.0 = Р·Р°РєСЂС‹С‚Рѕ, 1.0 = half, 2.0 = full)
   final ValueNotifier<double> _pickerProgress = ValueNotifier<double>(0.0);
 
   final Set<int> _seenMessageIds = {};
@@ -219,7 +219,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
       ),
     ]).animate(_headerBounceController);
 
-    // Предзагрузка фото только после завершения анимации перехода в чат (устраняет фризы)
+    // РџСЂРµРґР·Р°РіСЂСѓР·РєР° С„РѕС‚Рѕ С‚РѕР»СЊРєРѕ РїРѕСЃР»Рµ Р·Р°РІРµСЂС€РµРЅРёСЏ Р°РЅРёРјР°С†РёРё РїРµСЂРµС…РѕРґР° РІ С‡Р°С‚ (СѓСЃС‚СЂР°РЅСЏРµС‚ С„СЂРёР·С‹)
     Future.delayed(const Duration(milliseconds: 500), () {
       if (mounted) {
         GalleryService.instance.preload();
@@ -578,7 +578,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
             highlightColor: Colors.black.withOpacity(0.06),
             child: const Center(
               child: Text(
-                'СТАРТ',
+                'РЎРўРђР Рў',
                 style: TextStyle(
                   fontFamily: AppTheme.fontDisplay,
                   fontSize: 16,
@@ -616,10 +616,10 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: const Text('Доступ к микрофону отключен в настройках устройства'),
+              content: const Text('Р”РѕСЃС‚СѓРї Рє РјРёРєСЂРѕС„РѕРЅСѓ РѕС‚РєР»СЋС‡РµРЅ РІ РЅР°СЃС‚СЂРѕР№РєР°С… СѓСЃС‚СЂРѕР№СЃС‚РІР°'),
               behavior: SnackBarBehavior.floating,
               action: SnackBarAction(
-                label: 'Настройки',
+                label: 'РќР°СЃС‚СЂРѕР№РєРё',
                 textColor: Colors.white,
                 onPressed: () => openAppSettings(),
               ),
@@ -641,7 +641,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Для записи голосовых сообщений разрешите доступ к микрофону'),
+            content: Text('Р”Р»СЏ Р·Р°РїРёСЃРё РіРѕР»РѕСЃРѕРІС‹С… СЃРѕРѕР±С‰РµРЅРёР№ СЂР°Р·СЂРµС€РёС‚Рµ РґРѕСЃС‚СѓРї Рє РјРёРєСЂРѕС„РѕРЅСѓ'),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -731,7 +731,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
         if (elapsed < 700 && !isCancelled && mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('Слишком короткое голосовое сообщение'),
+              content: Text('РЎР»РёС€РєРѕРј РєРѕСЂРѕС‚РєРѕРµ РіРѕР»РѕСЃРѕРІРѕРµ СЃРѕРѕР±С‰РµРЅРёРµ'),
               behavior: SnackBarBehavior.floating,
               duration: Duration(milliseconds: 1200),
             ),
@@ -761,7 +761,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Ошибка отправки голосового сообщения: $e'),
+            content: Text('РћС€РёР±РєР° РѕС‚РїСЂР°РІРєРё РіРѕР»РѕСЃРѕРІРѕРіРѕ СЃРѕРѕР±С‰РµРЅРёСЏ: $e'),
             behavior: SnackBarBehavior.floating,
             backgroundColor: AppTheme.destructive,
           ),
@@ -852,13 +852,13 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
   }
 
   String _formatCommentsCount(int count) {
-    if (count <= 0) return 'Прокомментировать';
+    if (count <= 0) return 'РџСЂРѕРєРѕРјРјРµРЅС‚РёСЂРѕРІР°С‚СЊ';
     final mod10 = count % 10;
     final mod100 = count % 100;
-    if (mod100 >= 11 && mod100 <= 19) return '$count комментариев';
-    if (mod10 == 1) return '$count комментарий';
-    if (mod10 >= 2 && mod10 <= 4) return '$count комментария';
-    return '$count комментариев';
+    if (mod100 >= 11 && mod100 <= 19) return '$count РєРѕРјРјРµРЅС‚Р°СЂРёРµРІ';
+    if (mod10 == 1) return '$count РєРѕРјРјРµРЅС‚Р°СЂРёР№';
+    if (mod10 >= 2 && mod10 <= 4) return '$count РєРѕРјРјРµРЅС‚Р°СЂРёСЏ';
+    return '$count РєРѕРјРјРµРЅС‚Р°СЂРёРµРІ';
   }
 
   String _formatViewsCount(int count) {
@@ -1128,7 +1128,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
           ),
           const SizedBox(height: 6),
           const Text(
-            'В этой группе пока нет сообщений',
+            'Р’ СЌС‚РѕР№ РіСЂСѓРїРїРµ РїРѕРєР° РЅРµС‚ СЃРѕРѕР±С‰РµРЅРёР№',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontFamily: AppTheme.fontText,
@@ -1145,8 +1145,8 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
       final desc = (widget.chat.description != null && widget.chat.description!.trim().isNotEmpty)
           ? widget.chat.description!.trim()
           : (widget.chat.username?.toLowerCase() == 'botfather'
-              ? 'Официальный бот Portal для создания и управления ботами'
-              : 'Этот бот поможет вам выполнять полезные действия в Portal.');
+              ? 'РћС„РёС†РёР°Р»СЊРЅС‹Р№ Р±РѕС‚ Portal РґР»СЏ СЃРѕР·РґР°РЅРёСЏ Рё СѓРїСЂР°РІР»РµРЅРёСЏ Р±РѕС‚Р°РјРё'
+              : 'Р­С‚РѕС‚ Р±РѕС‚ РїРѕРјРѕР¶РµС‚ РІР°Рј РІС‹РїРѕР»РЅСЏС‚СЊ РїРѕР»РµР·РЅС‹Рµ РґРµР№СЃС‚РІРёСЏ РІ Portal.');
       return Container(
         margin: const EdgeInsets.symmetric(horizontal: 24),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 22),
@@ -1187,7 +1187,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
             ),
             const SizedBox(height: 8),
             const Text(
-              'Что умеет этот бот?',
+              'Р§С‚Рѕ СѓРјРµРµС‚ СЌС‚РѕС‚ Р±РѕС‚?',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontFamily: AppTheme.fontDisplay,
@@ -1224,8 +1224,8 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
           ),
           const SizedBox(height: 14),
           Text(
-            !widget.chat.title.startsWith('📢')
-                ? '📢 ${widget.chat.title}'
+            !widget.chat.title.startsWith('рџ“ў')
+                ? 'рџ“ў ${widget.chat.title}'
                 : widget.chat.title,
             style: const TextStyle(
               fontFamily: AppTheme.fontDisplay,
@@ -1236,7 +1236,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
           ),
           const SizedBox(height: 6),
           const Text(
-            'В этом канале пока нет постов',
+            'Р’ СЌС‚РѕРј РєР°РЅР°Р»Рµ РїРѕРєР° РЅРµС‚ РїРѕСЃС‚РѕРІ',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontFamily: AppTheme.fontText,
@@ -1261,7 +1261,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
           ),
           const SizedBox(height: 14),
           const Text(
-            'Избранное',
+            'РР·Р±СЂР°РЅРЅРѕРµ',
             style: TextStyle(
               fontFamily: AppTheme.fontDisplay,
               fontSize: 18,
@@ -1271,7 +1271,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
           ),
           const SizedBox(height: 6),
           const Text(
-            'Ваше личное хранилище заметок и файлов',
+            'Р’Р°С€Рµ Р»РёС‡РЅРѕРµ С…СЂР°РЅРёР»РёС‰Рµ Р·Р°РјРµС‚РѕРє Рё С„Р°Р№Р»РѕРІ',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontFamily: AppTheme.fontText,
@@ -1310,7 +1310,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   const Text(
-                    'Здесь пока ничего нет...',
+                    'Р—РґРµСЃСЊ РїРѕРєР° РЅРёС‡РµРіРѕ РЅРµС‚...',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontFamily: AppTheme.fontDisplay,
@@ -1322,7 +1322,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                   ),
                   const SizedBox(height: 8),
                   const Text(
-                    'Отправьте сообщение или\nнажмите на приветствие ниже.',
+                    'РћС‚РїСЂР°РІСЊС‚Рµ СЃРѕРѕР±С‰РµРЅРёРµ РёР»Рё\nРЅР°Р¶РјРёС‚Рµ РЅР° РїСЂРёРІРµС‚СЃС‚РІРёРµ РЅРёР¶Рµ.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontFamily: AppTheme.fontText,
@@ -1358,11 +1358,11 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
   Widget _buildPinnedMessageBar(Message pinned) {
     String textPreview = pinned.text;
     if (_isGiftMessage(textPreview)) {
-      textPreview = '🎁 Подарок';
+      textPreview = 'рџЋЃ РџРѕРґР°СЂРѕРє';
     } else if (textPreview.startsWith('[PORTAL_STICKER]:') || textPreview.contains('[PORTAL_STICKER]:')) {
-      textPreview = '✨ Стикер';
+      textPreview = 'вњЁ РЎС‚РёРєРµСЂ';
     } else if (textPreview.startsWith('[PORTAL_PHOTO]:')) {
-      textPreview = '📷 Фотография';
+      textPreview = 'рџ“· Р¤РѕС‚РѕРіСЂР°С„РёСЏ';
     }
     textPreview = textPreview.replaceAll('\n', ' ');
 
@@ -1406,7 +1406,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   const Text(
-                    'Закрепленное сообщение',
+                    'Р—Р°РєСЂРµРїР»РµРЅРЅРѕРµ СЃРѕРѕР±С‰РµРЅРёРµ',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -1464,7 +1464,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
     final isActivityHidden = chat.privacyLastSeen == 'nobody' || chat.isActivityHidden;
     final effectiveOnline = !isBot && !isActivityHidden && isOnline;
     final statusText = isTyping
-        ? 'печатает...'
+        ? 'РїРµС‡Р°С‚Р°РµС‚...'
         : (chat.isChannel
             ? UserActivityHelper.formatSubscribers(_subscribersCount)
             : (chat.isGroup
@@ -1489,8 +1489,8 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
     final headerAvatar = (chat.isChannel && _liveAvatar != null && _liveAvatar!.isNotEmpty)
         ? _liveAvatar!
         : chat.avatar;
-    final rawTitle = headerTitle.startsWith('📢') ? headerTitle.substring(1).trim() : headerTitle;
-    final displayTitle = rawTitle.isEmpty ? (chat.isChannel ? 'Канал' : 'Чат') : rawTitle;
+    final rawTitle = headerTitle.startsWith('рџ“ў') ? headerTitle.substring(1).trim() : headerTitle;
+    final displayTitle = rawTitle.isEmpty ? (chat.isChannel ? 'РљР°РЅР°Р»' : 'Р§Р°С‚') : rawTitle;
 
     final effectiveVerif = (_liveVerification != null && _liveVerification != 'none' && _liveVerification!.isNotEmpty)
         ? _liveVerification
@@ -1837,12 +1837,12 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
   }
 
   String _formatDateBadge(String? dateStr) {
-    if (dateStr == null || dateStr.isEmpty) return 'Недавно';
+    if (dateStr == null || dateStr.isEmpty) return 'РќРµРґР°РІРЅРѕ';
     try {
       final dt = DateTime.parse(dateStr).toLocal();
       const months = [
-        'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
-        'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'
+        'СЏРЅРІР°СЂСЏ', 'С„РµРІСЂР°Р»СЏ', 'РјР°СЂС‚Р°', 'Р°РїСЂРµР»СЏ', 'РјР°СЏ', 'РёСЋРЅСЏ',
+        'РёСЋР»СЏ', 'Р°РІРіСѓСЃС‚Р°', 'СЃРµРЅС‚СЏР±СЂСЏ', 'РѕРєС‚СЏР±СЂСЏ', 'РЅРѕСЏР±СЂСЏ', 'РґРµРєР°Р±СЂСЏ'
       ];
       return '${dt.day} ${months[dt.month - 1]}';
     } catch (_) {
@@ -1963,7 +1963,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                                       const SizedBox(width: 12),
                                       const Expanded(
                                         child: Text(
-                                          'Подарить Артефакт',
+                                          'РџРѕРґР°СЂРёС‚СЊ РђСЂС‚РµС„Р°РєС‚',
                                           style: TextStyle(
                                             fontFamily: AppTheme.fontDisplay,
                                             fontSize: 15,
@@ -1995,7 +1995,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                                       SizedBox(width: 12),
                                       Expanded(
                                         child: Text(
-                                          'Информация о канале',
+                                          'РРЅС„РѕСЂРјР°С†РёСЏ Рѕ РєР°РЅР°Р»Рµ',
                                           style: TextStyle(
                                             fontFamily: AppTheme.fontText,
                                             fontSize: 14.5,
@@ -2093,7 +2093,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
     final rawPostTitle = (_liveTitle != null && _liveTitle!.isNotEmpty)
         ? _liveTitle!
         : widget.chat.title;
-    final channelTitle = rawPostTitle.startsWith('📢')
+    final channelTitle = rawPostTitle.startsWith('рџ“ў')
         ? rawPostTitle.substring(2).trim()
         : rawPostTitle;
     final rawUname = (_liveUsername != null && _liveUsername!.isNotEmpty)
@@ -2324,18 +2324,18 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
 
     String cleanText = msg.text;
     if (_isGiftMessage(cleanText)) {
-      cleanText = 'Подарок';
+      cleanText = 'РџРѕРґР°СЂРѕРє';
     } else if (cleanText.startsWith('[PORTAL_PHOTO]:')) {
       try {
         final jsonStr = cleanText.substring('[PORTAL_PHOTO]:'.length).trim();
         final map = jsonDecode(jsonStr) as Map<String, dynamic>;
         final caption = map['caption']?.toString() ?? '';
-        cleanText = caption.isNotEmpty ? caption : 'Фотография';
+        cleanText = caption.isNotEmpty ? caption : 'Р¤РѕС‚РѕРіСЂР°С„РёСЏ';
       } catch (_) {
-        cleanText = 'Фотография';
+        cleanText = 'Р¤РѕС‚РѕРіСЂР°С„РёСЏ';
       }
     } else if (cleanText.startsWith('[PORTAL_STICKER]:')) {
-      cleanText = 'Стикер';
+      cleanText = 'РЎС‚РёРєРµСЂ';
     }
 
     final screenSize = MediaQuery.of(context).size;
@@ -2365,7 +2365,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
         Clipboard.setData(ClipboardData(text: cleanText));
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Текст скопирован'),
+            content: Text('РўРµРєСЃС‚ СЃРєРѕРїРёСЂРѕРІР°РЅ'),
             duration: Duration(milliseconds: 1400),
             backgroundColor: Color(0xFF191919),
             behavior: SnackBarBehavior.floating,
@@ -2713,7 +2713,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                     ),
                     const SizedBox(width: 8),
                     Text(
-                      _isSubscribed ? 'Отписаться' : 'Подписаться',
+                      _isSubscribed ? 'РћС‚РїРёСЃР°С‚СЊСЃСЏ' : 'РџРѕРґРїРёСЃР°С‚СЊСЃСЏ',
                       style: TextStyle(
                         fontFamily: AppTheme.fontDisplay,
                         fontSize: 16,
@@ -2744,10 +2744,10 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const Text('Вы отписались от канала'),
+            content: const Text('Р’С‹ РѕС‚РїРёСЃР°Р»РёСЃСЊ РѕС‚ РєР°РЅР°Р»Р°'),
             duration: const Duration(seconds: 1),
             behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            shape: const StadiumBorder(side: BorderSide(color: Color(0x22FFFFFF), width: 0.8)),
           ),
         );
         Navigator.of(context).pop();
@@ -2777,10 +2777,10 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text('Вы подписались на канал'),
+          content: const Text('Р’С‹ РїРѕРґРїРёСЃР°Р»РёСЃСЊ РЅР° РєР°РЅР°Р»'),
           duration: const Duration(seconds: 1),
           behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: const StadiumBorder(side: BorderSide(color: Color(0x22FFFFFF), width: 0.8)),
         ),
       );
     } catch (e) {
@@ -2841,9 +2841,9 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            // "Переслано от"
+            // "РџРµСЂРµСЃР»Р°РЅРѕ РѕС‚"
             Text(
-              'Переслано от',
+              'РџРµСЂРµСЃР»Р°РЅРѕ РѕС‚',
               style: TextStyle(
                 fontFamily: AppTheme.fontText,
                 fontSize: 12,
@@ -2865,7 +2865,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                 const SizedBox(width: 6),
                 Flexible(
                   child: Text(
-                    fwd.senderName.isNotEmpty ? fwd.senderName : 'Пользователь',
+                    fwd.senderName.isNotEmpty ? fwd.senderName : 'РџРѕР»СЊР·РѕРІР°С‚РµР»СЊ',
                     style: TextStyle(
                       fontFamily: AppTheme.fontDisplay,
                       fontSize: 13.5,
@@ -2895,7 +2895,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
     target ??= Chat(
       id: senderId > 0 ? senderId : DateTime.now().millisecondsSinceEpoch,
       participantId: senderId > 0 ? senderId : null,
-      title: senderName.isNotEmpty ? senderName : 'Пользователь',
+      title: senderName.isNotEmpty ? senderName : 'РџРѕР»СЊР·РѕРІР°С‚РµР»СЊ',
       type: 'direct',
       avatar: senderAvatar,
     );
@@ -2950,7 +2950,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                   HapticFeedback.lightImpact();
                   final memberChat = Chat(
                     id: msg.senderId,
-                    title: msg.senderName.isNotEmpty ? msg.senderName : 'Пользователь',
+                    title: msg.senderName.isNotEmpty ? msg.senderName : 'РџРѕР»СЊР·РѕРІР°С‚РµР»СЊ',
                     type: 'direct',
                     avatar: msg.senderAvatar,
                     participantId: msg.senderId,
@@ -3019,7 +3019,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
   }
 
   Widget _buildGroupSenderHeader(Message msg) {
-    final senderName = msg.senderName.isNotEmpty ? msg.senderName : 'Участник';
+    final senderName = msg.senderName.isNotEmpty ? msg.senderName : 'РЈС‡Р°СЃС‚РЅРёРє';
     final isOwner = (widget.chat.ownerId != null && msg.senderId == widget.chat.ownerId) || msg.senderRole == 'owner';
     final hasVerif = VerificationBadge.isVerified(msg.senderVerification);
     final isPrem = msg.senderIsPremium;
@@ -3053,7 +3053,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
         if (isOwner) ...[
           const SizedBox(width: 8),
           const Text(
-            'владелец',
+            'РІР»Р°РґРµР»РµС†',
             style: TextStyle(
               fontFamily: AppTheme.fontText,
               color: Color(0xFFA594F9),
@@ -3357,7 +3357,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     const Text(
-                      'Такого юзернейма не существует.',
+                      'РўР°РєРѕРіРѕ СЋР·РµСЂРЅРµР№РјР° РЅРµ СЃСѓС‰РµСЃС‚РІСѓРµС‚.',
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 16.5,
@@ -3379,7 +3379,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                         ),
                         child: const Center(
                           child: Text(
-                            'ОК',
+                            'РћРљ',
                             style: TextStyle(
                               color: Colors.black,
                               fontSize: 16,
@@ -3408,7 +3408,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
       children: [
         if (msg.isEdited) ...[
           Text(
-            'изменено ',
+            'РёР·РјРµРЅРµРЅРѕ ',
             style: TextStyle(
               fontFamily: AppTheme.fontText,
               fontSize: 11,
@@ -3600,17 +3600,17 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
         ? (targetMsg.senderName.isNotEmpty
             ? targetMsg.senderName
             : (targetMsg.senderId == currentUserId
-                ? 'Вы'
+                ? 'Р’С‹'
                 : widget.chat.title))
-        : 'Ответ';
+        : 'РћС‚РІРµС‚';
 
-    String previewText = targetMsg?.text ?? 'Сообщение #$replyToId';
+    String previewText = targetMsg?.text ?? 'РЎРѕРѕР±С‰РµРЅРёРµ #$replyToId';
     if (_isGiftMessage(previewText)) {
-      previewText = '🎁 Подарок';
+      previewText = 'рџЋЃ РџРѕРґР°СЂРѕРє';
     } else if (previewText.startsWith('[PORTAL_STICKER]:') || previewText.contains('[PORTAL_STICKER]:')) {
-      previewText = '✨ Стикер';
+      previewText = 'вњЁ РЎС‚РёРєРµСЂ';
     } else if (previewText.startsWith('[PORTAL_PHOTO]:')) {
-      previewText = '📷 Фотография';
+      previewText = 'рџ“· Р¤РѕС‚РѕРіСЂР°С„РёСЏ';
     }
     previewText = previewText.replaceAll('\n', ' ');
 
@@ -3698,20 +3698,20 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
             : raw;
         giftData = jsonDecode(jsonStr) as Map<String, dynamic>;
       } catch (_) {}
-      final giftName = giftData['giftName']?.toString() ?? 'Подарок';
-      cleanText = 'Подарок: $giftName';
-      copyText = '🎁 Подарок «$giftName»';
+      final giftName = giftData['giftName']?.toString() ?? 'РџРѕРґР°СЂРѕРє';
+      cleanText = 'РџРѕРґР°СЂРѕРє: $giftName';
+      copyText = 'рџЋЃ РџРѕРґР°СЂРѕРє В«$giftNameВ»';
     } else if (cleanText.startsWith('[PORTAL_PHOTO]:')) {
       try {
         final jsonStr = cleanText.substring('[PORTAL_PHOTO]:'.length).trim();
         final map = jsonDecode(jsonStr) as Map<String, dynamic>;
         final caption = map['caption']?.toString() ?? '';
-        cleanText = caption.isNotEmpty ? caption : 'Фотография';
+        cleanText = caption.isNotEmpty ? caption : 'Р¤РѕС‚РѕРіСЂР°С„РёСЏ';
       } catch (_) {
-        cleanText = 'Фотография';
+        cleanText = 'Р¤РѕС‚РѕРіСЂР°С„РёСЏ';
       }
     } else if (cleanText.startsWith('[PORTAL_STICKER]:')) {
-      cleanText = 'Стикер';
+      cleanText = 'РЎС‚РёРєРµСЂ';
     }
 
     final screenSize = MediaQuery.of(context).size;
@@ -3763,7 +3763,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
         Clipboard.setData(ClipboardData(text: copyText ?? cleanText));
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Текст скопирован'),
+            content: Text('РўРµРєСЃС‚ СЃРєРѕРїРёСЂРѕРІР°РЅ'),
             duration: Duration(milliseconds: 1400),
             backgroundColor: Color(0xFF191919),
             behavior: SnackBarBehavior.floating,
@@ -3794,7 +3794,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
       onSelect: () {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Сообщение выбрано'),
+            content: Text('РЎРѕРѕР±С‰РµРЅРёРµ РІС‹Р±СЂР°РЅРѕ'),
             duration: Duration(milliseconds: 1200),
             backgroundColor: Color(0xFF191919),
             behavior: SnackBarBehavior.floating,
@@ -3916,7 +3916,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                   ? currentUser!.fullName
                   : (currentUser?.username.isNotEmpty == true
                       ? '@${currentUser!.username}'
-                      : 'Пользователь'))
+                      : 'РџРѕР»СЊР·РѕРІР°С‚РµР»СЊ'))
               : widget.chat.title);
 
       final String senderAvatar = msg.senderAvatar.isNotEmpty
@@ -3939,12 +3939,12 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          'Переслано в "${targetChat.title}"',
+          'РџРµСЂРµСЃР»Р°РЅРѕ РІ "${targetChat.title}"',
           style: const TextStyle(fontFamily: AppTheme.fontText, color: Colors.white),
         ),
         backgroundColor: const Color(0xFF191919),
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: const StadiumBorder(side: BorderSide(color: Color(0x22FFFFFF), width: 0.8)),
         duration: const Duration(seconds: 2),
       ),
     );
@@ -3990,7 +3990,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
       children: [
         if (msg.isEdited) ...[
           const Text(
-            'изменено ',
+            'РёР·РјРµРЅРµРЅРѕ ',
             style: TextStyle(
               fontFamily: AppTheme.fontText,
               fontSize: 10,
@@ -4290,7 +4290,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                             children: [
                               if (msg.isEdited) ...[
                                 Text(
-                                  'изменено ',
+                                  'РёР·РјРµРЅРµРЅРѕ ',
                                   style: TextStyle(
                                     fontFamily: AppTheme.fontText,
                                     fontSize: 10.5,
@@ -4419,7 +4419,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
         children: [
           if (msg.isEdited) ...[
             const Text(
-              'изм. ',
+              'РёР·Рј. ',
               style: TextStyle(
                 fontFamily: AppTheme.fontText,
                 fontSize: 10,
@@ -4639,7 +4639,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
       width: width,
       child: Column(
         children: [
-          // Верхний ряд: 2 фото
+          // Р’РµСЂС…РЅРёР№ СЂСЏРґ: 2 С„РѕС‚Рѕ
           SizedBox(
             height: topH,
             child: Row(
@@ -4667,7 +4667,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
             ),
           ),
           const SizedBox(height: gap),
-          // Нижний ряд: 3 фото (или больше если count > 5)
+          // РќРёР¶РЅРёР№ СЂСЏРґ: 3 С„РѕС‚Рѕ (РёР»Рё Р±РѕР»СЊС€Рµ РµСЃР»Рё count > 5)
           SizedBox(
             height: botH,
             child: Row(
@@ -4891,7 +4891,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
           Text(
             userGift.isUpgraded
                 ? (userGift.modelName.isNotEmpty ? userGift.modelName : userGift.giftName)
-                : 'Подарок',
+                : 'РџРѕРґР°СЂРѕРє',
             textAlign: TextAlign.center,
             style: const TextStyle(
               fontFamily: AppTheme.fontDisplay,
@@ -4931,7 +4931,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                 ),
               ),
               child: const Text(
-                'Посмотреть',
+                'РџРѕСЃРјРѕС‚СЂРµС‚СЊ',
                 style: TextStyle(
                   fontFamily: AppTheme.fontText,
                   fontSize: 14,
@@ -4976,7 +4976,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
     final giftDbId = giftData['giftDbId'] is int
         ? giftData['giftDbId'] as int
         : (int.tryParse(giftData['giftDbId']?.toString() ?? '') ?? 0);
-    final giftName = giftData['giftName']?.toString() ?? 'Подарок';
+    final giftName = giftData['giftName']?.toString() ?? 'РџРѕРґР°СЂРѕРє';
     final modelFile = giftData['modelFile']?.toString() ??
         giftData['assetPath']?.toString() ??
         giftData['giftFile']?.toString() ??
@@ -4987,9 +4987,9 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
         : (int.tryParse(giftData['price']?.toString() ?? '') ?? 50);
     final currentAuthUser = context.read<AuthProvider>().currentUser;
     final senderName = giftData['senderName']?.toString() ??
-        (isMe ? 'Вы' : (msg.senderName.isNotEmpty ? msg.senderName : widget.chat.title));
+        (isMe ? 'Р’С‹' : (msg.senderName.isNotEmpty ? msg.senderName : widget.chat.title));
     final recipientName = giftData['recipientName']?.toString() ??
-        (isMe ? widget.chat.title : (currentAuthUser?.displayName.isNotEmpty == true ? currentAuthUser!.displayName : 'Вы'));
+        (isMe ? widget.chat.title : (currentAuthUser?.displayName.isNotEmpty == true ? currentAuthUser!.displayName : 'Р’С‹'));
     final recipientAvatar = giftData['recipientAvatar']?.toString() ??
         (isMe ? widget.chat.avatar : (currentAuthUser?.avatar ?? ''));
     final recipientUsername = giftData['recipientUsername']?.toString() ?? '';
@@ -5003,8 +5003,8 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
     final recipientLast = recipientParts.length > 1 ? recipientParts.skip(1).join(' ') : '';
 
     final topPillText1 = isMe
-        ? 'Вы отправили $recipientName подарок стоимостью'
-        : '$senderName отправил(а) вам подарок стоимостью';
+        ? 'Р’С‹ РѕС‚РїСЂР°РІРёР»Рё $recipientName РїРѕРґР°СЂРѕРє СЃС‚РѕРёРјРѕСЃС‚СЊСЋ'
+        : '$senderName РѕС‚РїСЂР°РІРёР»(Р°) РІР°Рј РїРѕРґР°СЂРѕРє СЃС‚РѕРёРјРѕСЃС‚СЊСЋ';
     final topPillText2 = '$price Sparks';
 
     final userGift = UserGift(
@@ -5069,7 +5069,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-            // 1. Top Pill: "Вы отправили ... подарок стоимостью / 50 Sparks"
+            // 1. Top Pill: "Р’С‹ РѕС‚РїСЂР°РІРёР»Рё ... РїРѕРґР°СЂРѕРє СЃС‚РѕРёРјРѕСЃС‚СЊСЋ / 50 Sparks"
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 7),
               decoration: BoxDecoration(
@@ -5191,11 +5191,11 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
 
                       const SizedBox(height: 8),
 
-                      // "Подарок" / Name text
+                      // "РџРѕРґР°СЂРѕРє" / Name text
                       Text(
                         userGift.isUpgraded
                             ? (userGift.modelName.isNotEmpty ? userGift.modelName : userGift.giftName)
-                            : 'Подарок',
+                            : 'РџРѕРґР°СЂРѕРє',
                         textAlign: TextAlign.center,
                         style: const TextStyle(
                           fontFamily: AppTheme.fontDisplay,
@@ -5206,7 +5206,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                         ),
                       ),
 
-                      // Optional caption underneath "Подарок"
+                      // Optional caption underneath "РџРѕРґР°СЂРѕРє"
                       if (comment.isNotEmpty) ...[
                         const SizedBox(height: 4),
                         Text(
@@ -5225,7 +5225,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
 
                       const SizedBox(height: 14),
 
-                      // Button "Посмотреть" (Transparent, darker than card)
+                      // Button "РџРѕСЃРјРѕС‚СЂРµС‚СЊ" (Transparent, darker than card)
                       ClipRRect(
                         borderRadius: BorderRadius.circular(999),
                         child: Material(
@@ -5267,7 +5267,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                                   ),
                                 ),
                                 child: const Text(
-                                  'Посмотреть',
+                                  'РџРѕСЃРјРѕС‚СЂРµС‚СЊ',
                                   style: TextStyle(
                                     fontFamily: AppTheme.fontText,
                                     fontSize: 14,
@@ -5305,11 +5305,11 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
 
     String previewText = _editingMessage!.text;
     if (_isGiftMessage(previewText)) {
-      previewText = '🎁 Подарок';
+      previewText = 'рџЋЃ РџРѕРґР°СЂРѕРє';
     } else if (previewText.startsWith('[PORTAL_STICKER]:') || previewText.contains('[PORTAL_STICKER]:')) {
-      previewText = '✨ Стикер';
+      previewText = 'вњЁ РЎС‚РёРєРµСЂ';
     } else if (previewText.startsWith('[PORTAL_PHOTO]:')) {
-      previewText = '📷 Фотография';
+      previewText = 'рџ“· Р¤РѕС‚РѕРіСЂР°С„РёСЏ';
     }
     previewText = previewText.replaceAll('\n', ' ');
 
@@ -5351,7 +5351,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
               mainAxisSize: MainAxisSize.min,
               children: [
                 const Text(
-                  'Редактирование',
+                  'Р РµРґР°РєС‚РёСЂРѕРІР°РЅРёРµ',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -5408,15 +5408,15 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
     if (_replyingToMessage == null) return const SizedBox.shrink();
     final replySender = _replyingToMessage!.senderName.isNotEmpty
         ? _replyingToMessage!.senderName
-        : (widget.chat.isChannel ? widget.chat.title : 'Ответить');
+        : (widget.chat.isChannel ? widget.chat.title : 'РћС‚РІРµС‚РёС‚СЊ');
 
     String previewText = _replyingToMessage!.text;
     if (_isGiftMessage(previewText)) {
-      previewText = '🎁 Подарок';
+      previewText = 'рџЋЃ РџРѕРґР°СЂРѕРє';
     } else if (previewText.startsWith('[PORTAL_STICKER]:') || previewText.contains('[PORTAL_STICKER]:')) {
-      previewText = '✨ Стикер';
+      previewText = 'вњЁ РЎС‚РёРєРµСЂ';
     } else if (previewText.startsWith('[PORTAL_PHOTO]:')) {
-      previewText = '📷 Фотография';
+      previewText = 'рџ“· Р¤РѕС‚РѕРіСЂР°С„РёСЏ';
     }
     previewText = previewText.replaceAll('\n', ' ');
 
@@ -5458,7 +5458,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  'Ответ для $replySender',
+                  'РћС‚РІРµС‚ РґР»СЏ $replySender',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -5605,13 +5605,13 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               if (!_isRecordingVoice) ...[
-                // 1. Слева: круглая кнопка скрепки (анимированная как в Telegram)
+                // 1. РЎР»РµРІР°: РєСЂСѓРіР»Р°СЏ РєРЅРѕРїРєР° СЃРєСЂРµРїРєРё (Р°РЅРёРјРёСЂРѕРІР°РЅРЅР°СЏ РєР°Рє РІ Telegram)
                 GestureDetector(
                   onTap: _openPhotoGallerySheet,
                   child: ValueListenableBuilder<double>(
                     valueListenable: _pickerProgress,
                     builder: (context, progress, child) {
-                      // При открытии фото-меню кнопка плавно растворяется в рождающийся круг шторки (первые 25% прогресса)
+                      // РџСЂРё РѕС‚РєСЂС‹С‚РёРё С„РѕС‚Рѕ-РјРµРЅСЋ РєРЅРѕРїРєР° РїР»Р°РІРЅРѕ СЂР°СЃС‚РІРѕСЂСЏРµС‚СЃСЏ РІ СЂРѕР¶РґР°СЋС‰РёР№СЃСЏ РєСЂСѓРі С€С‚РѕСЂРєРё (РїРµСЂРІС‹Рµ 25% РїСЂРѕРіСЂРµСЃСЃР°)
                       final double t = (progress * 4.0).clamp(0.0, 1.0);
                       final double btnFade = 1.0 - t;
                       final double btnScale = 1.0 - (0.18 * t);
@@ -5652,7 +5652,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                 ),
                 const SizedBox(width: 8),
 
-                // 2. Посередине: красивый пузырь с текстом Сообщение
+                // 2. РџРѕСЃРµСЂРµРґРёРЅРµ: РєСЂР°СЃРёРІС‹Р№ РїСѓР·С‹СЂСЊ СЃ С‚РµРєСЃС‚РѕРј РЎРѕРѕР±С‰РµРЅРёРµ
                 Expanded(
                   child: AnimatedSize(
                     duration: const Duration(milliseconds: 140),
@@ -5677,7 +5677,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                             ? CrossAxisAlignment.end
                             : CrossAxisAlignment.center,
                         children: [
-                          // Текстовое поле ввода
+                          // РўРµРєСЃС‚РѕРІРѕРµ РїРѕР»Рµ РІРІРѕРґР°
                           Expanded(
                             child: TextField(
                               controller: _textController,
@@ -5697,7 +5697,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                                 fontSize: 15,
                               ),
                               decoration: const InputDecoration(
-                                hintText: 'Сообщение',
+                                hintText: 'РЎРѕРѕР±С‰РµРЅРёРµ',
                                 hintStyle: TextStyle(
                                   fontFamily: AppTheme.fontText,
                                   color: Color(0xFF8E8E93),
@@ -5713,7 +5713,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                           ),
                           const SizedBox(width: 4),
 
-                          // Смайлик справа внутри пузыря (прижат к низу как в Telegram)
+                          // РЎРјР°Р№Р»РёРє СЃРїСЂР°РІР° РІРЅСѓС‚СЂРё РїСѓР·С‹СЂСЏ (РїСЂРёР¶Р°С‚ Рє РЅРёР·Сѓ РєР°Рє РІ Telegram)
                           GestureDetector(
                             onTap: _toggleEmojiPicker,
                             child: SizedBox(
@@ -5740,7 +5740,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                   ),
                 ),
               ] else ...[
-                // Индикатор записи голосового сообщения
+                // РРЅРґРёРєР°С‚РѕСЂ Р·Р°РїРёСЃРё РіРѕР»РѕСЃРѕРІРѕРіРѕ СЃРѕРѕР±С‰РµРЅРёСЏ
                 Expanded(
                   child: Container(
                     height: 40,
@@ -5794,7 +5794,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                                 ),
                                 const SizedBox(width: 2),
                                 Text(
-                                  _cancelDragOffset < -70 ? 'Отпустите для отмены' : 'Смахните для отмены',
+                                  _cancelDragOffset < -70 ? 'РћС‚РїСѓСЃС‚РёС‚Рµ РґР»СЏ РѕС‚РјРµРЅС‹' : 'РЎРјР°С…РЅРёС‚Рµ РґР»СЏ РѕС‚РјРµРЅС‹',
                                   style: TextStyle(
                                     fontFamily: AppTheme.fontText,
                                     fontSize: 12,
@@ -5815,7 +5815,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
               ],
               const SizedBox(width: 8),
 
-              // 3. Справа: круглая кнопка голосового сообщения / отправки
+              // 3. РЎРїСЂР°РІР°: РєСЂСѓРіР»Р°СЏ РєРЅРѕРїРєР° РіРѕР»РѕСЃРѕРІРѕРіРѕ СЃРѕРѕР±С‰РµРЅРёСЏ / РѕС‚РїСЂР°РІРєРё
               AnimatedSwitcher(
                 duration: const Duration(milliseconds: 160),
                 transitionBuilder: (child, animation) {
@@ -5862,7 +5862,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                         onTap: () {
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
-                              content: Text('Удерживайте для записи голосового сообщения'),
+                              content: Text('РЈРґРµСЂР¶РёРІР°Р№С‚Рµ РґР»СЏ Р·Р°РїРёСЃРё РіРѕР»РѕСЃРѕРІРѕРіРѕ СЃРѕРѕР±С‰РµРЅРёСЏ'),
                               behavior: SnackBarBehavior.floating,
                               duration: Duration(milliseconds: 1500),
                             ),
@@ -6039,10 +6039,10 @@ class _GiftArtifactModalState extends State<_GiftArtifactModal> {
   String _formatArtifacts(int count) {
     final mod10 = count % 10;
     final mod100 = count % 100;
-    if (mod100 >= 11 && mod100 <= 19) return '$count артефактов';
-    if (mod10 == 1) return '$count артефакт';
-    if (mod10 >= 2 && mod10 <= 4) return '$count артефакта';
-    return '$count артефактов';
+    if (mod100 >= 11 && mod100 <= 19) return '$count Р°СЂС‚РµС„Р°РєС‚РѕРІ';
+    if (mod10 == 1) return '$count Р°СЂС‚РµС„Р°РєС‚';
+    if (mod10 >= 2 && mod10 <= 4) return '$count Р°СЂС‚РµС„Р°РєС‚Р°';
+    return '$count Р°СЂС‚РµС„Р°РєС‚РѕРІ';
   }
 
   Future<void> _handleGift() async {
@@ -6055,11 +6055,11 @@ class _GiftArtifactModalState extends State<_GiftArtifactModal> {
       ScaffoldMessenger.of(widget.parentContext).showSnackBar(
         SnackBar(
           content: const Text(
-            'У вас нет артефактов. Оформите Premium подписку, чтобы получить 3 артефакта!',
+            'РЈ РІР°СЃ РЅРµС‚ Р°СЂС‚РµС„Р°РєС‚РѕРІ. РћС„РѕСЂРјРёС‚Рµ Premium РїРѕРґРїРёСЃРєСѓ, С‡С‚РѕР±С‹ РїРѕР»СѓС‡РёС‚СЊ 3 Р°СЂС‚РµС„Р°РєС‚Р°!',
           ),
           backgroundColor: const Color(0xFF2C2C2E),
           behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: const StadiumBorder(side: BorderSide(color: Color(0x22FFFFFF), width: 0.8)),
         ),
       );
       return;
@@ -6078,7 +6078,7 @@ class _GiftArtifactModalState extends State<_GiftArtifactModal> {
     try {
       final res = await chatProvider.giftArtifactToChannel(widget.chat.id);
       if (res['success'] != true) {
-        throw Exception(res['error'] ?? 'Ошибка передачи артефакта');
+        throw Exception(res['error'] ?? 'РћС€РёР±РєР° РїРµСЂРµРґР°С‡Рё Р°СЂС‚РµС„Р°РєС‚Р°');
       }
     } catch (e) {
       auth.setArtifacts(currentArtifacts);
@@ -6088,7 +6088,7 @@ class _GiftArtifactModalState extends State<_GiftArtifactModal> {
             content: Text(e.toString().replaceAll('Exception: ', '')),
             backgroundColor: const Color(0xFFFF3B30),
             behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            shape: const StadiumBorder(side: BorderSide(color: Color(0x22FFFFFF), width: 0.8)),
           ),
         );
       }
@@ -6142,9 +6142,9 @@ class _GiftArtifactModalState extends State<_GiftArtifactModal> {
                     ),
                     const SizedBox(height: 14),
 
-                    // Bold Title "Артефакт"
+                    // Bold Title "РђСЂС‚РµС„Р°РєС‚"
                     const Text(
-                      'Артефакт',
+                      'РђСЂС‚РµС„Р°РєС‚',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontFamily: AppTheme.fontDisplay,
@@ -6158,7 +6158,7 @@ class _GiftArtifactModalState extends State<_GiftArtifactModal> {
 
                     // Description text
                     const Text(
-                      'Артефакты дарятся для улучшения возможностей канала, даря его вы поможете авторам каналов стилизовать их',
+                      'РђСЂС‚РµС„Р°РєС‚С‹ РґР°СЂСЏС‚СЃСЏ РґР»СЏ СѓР»СѓС‡С€РµРЅРёСЏ РІРѕР·РјРѕР¶РЅРѕСЃС‚РµР№ РєР°РЅР°Р»Р°, РґР°СЂСЏ РµРіРѕ РІС‹ РїРѕРјРѕР¶РµС‚Рµ Р°РІС‚РѕСЂР°Рј РєР°РЅР°Р»РѕРІ СЃС‚РёР»РёР·РѕРІР°С‚СЊ РёС…',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontFamily: AppTheme.fontText,
@@ -6169,7 +6169,7 @@ class _GiftArtifactModalState extends State<_GiftArtifactModal> {
                     ),
                     const SizedBox(height: 18),
 
-                    // Maximally rounded pill: "у вас (кол-во) артефактов"
+                    // Maximally rounded pill: "Сѓ РІР°СЃ (РєРѕР»-РІРѕ) Р°СЂС‚РµС„Р°РєС‚РѕРІ"
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
                       decoration: BoxDecoration(
@@ -6181,7 +6181,7 @@ class _GiftArtifactModalState extends State<_GiftArtifactModal> {
                         ),
                       ),
                       child: Text(
-                        'У вас ${_formatArtifacts(userArtifacts)}',
+                        'РЈ РІР°СЃ ${_formatArtifacts(userArtifacts)}',
                         style: const TextStyle(
                           fontFamily: AppTheme.fontDisplay,
                           fontSize: 13.5,
@@ -6192,7 +6192,7 @@ class _GiftArtifactModalState extends State<_GiftArtifactModal> {
                     ),
                     const SizedBox(height: 22),
 
-                    // Long maximally rounded white button "Подарить"
+                    // Long maximally rounded white button "РџРѕРґР°СЂРёС‚СЊ"
                     SizedBox(
                       width: double.infinity,
                       height: 48,
@@ -6207,7 +6207,7 @@ class _GiftArtifactModalState extends State<_GiftArtifactModal> {
                         ),
                         onPressed: _handleGift,
                         child: const Text(
-                          'Подарить',
+                          'РџРѕРґР°СЂРёС‚СЊ',
                           style: TextStyle(
                             fontFamily: AppTheme.fontDisplay,
                             fontSize: 16,
@@ -6322,7 +6322,7 @@ class _FlyingArtifactOverlayState extends State<_FlyingArtifactOverlay>
         double rotation = 0.0;
 
         if (t < 0.20) {
-          // Phase 1: Recoil / Anticipation (Отдача назад с усадкой)
+          // Phase 1: Recoil / Anticipation (РћС‚РґР°С‡Р° РЅР°Р·Р°Рґ СЃ СѓСЃР°РґРєРѕР№)
           final progress = t / 0.20;
           final eased = Curves.easeOutQuad.transform(progress);
           currentY = startY + (36.0 * math.sin(eased * math.pi / 2));
@@ -6531,7 +6531,7 @@ class _ForwardMessageModalSheetState extends State<_ForwardMessageModalSheet> {
         top: false,
         child: Column(
           children: [
-            // Верхняя полоска-индикатор
+            // Р’РµСЂС…РЅСЏСЏ РїРѕР»РѕСЃРєР°-РёРЅРґРёРєР°С‚РѕСЂ
             Container(
               margin: const EdgeInsets.only(top: 10, bottom: 6),
               width: 36,
@@ -6542,7 +6542,7 @@ class _ForwardMessageModalSheetState extends State<_ForwardMessageModalSheet> {
               ),
             ),
 
-            // Верхняя плашка: Слева круглая кнопка с крестиком, по центру "Пересылка", справа отступ для баланса
+            // Р’РµСЂС…РЅСЏСЏ РїР»Р°С€РєР°: РЎР»РµРІР° РєСЂСѓРіР»Р°СЏ РєРЅРѕРїРєР° СЃ РєСЂРµСЃС‚РёРєРѕРј, РїРѕ С†РµРЅС‚СЂСѓ "РџРµСЂРµСЃС‹Р»РєР°", СЃРїСЂР°РІР° РѕС‚СЃС‚СѓРї РґР»СЏ Р±Р°Р»Р°РЅСЃР°
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
               child: Row(
@@ -6567,22 +6567,22 @@ class _ForwardMessageModalSheetState extends State<_ForwardMessageModalSheet> {
                   ),
                   const Spacer(),
                   const Text(
-                    'Пересылка',
+                    'РџРµСЂРµСЃС‹Р»РєР°',
                     style: TextStyle(
                       fontFamily: AppTheme.fontDisplay,
                       fontSize: 17,
-                      fontWeight: FontWeight.w500, // Средний, не жирный шрифт
+                      fontWeight: FontWeight.w500, // РЎСЂРµРґРЅРёР№, РЅРµ Р¶РёСЂРЅС‹Р№ С€СЂРёС„С‚
                       color: Colors.white,
                       letterSpacing: -0.2,
                     ),
                   ),
                   const Spacer(),
-                  const SizedBox(width: 34), // Для идеального центрирования заголовка
+                  const SizedBox(width: 34), // Р”Р»СЏ РёРґРµР°Р»СЊРЅРѕРіРѕ С†РµРЅС‚СЂРёСЂРѕРІР°РЅРёСЏ Р·Р°РіРѕР»РѕРІРєР°
                 ],
               ),
             ),
 
-            // Поле поиска чатов
+            // РџРѕР»Рµ РїРѕРёСЃРєР° С‡Р°С‚РѕРІ
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               child: Container(
@@ -6607,7 +6607,7 @@ class _ForwardMessageModalSheetState extends State<_ForwardMessageModalSheet> {
                           fontSize: 14.5,
                         ),
                         decoration: const InputDecoration(
-                          hintText: 'Поиск чатов...',
+                          hintText: 'РџРѕРёСЃРє С‡Р°С‚РѕРІ...',
                           hintStyle: TextStyle(
                             fontFamily: AppTheme.fontText,
                             color: Color(0xFF8E8E93),
@@ -6634,12 +6634,12 @@ class _ForwardMessageModalSheetState extends State<_ForwardMessageModalSheet> {
             const SizedBox(height: 6),
             const Divider(color: Color(0x14FFFFFF), height: 1),
 
-            // Список доступных чатов
+            // РЎРїРёСЃРѕРє РґРѕСЃС‚СѓРїРЅС‹С… С‡Р°С‚РѕРІ
             Expanded(
               child: filtered.isEmpty
                   ? const Center(
                       child: Text(
-                        'Чаты не найдены',
+                        'Р§Р°С‚С‹ РЅРµ РЅР°Р№РґРµРЅС‹',
                         style: TextStyle(
                           fontFamily: AppTheme.fontText,
                           color: Color(0xFF8E8E93),
@@ -6695,7 +6695,7 @@ class _ForwardMessageModalSheetState extends State<_ForwardMessageModalSheet> {
                                 ? chat.displayLastMessage
                                 : (chat.username != null && chat.username!.isNotEmpty
                                     ? '@${chat.username}'
-                                    : 'Нет сообщений'),
+                                    : 'РќРµС‚ СЃРѕРѕР±С‰РµРЅРёР№'),
                             style: const TextStyle(
                               fontFamily: AppTheme.fontText,
                               fontSize: 13,
