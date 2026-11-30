@@ -339,11 +339,9 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
         ? (p * 0.35).clamp(0.0, 0.35)
         : (0.35 + (p - 1.0) * 0.30).clamp(0.35, 0.65);
 
-    // 2. Вычисление размеров и положения морфирующейся шторки и дока
+    // 2. Вычисление размеров и положения морфирующейся шторки
     double curLeft, curBottom, curWidth, curHeight, topRadius, bottomRadius;
     double innerScale, innerOpacity;
-    double dockLeft, dockBottom, dockWidth, dockHeight, dockRadius;
-    double dockItemsOpacity, dockItemsScale;
 
     if (p <= 1.0) {
       final double cp = p.clamp(0.0, 1.0);
@@ -363,17 +361,6 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
 
       innerScale = ui.lerpDouble(0.32, 1.0, easeWidth)!;
       innerOpacity = ((cp - 0.04) * 2.2).clamp(0.0, 1.0);
-
-      // Нижний док вырастает из того же круга кнопки
-      final double dockEase = math.pow(cp, 0.76).toDouble();
-      dockLeft = ui.lerpDouble(btnLeft, 12.0, dockEase)!;
-      dockBottom = ui.lerpDouble(btnBottom, 16.0 + bottomInset, dockEase)!;
-      dockWidth = ui.lerpDouble(btnSize, vw - 24.0, dockEase)!;
-      dockHeight = ui.lerpDouble(btnSize, 64.0, dockEase)!;
-      dockRadius = ui.lerpDouble(btnRadius, 32.0, dockEase)!;
-
-      dockItemsOpacity = ((cp - 0.18) / 0.65).clamp(0.0, 1.0);
-      dockItemsScale = ui.lerpDouble(0.60, 1.0, dockEase)!;
     } else {
       final double expandT = (p - 1.0).clamp(0.0, 1.0);
       curLeft = 0.0;
@@ -385,15 +372,6 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
 
       innerScale = 1.0;
       innerOpacity = 1.0;
-
-      dockLeft = 12.0;
-      dockBottom = 16.0 + bottomInset;
-      dockWidth = vw - 24.0;
-      dockHeight = 64.0;
-      dockRadius = 32.0;
-
-      dockItemsOpacity = 1.0;
-      dockItemsScale = 1.0;
     }
 
     final double sheetAlpha = (p * 12.0).clamp(0.0, 1.0);
@@ -516,7 +494,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                                     child: SingleChildScrollView(
                                       controller: _scrollController,
                                       physics: const BouncingScrollPhysics(),
-                                      padding: const EdgeInsets.only(top: 60, bottom: 120),
+                                      padding: const EdgeInsets.only(top: 60, bottom: 84),
                                       child: _buildMediaGrid(vw),
                                     ),
                                   ),
@@ -694,7 +672,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
             Positioned(
               left: 12,
               right: 12,
-              bottom: 88 + bottomInset,
+              bottom: 16 + bottomInset,
               child: AnimatedOpacity(
                 duration: const Duration(milliseconds: 180),
                 opacity: (p > 0.8) ? 1.0 : 0.0,
@@ -757,103 +735,6 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                             ),
                           ),
                         ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-
-          // 5. Нижний парящий док (вырастает из того же круга кнопки со скрепкой)
-          if (sheetAlpha > 0.01)
-            Positioned(
-              left: dockLeft,
-              bottom: dockBottom,
-              width: dockWidth,
-              height: dockHeight,
-              child: Opacity(
-                opacity: sheetAlpha,
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: const Color(0xA61C1C20),
-                    borderRadius: BorderRadius.circular(dockRadius),
-                    border: Border.all(color: const Color(0x38FFFFFF), width: 0.5),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x80000000),
-                        blurRadius: 32,
-                        offset: Offset(0, 12),
-                      ),
-                    ],
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(dockRadius),
-                    child: BackdropFilter(
-                      filter: ui.ImageFilter.blur(sigmaX: 28, sigmaY: 28),
-                      child: Opacity(
-                        opacity: dockItemsOpacity,
-                        child: Transform.scale(
-                          scale: dockItemsScale,
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                            children: [
-                              // 1. Галерея (активная)
-                              _buildDockItem(
-                                isSelected: true,
-                                label: 'Галерея',
-                                customIcon: Container(
-                                  width: 23,
-                                  height: 23,
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(6),
-                                    gradient: const LinearGradient(
-                                      colors: [Color(0xFF38B6FF), Color(0xFF1D6FA3)],
-                                      begin: Alignment.topLeft,
-                                      end: Alignment.bottomRight,
-                                    ),
-                                    border: Border.all(color: const Color(0xFF40A7E3), width: 1.5),
-                                  ),
-                                  child: const Center(
-                                    child: Icon(Icons.photo_rounded, color: Colors.white, size: 14),
-                                  ),
-                                ),
-                                onTap: _selectedItems.isNotEmpty ? _handleSend : _pickFromGallery,
-                              ),
-
-                              // 2. Подарок
-                              _buildDockItem(
-                                label: 'Подарок',
-                                icon: Icons.card_giftcard_rounded,
-                                onTap: () {
-                                  Navigator.of(context).pop();
-                                  widget.onOpenGifts?.call();
-                                },
-                              ),
-
-                              // 3. Файл
-                              _buildDockItem(
-                                label: 'Файл',
-                                icon: Icons.insert_drive_file_rounded,
-                                onTap: _pickFromComputer,
-                              ),
-
-                              // 4. Геолокация
-                              _buildDockItem(
-                                label: 'Геолокация',
-                                icon: Icons.location_on_rounded,
-                                onTap: () {},
-                              ),
-
-                              // 5. Ответ
-                              _buildDockItem(
-                                label: 'Ответ',
-                                icon: Icons.reply_rounded,
-                                onTap: () {},
-                              ),
-                            ],
-                          ),
-                        ),
                       ),
                     ),
                   ),
@@ -993,48 +874,6 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
       );
     }
     return Container(color: const Color(0xFF141416));
-  }
-
-  Widget _buildDockItem({
-    required String label,
-    IconData? icon,
-    Widget? customIcon,
-    bool isSelected = false,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Container(
-        height: 52,
-        padding: const EdgeInsets.symmetric(horizontal: 10),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(26),
-          color: isSelected ? Colors.white.withOpacity(0.08) : Colors.transparent,
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            customIcon ??
-                Icon(
-                  icon,
-                  size: 22,
-                  color: isSelected ? const Color(0xFF40A7E3) : const Color(0xD9FFFFFF),
-                ),
-            const SizedBox(height: 3),
-            Text(
-              label,
-              style: TextStyle(
-                fontFamily: AppTheme.fontText,
-                fontSize: 10.5,
-                fontWeight: FontWeight.w500,
-                color: isSelected ? const Color(0xFF40A7E3) : const Color(0xD9FFFFFF),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 }
 
