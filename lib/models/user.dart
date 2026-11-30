@@ -11,6 +11,7 @@ class User {
   final int sparks;
   final int artifacts;
   final bool isPremium;
+  final String? premiumUntil;
   final String verification;
   final bool isOnline;
   final String? lastSeen;
@@ -37,6 +38,7 @@ class User {
     this.sparks = 250,
     this.artifacts = 0,
     this.isPremium = false,
+    this.premiumUntil,
     this.verification = 'none',
     this.isOnline = false,
     this.lastSeen,
@@ -95,6 +97,7 @@ class User {
       sparks: json['sparks'] is int ? json['sparks'] : int.tryParse(json['sparks']?.toString() ?? '250') ?? 250,
       artifacts: json['artifacts'] is int ? json['artifacts'] : int.tryParse(json['artifacts']?.toString() ?? '0') ?? 0,
       isPremium: json['is_premium'] == true || json['is_premium'] == 1,
+      premiumUntil: json['premium_until']?.toString() ?? json['premiumUntil']?.toString(),
       verification: json['verification']?.toString() ?? 'none',
       isOnline: json['is_online'] == true || json['is_online'] == 1,
       lastSeen: json['last_seen']?.toString(),
@@ -144,6 +147,7 @@ class User {
       'sparks': sparks,
       'artifacts': artifacts,
       'is_premium': isPremium ? 1 : 0,
+      'premium_until': premiumUntil ?? '',
       'verification': verification,
       'is_online': isOnline ? 1 : 0,
       'last_seen': lastSeen ?? '',
@@ -192,6 +196,7 @@ class User {
       sparks: parsedSparks,
       artifacts: parsedArtifacts,
       isPremium: isPrem,
+      premiumUntil: map['premium_until']?.toString(),
       verification: map['verification']?.toString() ?? 'none',
       isOnline: isOnlineVal,
       lastSeen: map['last_seen']?.toString(),
@@ -226,6 +231,7 @@ class User {
     int? sparks,
     int? artifacts,
     bool? isPremium,
+    String? premiumUntil,
     String? verification,
     bool? isOnline,
     String? lastSeen,
@@ -254,6 +260,7 @@ class User {
       sparks: sparks ?? this.sparks,
       artifacts: artifacts ?? this.artifacts,
       isPremium: isPremium ?? this.isPremium,
+      premiumUntil: premiumUntil ?? this.premiumUntil,
       verification: verification ?? this.verification,
       isOnline: isOnline ?? this.isOnline,
       lastSeen: lastSeen ?? this.lastSeen,

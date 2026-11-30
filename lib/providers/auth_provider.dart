@@ -641,6 +641,14 @@ class AuthProvider with ChangeNotifier {
         if (sparks != null && _currentUser != null) {
           setSparks(sparks);
         }
+      } else if (type == 'premium_updated') {
+        if (_currentUser != null) {
+          final isPrem = event['is_premium'] == true || event['is_premium'] == 1;
+          final until = event['premium_until']?.toString() ?? _currentUser!.premiumUntil;
+          _currentUser = _currentUser!.copyWith(isPremium: isPrem, premiumUntil: until);
+          notifyListeners();
+          DatabaseHelper.instance.updateUserProfile(_currentUser!);
+        }
       } else if (type == 'user_profile_updated') {
         final userId = event['userId'] is int
             ? event['userId'] as int

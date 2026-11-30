@@ -10,6 +10,7 @@ import '../../theme.dart';
 import '../../widgets/add_account_modal.dart';
 import '../../widgets/avatar_widget.dart';
 import '../../widgets/badges.dart';
+import '../../widgets/portal_premium_sheet.dart';
 import '../data_and_storage_screen.dart';
 import '../language_screen.dart';
 import '../notifications_and_sounds_screen.dart';
@@ -131,7 +132,25 @@ class SettingsTab extends StatelessWidget {
 
             const SizedBox(height: 24),
 
-            // Section 1: Security & Account
+            // Section 1: Portal Premium
+            _buildSectionHeader('ПОДПИСКА'),
+            _buildGroupedCard([
+              _buildSettingTile(
+                icon: CupertinoIcons.star_fill,
+                iconBg: const Color(0xFFAF52DE), // iOS System Purple
+                title: 'Portal Premium',
+                subtitle: (user?.isPremium ?? false)
+                    ? 'Подписка активна'
+                    : 'Расширенные возможности',
+                onTap: () {
+                  HapticFeedback.lightImpact();
+                  PortalPremiumSheet.show(context);
+                },
+              ),
+            ]),
+            const SizedBox(height: 24),
+
+            // Section 2: Security & Account
             _buildSectionHeader('БЕЗОПАСНОСТЬ'),
             _buildGroupedCard([
               _buildSettingTile(

@@ -104,6 +104,7 @@ class DatabaseHelper {
             sparks INTEGER DEFAULT 250,
             artifacts INTEGER DEFAULT 0,
             is_premium INTEGER DEFAULT 0,
+            premium_until TEXT DEFAULT '',
             verification TEXT DEFAULT 'none',
             is_online INTEGER DEFAULT 0,
             last_seen TEXT DEFAULT '',
@@ -323,6 +324,9 @@ class DatabaseHelper {
       }
       if (!userCols.contains('is_premium')) {
         await db.execute("ALTER TABLE users ADD COLUMN is_premium INTEGER DEFAULT 0;");
+      }
+      if (!userCols.contains('premium_until')) {
+        await db.execute("ALTER TABLE users ADD COLUMN premium_until TEXT DEFAULT '';");
       }
       if (!userCols.contains('verification')) {
         await db.execute("ALTER TABLE users ADD COLUMN verification TEXT DEFAULT 'none';");
