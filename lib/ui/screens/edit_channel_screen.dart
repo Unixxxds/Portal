@@ -37,6 +37,8 @@ class _EditChannelScreenState extends State<EditChannelScreen> {
 
   bool _isSaving = false;
 
+  bool get _isGroup => widget.chat.isGroup;
+
   @override
   void initState() {
     super.initState();
@@ -202,14 +204,16 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
     final title = _titleController.text.trim();
     if (title.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Название канала не может быть пустым')),
+        SnackBar(
+          content: Text(_isGroup ? 'Название группы не может быть пустым' : 'Название канала не может быть пустым'),
+        ),
       );
       return;
     }
 
     final username = _usernameController.text.trim().replaceFirst(RegExp(r'^@+'), '');
     final initialUname = (widget.chat.username ?? '').replaceFirst(RegExp(r'^@+'), '');
-    final isUsernameChanged = username.toLowerCase() != initialUname.toLowerCase();
+    final isUsernameChanged = !_isGroup && username.toLowerCase() != initialUname.toLowerCase();
 
     if (isUsernameChanged) {
       if (username.length < 5 || username.length > 12) {
@@ -238,25 +242,34 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
       final desc = _descriptionController.text.trim();
       final avatarUrl = _uploadedAvatarUrl ?? widget.chat.avatar;
 
-      await ApiService.instance.updateChannel(
-        chatId: widget.chat.id,
-        title: title,
-        username: username,
-        description: desc,
-        avatar: avatarUrl,
-      );
+      if (_isGroup) {
+        await ApiService.instance.updateGroup(
+          chatId: widget.chat.id,
+          title: title,
+          description: desc,
+          avatar: avatarUrl,
+        );
+      } else {
+        await ApiService.instance.updateChannel(
+          chatId: widget.chat.id,
+          title: title,
+          username: username,
+          description: desc,
+          avatar: avatarUrl,
+        );
+      }
 
       await DatabaseHelper.instance.updateChatDetails(
         chatId: widget.chat.id,
         title: title,
-        username: username,
+        username: _isGroup ? widget.chat.username : username,
         description: desc,
         avatar: avatarUrl,
       );
 
       final updatedChat = widget.chat.copyWith(
         title: title,
-        username: username,
+        username: _isGroup ? widget.chat.username : username,
         description: desc,
         avatar: avatarUrl,
       );
@@ -297,9 +310,9 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
           ),
         ),
         leadingWidth: 80,
-        title: const Text(
-          'Канал',
-          style: TextStyle(
+        title: Text(
+          _isGroup ? 'Группа' : 'Канал',
+          style: const TextStyle(
             color: Colors.white,
             fontSize: 17,
             fontWeight: FontWeight.w600,
@@ -404,11 +417,11 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                   TextField(
                     controller: _titleController,
                     style: const TextStyle(color: Colors.white, fontSize: 16),
-                    decoration: const InputDecoration(
-                      hintText: 'Название канала',
-                      hintStyle: TextStyle(color: Color(0xFF8E8E93)),
+                    decoration: InputDecoration(
+                      hintText: _isGroup ? 'Название группы' : 'Название канала',
+                      hintStyle: const TextStyle(color: Color(0xFF8E8E93)),
                       border: InputBorder.none,
-                      contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                     ),
                     onChanged: (_) => setState(() {}),
                   ),
@@ -431,99 +444,157 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
 
             const SizedBox(height: 24),
 
-            // Card 2: Link / Username
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Padding(
-                padding: const EdgeInsets.only(left: 4, bottom: 8),
+            if (_isGroup) ...[
+              if ((widget.chat.inviteCode ?? '').isNotEmpty) ...[
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 4, bottom: 8),
+                    child: Text(
+                      'ПРИВАТНАЯ ССЫЛКА ГРУППЫ',
+                      style: TextStyle(
+                        color: const Color(0xFF8E8E93).withOpacity(0.8),
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.2,
+                      ),
+                    ),
+                  ),
+                ),
+                Container(
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF1C1C1E),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.lock_rounded, color: Color(0xFF8E8E93), size: 18),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'https://portalmsg.ru/+${widget.chat.inviteCode}',
+                          style: const TextStyle(
+                            color: Color(0xFF8E8E93),
+                            fontSize: 15,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      'Приватную ссылку группы нельзя изменить.',
+                      style: TextStyle(
+                        color: const Color(0xFF8E8E93).withOpacity(0.8),
+                        fontSize: 12.5,
+                        height: 1.3,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ] else ...[
+              // Card 2: Link / Username (Channels only)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 4, bottom: 8),
+                  child: Text(
+                    'ССЫЛКА НА КАНАЛ',
+                    style: TextStyle(
+                      color: const Color(0xFF8E8E93).withOpacity(0.8),
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.2,
+                    ),
+                  ),
+                ),
+              ),
+              Container(
+                decoration: BoxDecoration(
+                  color: const Color(0xFF1C1C1E),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Text(
+                          'https://portalmsg.ru/',
+                          style: TextStyle(
+                            color: Color(0xFF8E8E93),
+                            fontSize: 15,
+                          ),
+                        ),
+                        Expanded(
+                          child: TextField(
+                            controller: _usernameController,
+                            style: const TextStyle(color: Colors.white, fontSize: 15),
+                            decoration: const InputDecoration(
+                              hintText: 'username',
+                              hintStyle: TextStyle(color: Color(0xFF636366)),
+                              border: InputBorder.none,
+                              isDense: true,
+                              contentPadding: EdgeInsets.zero,
+                            ),
+                            onChanged: _onUsernameChanged,
+                            inputFormatters: [
+                              FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9_]')),
+                              LengthLimitingTextInputFormatter(12),
+                            ],
+                          ),
+                        ),
+                        if (_isCheckingUsername)
+                          const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF0A84FF)),
+                          )
+                        else if (_isUsernameAvailable == true)
+                          const Icon(Icons.check_circle_rounded, color: Color(0xFF34C759), size: 18)
+                        else if (_isUsernameAvailable == false)
+                          const Icon(Icons.cancel_rounded, color: Color(0xFFFF3B30), size: 18),
+                      ],
+                    ),
+                    if (_usernameStatusMessage != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        _usernameStatusMessage!,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: _isUsernameAvailable == true
+                              ? const Color(0xFF34C759)
+                              : (_isUsernameAvailable == false
+                                  ? const Color(0xFFFF3B30)
+                                  : const Color(0xFF8E8E93)),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
                 child: Text(
-                  'ССЫЛКА НА КАНАЛ',
+                  'По этой ссылке другие пользователи смогут найти и открыть ваш канал. Имя пользователя может содержать от 5 до 12 символов (буквы a-z, цифры и _).',
                   style: TextStyle(
                     color: const Color(0xFF8E8E93).withOpacity(0.8),
                     fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 0.2,
+                    height: 1.3,
                   ),
                 ),
               ),
-            ),
-            Container(
-              decoration: BoxDecoration(
-                color: const Color(0xFF1C1C1E),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const Text(
-                        'https://portalmsg.ru/',
-                        style: TextStyle(
-                          color: Color(0xFF8E8E93),
-                          fontSize: 15,
-                        ),
-                      ),
-                      Expanded(
-                        child: TextField(
-                          controller: _usernameController,
-                          style: const TextStyle(color: Colors.white, fontSize: 15),
-                          decoration: const InputDecoration(
-                            hintText: 'username',
-                            hintStyle: TextStyle(color: Color(0xFF636366)),
-                            border: InputBorder.none,
-                            isDense: true,
-                            contentPadding: EdgeInsets.zero,
-                          ),
-                          onChanged: _onUsernameChanged,
-                          inputFormatters: [
-                            FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9_]')),
-                            LengthLimitingTextInputFormatter(12),
-                          ],
-                        ),
-                      ),
-                      if (_isCheckingUsername)
-                        const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF0A84FF)),
-                        )
-                      else if (_isUsernameAvailable == true)
-                        const Icon(Icons.check_circle_rounded, color: Color(0xFF34C759), size: 18)
-                      else if (_isUsernameAvailable == false)
-                        const Icon(Icons.cancel_rounded, color: Color(0xFFFF3B30), size: 18),
-                    ],
-                  ),
-                  if (_usernameStatusMessage != null) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      _usernameStatusMessage!,
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: _isUsernameAvailable == true
-                            ? const Color(0xFF34C759)
-                            : (_isUsernameAvailable == false
-                                ? const Color(0xFFFF3B30)
-                                : const Color(0xFF8E8E93)),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
-              child: Text(
-                'По этой ссылке другие пользователи смогут найти и открыть ваш канал. Имя пользователя может содержать от 5 до 12 символов (буквы a-z, цифры и _).',
-                style: TextStyle(
-                  color: const Color(0xFF8E8E93).withOpacity(0.8),
-                  fontSize: 12.5,
-                  height: 1.3,
-                ),
-              ),
-            ),
+            ],
           ],
         ),
       ),

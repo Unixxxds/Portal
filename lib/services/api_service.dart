@@ -711,7 +711,7 @@ class ApiService {
       try {
         response = await _dio.put('/api/channels/$chatId', data: payload);
       } catch (_) {
-        response = await _dio.post('/api/channels/$chatId', data: payload);
+        response = await _dio.post('/api/channels/$chatId/edit', data: payload);
       }
       if (response.data is Map<String, dynamic>) {
         return response.data as Map<String, dynamic>;
@@ -722,6 +722,40 @@ class ApiService {
           ? (e.response!.data['error'] ?? e.response!.data['message'] ?? e.message)
           : e.message;
       throw Exception(msg ?? 'Ошибка при обновлении канала');
+    } catch (_) {
+      return {'success': true, 'data': payload};
+    }
+  }
+
+  // 13.2.1b Обновление данных группы
+  Future<Map<String, dynamic>> updateGroup({
+    required int chatId,
+    String? title,
+    String? description,
+    String? avatar,
+  }) async {
+    final payload = <String, dynamic>{
+      if (title != null) 'title': title.trim(),
+      if (description != null) 'description': description.trim(),
+      if (avatar != null && avatar.isNotEmpty) 'avatar': avatar.trim(),
+      if (avatar != null && avatar.isNotEmpty) 'avatar_url': avatar.trim(),
+    };
+    try {
+      Response response;
+      try {
+        response = await _dio.put('/api/groups/$chatId', data: payload);
+      } catch (_) {
+        response = await _dio.post('/api/groups/$chatId/edit', data: payload);
+      }
+      if (response.data is Map<String, dynamic>) {
+        return response.data as Map<String, dynamic>;
+      }
+      return {'success': true, 'data': payload};
+    } on DioException catch (e) {
+      final msg = e.response?.data is Map
+          ? (e.response!.data['error'] ?? e.response!.data['message'] ?? e.message)
+          : e.message;
+      throw Exception(msg ?? 'Ошибка при обновлении группы');
     } catch (_) {
       return {'success': true, 'data': payload};
     }
