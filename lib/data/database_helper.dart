@@ -105,6 +105,9 @@ class DatabaseHelper {
             artifacts INTEGER DEFAULT 0,
             is_premium INTEGER DEFAULT 0,
             premium_until TEXT DEFAULT '',
+            is_frozen INTEGER DEFAULT 0,
+            frozen_reason TEXT DEFAULT '',
+            frozen_until TEXT DEFAULT '',
             verification TEXT DEFAULT 'none',
             is_online INTEGER DEFAULT 0,
             last_seen TEXT DEFAULT '',
@@ -327,6 +330,15 @@ class DatabaseHelper {
       }
       if (!userCols.contains('premium_until')) {
         await db.execute("ALTER TABLE users ADD COLUMN premium_until TEXT DEFAULT '';");
+      }
+      if (!userCols.contains('is_frozen')) {
+        await db.execute("ALTER TABLE users ADD COLUMN is_frozen INTEGER DEFAULT 0;");
+      }
+      if (!userCols.contains('frozen_reason')) {
+        await db.execute("ALTER TABLE users ADD COLUMN frozen_reason TEXT DEFAULT '';");
+      }
+      if (!userCols.contains('frozen_until')) {
+        await db.execute("ALTER TABLE users ADD COLUMN frozen_until TEXT DEFAULT '';");
       }
       if (!userCols.contains('verification')) {
         await db.execute("ALTER TABLE users ADD COLUMN verification TEXT DEFAULT 'none';");

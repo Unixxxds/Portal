@@ -649,6 +649,19 @@ class AuthProvider with ChangeNotifier {
           notifyListeners();
           DatabaseHelper.instance.updateUserProfile(_currentUser!);
         }
+      } else if (type == 'account_freeze_changed') {
+        if (_currentUser != null) {
+          final frozen = event['is_frozen'] == true || event['is_frozen'] == 1;
+          final reason = event['reason']?.toString() ?? '';
+          final until = event['until']?.toString() ?? '';
+          _currentUser = _currentUser!.copyWith(
+            isFrozen: frozen,
+            frozenReason: reason,
+            frozenUntil: until,
+          );
+          notifyListeners();
+          DatabaseHelper.instance.updateUserProfile(_currentUser!);
+        }
       } else if (type == 'user_profile_updated') {
         final userId = event['userId'] is int
             ? event['userId'] as int

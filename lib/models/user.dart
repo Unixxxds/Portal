@@ -12,6 +12,9 @@ class User {
   final int artifacts;
   final bool isPremium;
   final String? premiumUntil;
+  final bool isFrozen;
+  final String? frozenReason;
+  final String? frozenUntil;
   final String verification;
   final bool isOnline;
   final String? lastSeen;
@@ -39,6 +42,9 @@ class User {
     this.artifacts = 0,
     this.isPremium = false,
     this.premiumUntil,
+    this.isFrozen = false,
+    this.frozenReason,
+    this.frozenUntil,
     this.verification = 'none',
     this.isOnline = false,
     this.lastSeen,
@@ -98,6 +104,9 @@ class User {
       artifacts: json['artifacts'] is int ? json['artifacts'] : int.tryParse(json['artifacts']?.toString() ?? '0') ?? 0,
       isPremium: json['is_premium'] == true || json['is_premium'] == 1,
       premiumUntil: json['premium_until']?.toString() ?? json['premiumUntil']?.toString(),
+      isFrozen: json['is_frozen'] == true || json['is_frozen'] == 1 || json['isFrozen'] == true,
+      frozenReason: json['frozen_reason']?.toString() ?? json['frozenReason']?.toString(),
+      frozenUntil: json['frozen_until']?.toString() ?? json['frozenUntil']?.toString(),
       verification: json['verification']?.toString() ?? 'none',
       isOnline: json['is_online'] == true || json['is_online'] == 1,
       lastSeen: json['last_seen']?.toString(),
@@ -148,6 +157,9 @@ class User {
       'artifacts': artifacts,
       'is_premium': isPremium ? 1 : 0,
       'premium_until': premiumUntil ?? '',
+      'is_frozen': isFrozen ? 1 : 0,
+      'frozen_reason': frozenReason ?? '',
+      'frozen_until': frozenUntil ?? '',
       'verification': verification,
       'is_online': isOnline ? 1 : 0,
       'last_seen': lastSeen ?? '',
@@ -197,6 +209,9 @@ class User {
       artifacts: parsedArtifacts,
       isPremium: isPrem,
       premiumUntil: map['premium_until']?.toString(),
+      isFrozen: map['is_frozen'] == 1 || map['is_frozen'] == true || map['is_frozen'] == '1',
+      frozenReason: map['frozen_reason']?.toString(),
+      frozenUntil: map['frozen_until']?.toString(),
       verification: map['verification']?.toString() ?? 'none',
       isOnline: isOnlineVal,
       lastSeen: map['last_seen']?.toString(),
@@ -232,6 +247,9 @@ class User {
     int? artifacts,
     bool? isPremium,
     String? premiumUntil,
+    bool? isFrozen,
+    String? frozenReason,
+    String? frozenUntil,
     String? verification,
     bool? isOnline,
     String? lastSeen,
@@ -261,6 +279,9 @@ class User {
       artifacts: artifacts ?? this.artifacts,
       isPremium: isPremium ?? this.isPremium,
       premiumUntil: premiumUntil ?? this.premiumUntil,
+      isFrozen: isFrozen ?? this.isFrozen,
+      frozenReason: frozenReason ?? this.frozenReason,
+      frozenUntil: frozenUntil ?? this.frozenUntil,
       verification: verification ?? this.verification,
       isOnline: isOnline ?? this.isOnline,
       lastSeen: lastSeen ?? this.lastSeen,

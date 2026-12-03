@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:lottie/lottie.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants.dart';
 import '../../core/user_activity_helper.dart';
@@ -611,6 +612,9 @@ class _UserProfileScreenState extends State<UserProfileScreen> with SingleTicker
     final isPremium = isCurrentUser
         ? (authUser?.isPremium ?? false)
         : (_userProfile?.isPremium ?? user?.isPremium ?? chat.isPremium);
+    final isFrozen = isCurrentUser
+        ? (authUser?.isFrozen ?? false)
+        : (_userProfile?.isFrozen ?? user?.isFrozen ?? false);
 
     final effectiveProfileColor = isCurrentUser
         ? (authUser?.profileColor ?? _userProfile?.profileColor)
@@ -800,6 +804,15 @@ class _UserProfileScreenState extends State<UserProfileScreen> with SingleTicker
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
+                          if (isFrozen) ...[
+                            Lottie.asset(
+                              'lib/assets/frozen_emoji.json',
+                              width: 34,
+                              height: 34,
+                              repeat: true,
+                            ),
+                            const SizedBox(width: 6),
+                          ],
                           // For users: verification badge (dev or user) is to the LEFT of the name
                           if (isVerified) ...[
                             VerificationBadge(verification: verification, size: 28),

@@ -4,6 +4,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/chat_provider.dart';
 import '../../services/websocket_service.dart';
 import '../theme.dart';
+import '../widgets/frozen_account_sheet.dart';
 import '../widgets/liquid_glass_tab_bar.dart';
 import 'tabs/chats_tab.dart';
 import 'tabs/contacts_tab.dart';
@@ -21,6 +22,7 @@ class MainScreen extends StatefulWidget {
 class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   int _activeTabIndex = 2; // Default to Chats tab (index 2)
   late final PageController _pageController;
+  bool _isFrozenSheetOpen = false;
 
   @override
   void initState() {
@@ -71,7 +73,19 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final chatProvider = context.watch<ChatProvider>();
+    final isFrozen = context.watch<AuthProvider>().currentUser?.isFrozen ?? false;
     final totalUnread = chatProvider.chats.fold<int>(0, (acc, c) => acc + c.unreadCount);
+
+    if (isFrozen && !_isFrozenSheetOpen) {
+      _isFrozenSheetOpen = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        if (!mounted) return;
+        await FrozenAccountSheet.show(context);
+        if (mounted) {
+          _isFrozenSheetOpen = false;
+        }
+      });
+    }
 
     return Scaffold(
       backgroundColor: AppTheme.appBg,
