@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
 import '../../../models/account_session.dart';
 import '../../../models/user.dart';
@@ -136,8 +137,18 @@ class SettingsTab extends StatelessWidget {
             _buildSectionHeader('ПОДПИСКА'),
             _buildGroupedCard([
               _buildSettingTile(
-                icon: CupertinoIcons.star_fill,
-                iconBg: const Color(0xFFAF52DE), // iOS System Purple
+                leadingWidget: SizedBox(
+                  width: 30,
+                  height: 30,
+                  child: Center(
+                    child: SvgPicture.asset(
+                      'lib/assets/premium.svg',
+                      width: 24,
+                      height: 24,
+                      colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
+                    ),
+                  ),
+                ),
                 title: 'Portal Premium',
                 subtitle: (user?.isPremium ?? false)
                     ? 'Подписка активна'
@@ -519,8 +530,9 @@ class SettingsTab extends StatelessWidget {
   }
 
   Widget _buildSettingTile({
-    required IconData icon,
-    required Color iconBg,
+    IconData? icon,
+    Color? iconBg,
+    Widget? leadingWidget,
     required String title,
     String? subtitle,
     String? trailingText,
@@ -533,16 +545,17 @@ class SettingsTab extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
         child: Row(
           children: [
-            // iOS authentic rounded square icon
-            Container(
-              width: 30,
-              height: 30,
-              decoration: BoxDecoration(
-                color: iconBg,
-                borderRadius: BorderRadius.circular(7),
-              ),
-              child: Icon(icon, color: Colors.white, size: 17.5),
-            ),
+            // iOS authentic rounded square icon or custom leading widget
+            leadingWidget ??
+                Container(
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    color: iconBg ?? const Color(0xFF8E8E93),
+                    borderRadius: BorderRadius.circular(7),
+                  ),
+                  child: Icon(icon, color: Colors.white, size: 17.5),
+                ),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
