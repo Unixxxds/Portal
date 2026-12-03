@@ -970,6 +970,13 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
         appBar: _buildLiquidGlassHeader(isTyping, currentChat, isOnline, isChannelOwner),
         body: Stack(
           children: [
+            // Chat, Channel & Group Wallpaper Background
+            Positioned.fill(
+              child: Image.asset(
+                'lib/assets/chat_wallpaper.jpg',
+                fit: BoxFit.cover,
+              ),
+            ),
             Column(
               children: [
                 // Messages List
