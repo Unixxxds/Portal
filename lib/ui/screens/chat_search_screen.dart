@@ -781,7 +781,20 @@ class _ChatSearchScreenState extends State<ChatSearchScreen> {
                                   : (rawName.isNotEmpty
                                       ? rawName
                                       : (item['title']?.toString() ?? item['username']?.toString() ?? 'Чат'));
-                              final avatar = (item['avatar'] ?? '').toString();
+                              final rawId = item['id'];
+                              final itemId = rawId is int ? rawId : int.tryParse(rawId?.toString() ?? '');
+                              Chat? liveChat;
+                              if (!isChannel && !isGroup && !isSaved && itemId != null) {
+                                for (final c in chatProvider.chats) {
+                                  if (!c.isChannel && !c.isGroup && !c.isSaved && (c.participantId ?? c.id) == itemId) {
+                                    liveChat = c;
+                                    break;
+                                  }
+                                }
+                              }
+                              final avatar = liveChat != null
+                                  ? liveChat.avatar
+                                  : (item['privacy_avatar'] == 'nobody' ? '' : (item['avatar'] ?? '').toString());
 
                               return GestureDetector(
                                 onTap: () => _handleSelectSearchResult(item, chatProvider, currentUserId),
@@ -886,6 +899,7 @@ class _ChatSearchScreenState extends State<ChatSearchScreen> {
         !chat.isChannel &&
         !chat.isBot &&
         !chat.isSaved &&
+        !chat.isActivityHidden &&
         (chatProvider.isUserOnline(chat.participantId ?? chat.id) || chat.isOnline);
     final timeStr = _formatMessageTime(chat.lastMessageTime);
     final preview = chat.displayLastMessage.isNotEmpty
@@ -993,8 +1007,17 @@ class _ChatSearchScreenState extends State<ChatSearchScreen> {
         ? (item['title'] ?? item['name'] ?? item['first_name'] ?? (isGroup ? 'Группа' : 'Канал')).toString()
         : (rawName.isNotEmpty ? rawName : (item['username']?.toString() ?? 'Пользователь'));
     final username = item['username']?.toString() ?? '';
-    final avatar = (item['avatar'] ?? '').toString();
-    final isOnline = !isChannel && !isGroup && !isBot && (item['is_online'] == 1 || item['is_online'] == true);
+    final isAvatarHidden = !isChannel && !isGroup && !isBot && item['privacy_avatar'] == 'nobody';
+    final avatar = isAvatarHidden ? '' : (item['avatar'] ?? '').toString();
+    final isActivityHidden = item['is_activity_hidden'] == true ||
+        item['is_activity_hidden'] == 1 ||
+        item['isActivityHidden'] == true ||
+        item['privacy_last_seen'] == 'nobody';
+    final isOnline = !isChannel &&
+        !isGroup &&
+        !isBot &&
+        !isActivityHidden &&
+        (item['is_online'] == 1 || item['is_online'] == true);
     final rawVerif = item['verification']?.toString() ?? item['channel_verification']?.toString();
     final verification = (rawVerif != null && rawVerif.isNotEmpty && rawVerif != 'none')
         ? rawVerif
