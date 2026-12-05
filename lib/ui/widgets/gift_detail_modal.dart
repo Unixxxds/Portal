@@ -322,6 +322,10 @@ class _GiftDetailModalState extends State<GiftDetailModal> with TickerProviderSt
       final activeBgStep = _bgSteps[floatIndex.round().clamp(0, _bgSteps.length - 1)];
       currentBackdropName = activeBgStep.name;
       currentBackdropRarity = activeBgStep.rarity;
+    } else if (_currentGift.isStandardGift) {
+      currentBgColors = const [Color(0xFF22242A), Color(0xFF1F2128)];
+      currentBackdropName = '';
+      currentBackdropRarity = '';
     } else if (_currentGift.backdropName.isNotEmpty &&
         GiftVisuals.officialBackdropColors.containsKey(_currentGift.backdropName.toLowerCase())) {
       currentBgColors = GiftVisuals.officialBackdropColors[_currentGift.backdropName.toLowerCase()]!;

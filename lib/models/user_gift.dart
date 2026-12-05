@@ -176,6 +176,12 @@ class UserGift {
     if (lower.contains('tesla')) {
       return 'lib/assets/gifts/cars/tesla-model-roadster.png';
     }
+    if (lower.contains('bear') || giftName.toLowerCase().contains('мишка')) {
+      return 'lib/assets/gifts/standart/bear.json';
+    }
+    if (lower.contains('heart') || giftName.toLowerCase().contains('сердечко')) {
+      return 'lib/assets/gifts/standart/heart.json';
+    }
     if (lower.contains('condom') ||
         lower.contains('balloon') ||
         giftName.toLowerCase().contains('balloon')) {
