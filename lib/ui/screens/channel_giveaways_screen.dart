@@ -639,21 +639,21 @@ class _CreateGiveawayScreenState extends State<CreateGiveawayScreen> {
                   },
                 ),
                 const Divider(height: 1, color: Color(0x1AFFFFFF)),
-                RadioListTile<bool>(
-                  value: true,
-                  groupValue: _useOtherChannel,
-                  activeColor: const Color(0xFF0A84FF),
+                ListTile(
+                  onTap: _pickChannel,
+                  leading: Radio<bool>(
+                    value: true,
+                    groupValue: _useOtherChannel,
+                    activeColor: const Color(0xFF0A84FF),
+                    onChanged: (_) => _pickChannel(),
+                  ),
                   title: Text(
                     _useOtherChannel
                         ? 'Другой канал: $_requiredChannelTitle'
                         : 'Подписка на другой канал',
                     style: const TextStyle(color: Colors.white, fontSize: 14.5),
                   ),
-                  onChanged: (v) {
-                    if (v == true) {
-                      _pickChannel();
-                    }
-                  },
+                  trailing: const Icon(Icons.chevron_right_rounded, color: Colors.white54),
                 ),
               ],
             ),

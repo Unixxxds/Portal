@@ -2088,6 +2088,23 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
       }).catchError((_) {});
     }
 
+    final trimmedText = msg.text.trim();
+    if (trimmedText.startsWith('[PORTAL_GIVEAWAY]:') ||
+        trimmedText.contains('[PORTAL_GIVEAWAY]:')) {
+      Map<String, dynamic> payload = {};
+      try {
+        final startIdx = trimmedText.indexOf('{');
+        final endIdx = trimmedText.lastIndexOf('}');
+        if (startIdx != -1 && endIdx != -1 && endIdx > startIdx) {
+          payload = jsonDecode(trimmedText.substring(startIdx, endIdx + 1)) as Map<String, dynamic>;
+        }
+      } catch (_) {}
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+        child: GiveawayCardWidget(initialPayload: payload),
+      );
+    }
+
     final rawPostTitle = (_liveTitle != null && _liveTitle!.isNotEmpty)
         ? _liveTitle!
         : widget.chat.title;
