@@ -1,5 +1,11 @@
+import 'dart:io';
+
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
+import 'core/constants.dart';
 import 'providers/auth_provider.dart';
 import 'providers/chat_provider.dart';
 import 'services/media_cache_service.dart';
@@ -8,6 +14,7 @@ import 'services/push_notification_service.dart';
 import 'ui/theme.dart';
 import 'ui/screens/login_screen.dart';
 import 'ui/screens/main_screen.dart';
+import 'ui/widgets/force_update_modal.dart';
 
 final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
 
@@ -58,6 +65,52 @@ class AuthGate extends StatefulWidget {
 
 class _AuthGateState extends State<AuthGate> {
   bool _askedPermission = false;
+  bool _updateDialogShown = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkForAppUpdate();
+  }
+
+  Future<void> _checkForAppUpdate() async {
+    if (kIsWeb || !Platform.isAndroid || _updateDialogShown) return;
+    try {
+      final info = await PackageInfo.fromPlatform();
+      final currentBuild = int.tryParse(info.buildNumber) ?? 1;
+
+      final res = await Dio(
+        BaseOptions(
+          connectTimeout: const Duration(seconds: 6),
+          receiveTimeout: const Duration(seconds: 6),
+        ),
+      ).get('${AppConstants.baseUrl}/api/app/version');
+
+      if (!mounted || res.data is! Map) return;
+      final data = Map<String, dynamic>.from(res.data as Map);
+      final latestBuild = data['latest_build'] is int
+          ? data['latest_build'] as int
+          : int.tryParse(data['latest_build']?.toString() ?? '') ?? 0;
+      final apkUrl = data['apk_url']?.toString().trim() ?? '';
+      final version = data['version']?.toString().trim() ?? '';
+      final changelog = data['changelog']?.toString() ?? '';
+
+      if (latestBuild > currentBuild && apkUrl.isNotEmpty && !_updateDialogShown) {
+        _updateDialogShown = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          final navCtx = rootNavigatorKey.currentContext ?? context;
+          if (navCtx.mounted) {
+            ForceUpdateModal.show(
+              navCtx,
+              version: version,
+              apkUrl: apkUrl,
+              changelog: changelog,
+            );
+          }
+        });
+      }
+    } catch (_) {}
+  }
 
   void _checkAndRequestPush() {
     if (!_askedPermission) {
