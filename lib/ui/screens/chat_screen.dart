@@ -1456,8 +1456,9 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
   // ===========================================================================
   PreferredSizeWidget _buildLiquidGlassHeader(bool isTyping, Chat chat, bool isOnline, bool isChannelOwner) {
     final isBot = chat.isBot || _isCurrentChatBot;
-    final isActivityHidden = chat.privacyLastSeen == 'nobody' || chat.isActivityHidden;
-    final effectiveOnline = !isBot && !isActivityHidden && isOnline;
+    final isLongTimeAgo = chat.isLongTimeAgo || chat.isBlockedBy;
+    final isActivityHidden = chat.privacyLastSeen == 'nobody' || chat.isActivityHidden || isLongTimeAgo;
+    final effectiveOnline = !isBot && !isActivityHidden && !isLongTimeAgo && isOnline;
     final statusText = isTyping
         ? 'печатает...'
         : (chat.isChannel
@@ -1473,6 +1474,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                     isChannel: chat.isChannel,
                     isBot: isBot,
                     isActivityHidden: isActivityHidden,
+                    isLongTimeAgo: isLongTimeAgo,
                   )));
     final statusColor = isTyping
         ? Colors.white

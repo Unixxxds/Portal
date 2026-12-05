@@ -15,6 +15,9 @@ class User {
   final bool isFrozen;
   final String? frozenReason;
   final String? frozenUntil;
+  final bool isBlocked;
+  final bool isBlockedBy;
+  final bool isLongTimeAgo;
   final String verification;
   final bool isOnline;
   final String? lastSeen;
@@ -45,6 +48,9 @@ class User {
     this.isFrozen = false,
     this.frozenReason,
     this.frozenUntil,
+    this.isBlocked = false,
+    this.isBlockedBy = false,
+    this.isLongTimeAgo = false,
     this.verification = 'none',
     this.isOnline = false,
     this.lastSeen,
@@ -107,6 +113,9 @@ class User {
       isFrozen: json['is_frozen'] == true || json['is_frozen'] == 1 || json['isFrozen'] == true,
       frozenReason: json['frozen_reason']?.toString() ?? json['frozenReason']?.toString(),
       frozenUntil: json['frozen_until']?.toString() ?? json['frozenUntil']?.toString(),
+      isBlocked: json['is_blocked'] == true || json['is_blocked'] == 1 || json['isBlocked'] == true,
+      isBlockedBy: json['is_blocked_by'] == true || json['is_blocked_by'] == 1 || json['isBlockedBy'] == true,
+      isLongTimeAgo: json['is_long_time_ago'] == true || json['is_long_time_ago'] == 1 || json['isLongTimeAgo'] == true,
       verification: json['verification']?.toString() ?? 'none',
       isOnline: json['is_online'] == true || json['is_online'] == 1,
       lastSeen: json['last_seen']?.toString(),
@@ -250,6 +259,9 @@ class User {
     bool? isFrozen,
     String? frozenReason,
     String? frozenUntil,
+    bool? isBlocked,
+    bool? isBlockedBy,
+    bool? isLongTimeAgo,
     String? verification,
     bool? isOnline,
     String? lastSeen,
@@ -282,6 +294,9 @@ class User {
       isFrozen: isFrozen ?? this.isFrozen,
       frozenReason: frozenReason ?? this.frozenReason,
       frozenUntil: frozenUntil ?? this.frozenUntil,
+      isBlocked: isBlocked ?? this.isBlocked,
+      isBlockedBy: isBlockedBy ?? this.isBlockedBy,
+      isLongTimeAgo: isLongTimeAgo ?? this.isLongTimeAgo,
       verification: verification ?? this.verification,
       isOnline: isOnline ?? this.isOnline,
       lastSeen: lastSeen ?? this.lastSeen,

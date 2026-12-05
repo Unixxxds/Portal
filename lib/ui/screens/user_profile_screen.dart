@@ -573,18 +573,27 @@ class _UserProfileScreenState extends State<UserProfileScreen> with SingleTicker
         (authUser != null &&
             ((chat.participantId != null && chat.participantId == authUser.id && chat.isSaved) ||
                 (user != null && user.id == authUser.id)));
+    final isLongTimeAgo = !isMyProfile &&
+        ((user?.isLongTimeAgo ?? false) ||
+            (user?.isBlockedBy ?? false) ||
+            chat.isLongTimeAgo ||
+            chat.isBlockedBy);
+    final isBlocked = !isMyProfile && (user?.isBlocked ?? chat.isBlocked);
     final canSeeAvatar = isMyProfile ||
-        ((user?.privacyAvatar ?? chat.privacyAvatar) != 'nobody');
+        (!isLongTimeAgo && (user?.privacyAvatar ?? chat.privacyAvatar) != 'nobody');
     final avatarUrl = canSeeAvatar
         ? (user?.avatar.isNotEmpty == true ? user!.avatar : chat.avatar)
         : '';
 
-    final isActivityHidden = (user?.privacyLastSeen == 'nobody') ||
+    final isActivityHidden = isLongTimeAgo ||
+        (user?.privacyLastSeen == 'nobody') ||
         (chat.privacyLastSeen == 'nobody') ||
         chat.isActivityHidden;
-    final isOnline = !isBot && (isMyProfile
-        ? (user?.isOnline ?? chat.isOnline)
-        : (!isActivityHidden && (user?.isOnline ?? chat.isOnline)));
+    final isOnline = !isBot &&
+        !isLongTimeAgo &&
+        (isMyProfile
+            ? (user?.isOnline ?? chat.isOnline)
+            : (!isActivityHidden && (user?.isOnline ?? chat.isOnline)));
 
     final canSeeSparks = !isBot && (isMyProfile ||
         ((user?.privacySparks ?? chat.privacySparks) != 'nobody' &&
@@ -861,6 +870,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> with SingleTicker
                               isChannel: chat.isChannel,
                               isBot: isBot,
                               isActivityHidden: isActivityHidden,
+                              isLongTimeAgo: isLongTimeAgo,
                             ),
                             style: TextStyle(
                               fontFamily: AppTheme.fontText,
@@ -1213,9 +1223,9 @@ class _UserProfileScreenState extends State<UserProfileScreen> with SingleTicker
                     ),
                     const Divider(color: Color(0x14FFFFFF), height: 1, indent: 56),
 
-                    // Заблокировать
+                    // Заблокировать / Разблокировать
                     InkWell(
-                      onTap: () => _showBlockDialog(context, displayName),
+                      onTap: () => _showBlockDialog(context, displayName, isBlocked: isBlocked),
                       borderRadius: const BorderRadius.vertical(bottom: Radius.circular(26)),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -1225,20 +1235,24 @@ class _UserProfileScreenState extends State<UserProfileScreen> with SingleTicker
                               width: 32,
                               height: 32,
                               decoration: BoxDecoration(
-                                color: const Color(0x26EF4444),
+                                color: isBlocked ? const Color(0x2634C759) : const Color(0x26EF4444),
                                 borderRadius: BorderRadius.circular(8),
                               ),
-                              child: const Icon(Icons.block_rounded, color: Color(0xFFEF4444), size: 18),
+                              child: Icon(
+                                isBlocked ? Icons.check_circle_outline_rounded : Icons.block_rounded,
+                                color: isBlocked ? const Color(0xFF34C759) : const Color(0xFFEF4444),
+                                size: 18,
+                              ),
                             ),
                             const SizedBox(width: 14),
-                            const Expanded(
+                            Expanded(
                               child: Text(
-                                'Заблокировать',
+                                isBlocked ? 'Разблокировать' : 'Заблокировать',
                                 style: TextStyle(
                                   fontFamily: AppTheme.fontText,
                                   fontSize: 15,
                                   fontWeight: FontWeight.w500,
-                                  color: Color(0xFFEF4444),
+                                  color: isBlocked ? const Color(0xFF34C759) : const Color(0xFFEF4444),
                                 ),
                               ),
                             ),
@@ -1925,7 +1939,8 @@ class _UserProfileScreenState extends State<UserProfileScreen> with SingleTicker
     );
   }
 
-  void _showBlockDialog(BuildContext context, String name) {
+  void _showBlockDialog(BuildContext context, String name, {bool isBlocked = false}) {
+    final targetUserId = _userProfile?.id ?? widget.chat.participantId ?? widget.chat.id;
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -1935,12 +1950,14 @@ class _UserProfileScreenState extends State<UserProfileScreen> with SingleTicker
           side: const BorderSide(color: Color(0x1AFFFFFF), width: 1),
         ),
         title: Text(
-          'Заблокировать $name?',
+          isBlocked ? 'Разблокировать $name?' : 'Заблокировать $name?',
           style: const TextStyle(fontFamily: AppTheme.fontDisplay, color: Colors.white, fontWeight: FontWeight.bold),
         ),
-        content: const Text(
-          'Пользователь не сможет отправлять вам сообщения и звонить.',
-          style: TextStyle(fontFamily: AppTheme.fontText, color: Color(0xFF929292)),
+        content: Text(
+          isBlocked
+              ? 'Пользователь снова сможет отправлять вам сообщения, видеть ваш аватар и статус.'
+              : 'Пользователь не сможет отправлять вам сообщения и видеть ваш аватар и статус.',
+          style: const TextStyle(fontFamily: AppTheme.fontText, color: Color(0xFF929292)),
         ),
         actions: [
           TextButton(
@@ -1948,14 +1965,44 @@ class _UserProfileScreenState extends State<UserProfileScreen> with SingleTicker
             child: const Text('Отмена', style: TextStyle(color: Color(0xFF929292))),
           ),
           TextButton(
-            onPressed: () {
+            onPressed: () async {
               Navigator.pop(ctx);
-              Navigator.pop(context);
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Пользователь заблокирован')),
-              );
+              try {
+                if (isBlocked) {
+                  await ApiService.instance.unblockUser(targetUserId);
+                } else {
+                  await ApiService.instance.blockUser(targetUserId);
+                }
+                if (!mounted) return;
+                setState(() {
+                  if (_userProfile != null) {
+                    _userProfile = _userProfile!.copyWith(isBlocked: !isBlocked);
+                  }
+                });
+                context.read<ChatProvider>().setUserBlocked(targetUserId, !isBlocked);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(isBlocked ? 'Пользователь разблокирован' : 'Пользователь заблокирован'),
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+              } catch (e) {
+                if (!mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(e.toString().replaceFirst('Exception: ', '')),
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+              }
             },
-            child: const Text('Заблокировать', style: TextStyle(color: Color(0xFFEF4444), fontWeight: FontWeight.bold)),
+            child: Text(
+              isBlocked ? 'Разблокировать' : 'Заблокировать',
+              style: TextStyle(
+                color: isBlocked ? const Color(0xFF34C759) : const Color(0xFFEF4444),
+                fontWeight: FontWeight.bold,
+              ),
+            ),
           ),
         ],
       ),

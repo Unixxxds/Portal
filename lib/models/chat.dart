@@ -33,6 +33,9 @@ class Chat {
   final bool hideSparks;
   final bool isGroupChat;
   final String? inviteCode;
+  final bool isBlocked;
+  final bool isBlockedBy;
+  final bool isLongTimeAgo;
 
   Chat({
     required this.id,
@@ -67,6 +70,9 @@ class Chat {
     this.hideSparks = false,
     this.isGroupChat = false,
     this.inviteCode,
+    this.isBlocked = false,
+    this.isBlockedBy = false,
+    this.isLongTimeAgo = false,
   });
 
   String get effectiveVerification {
@@ -208,6 +214,9 @@ class Chat {
     bool? hideSparks,
     bool? isGroupChat,
     String? inviteCode,
+    bool? isBlocked,
+    bool? isBlockedBy,
+    bool? isLongTimeAgo,
   }) {
     return Chat(
       id: id ?? this.id,
@@ -242,6 +251,9 @@ class Chat {
       hideSparks: hideSparks ?? this.hideSparks,
       isGroupChat: isGroupChat ?? this.isGroupChat,
       inviteCode: inviteCode ?? this.inviteCode,
+      isBlocked: isBlocked ?? this.isBlocked,
+      isBlockedBy: isBlockedBy ?? this.isBlockedBy,
+      isLongTimeAgo: isLongTimeAgo ?? this.isLongTimeAgo,
     );
   }
 
@@ -378,6 +390,9 @@ class Chat {
           json['hideSparks'] == true,
       isGroupChat: isGrp,
       inviteCode: invCode,
+      isBlocked: json['is_blocked'] == true || json['is_blocked'] == 1 || json['isBlocked'] == true,
+      isBlockedBy: json['is_blocked_by'] == true || json['is_blocked_by'] == 1 || json['isBlockedBy'] == true,
+      isLongTimeAgo: json['is_long_time_ago'] == true || json['is_long_time_ago'] == 1 || json['isLongTimeAgo'] == true,
     );
   }
 
@@ -409,6 +424,9 @@ class Chat {
       'is_subscribed': isSubscribed ? 1 : 0,
       'artifacts': artifacts,
       'invite_code': inviteCode,
+      'is_blocked': isBlocked ? 1 : 0,
+      'is_blocked_by': isBlockedBy ? 1 : 0,
+      'is_long_time_ago': isLongTimeAgo ? 1 : 0,
       'updated_at': DateTime.now().toIso8601String(),
     };
   }
@@ -455,6 +473,9 @@ class Chat {
       hideSparks: (map['hide_sparks'] as int? ?? 0) == 1,
       isGroupChat: isGrp,
       inviteCode: map['invite_code']?.toString(),
+      isBlocked: (map['is_blocked'] as int? ?? 0) == 1,
+      isBlockedBy: (map['is_blocked_by'] as int? ?? 0) == 1,
+      isLongTimeAgo: (map['is_long_time_ago'] as int? ?? 0) == 1,
     );
   }
 }

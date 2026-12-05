@@ -67,7 +67,28 @@ class ChatProvider with ChangeNotifier {
   }
 
   bool isUserOnline(int userId) {
+    for (final c in _chats) {
+      if (!c.isChannel && !c.isGroup && (c.participantId == userId || c.id == userId)) {
+        if (c.isBlockedBy || c.isLongTimeAgo || c.isActivityHidden) {
+          return false;
+        }
+        break;
+      }
+    }
     return _userPresence[userId] ?? false;
+  }
+
+  void setUserBlocked(int userId, bool isBlocked) {
+    bool changed = false;
+    for (int i = 0; i < _chats.length; i++) {
+      if (!_chats[i].isChannel && !_chats[i].isGroup && (_chats[i].participantId == userId || _chats[i].id == userId)) {
+        final updated = _chats[i].copyWith(isBlocked: isBlocked);
+        _chats[i] = updated;
+        DatabaseHelper.instance.insertChat(updated);
+        changed = true;
+      }
+    }
+    if (changed) notifyListeners();
   }
 
   void init({Function(User)? onUserLoaded}) {
@@ -1377,6 +1398,46 @@ class ChatProvider with ChangeNotifier {
         }
         break;
 
+      case 'user_block_updated':
+        final rawTargetId = event['userId'] ?? event['user_id'];
+        final targetId = rawTargetId is int ? rawTargetId : int.tryParse(rawTargetId?.toString() ?? '') ?? 0;
+        final blocked = event['is_blocked'] == true || event['is_blocked'] == 1;
+        if (targetId > 0) {
+          setUserBlocked(targetId, blocked);
+        }
+        break;
+
+      case 'blocked_by_user_updated':
+        final rawBlockerId = event['userId'] ?? event['user_id'];
+        final blockerId = rawBlockerId is int ? rawBlockerId : int.tryParse(rawBlockerId?.toString() ?? '') ?? 0;
+        final isBlockedBy = event['is_blocked_by'] == true || event['is_blocked_by'] == 1;
+        final isLongTimeAgo = event['is_long_time_ago'] == true || event['is_long_time_ago'] == 1 || isBlockedBy;
+        final isActivityHidden = event['is_activity_hidden'] == true || event['is_activity_hidden'] == 1;
+        final newAvatar = event['avatar']?.toString() ?? '';
+        final newOnline = !isBlockedBy && !isActivityHidden && (event['is_online'] == true || event['is_online'] == 1);
+        final newLastSeen = isBlockedBy ? '' : (event['last_seen']?.toString() ?? '');
+        if (blockerId > 0) {
+          _userPresence[blockerId] = newOnline;
+          bool changed = false;
+          for (int i = 0; i < _chats.length; i++) {
+            if (!_chats[i].isChannel && !_chats[i].isGroup && (_chats[i].participantId == blockerId || _chats[i].id == blockerId)) {
+              final updated = _chats[i].copyWith(
+                isBlockedBy: isBlockedBy,
+                isLongTimeAgo: isLongTimeAgo,
+                isActivityHidden: isBlockedBy ? true : isActivityHidden,
+                avatar: isBlockedBy ? '' : newAvatar,
+                isOnline: newOnline,
+                lastSeen: newLastSeen,
+              );
+              _chats[i] = updated;
+              await DatabaseHelper.instance.insertChat(updated);
+              changed = true;
+            }
+          }
+          if (changed) notifyListeners();
+        }
+        break;
+
       case 'user_presence':
       case 'user_status':
       case 'status':
@@ -1388,19 +1449,32 @@ class ChatProvider with ChangeNotifier {
         final lastSeen = event['last_seen']?.toString();
 
         if (userId > 0) {
-          _userPresence[userId] = isOnline;
+          bool isHiddenForMe = false;
+          for (final c in _chats) {
+            if (!c.isChannel && !c.isGroup && (c.participantId == userId || c.id == userId)) {
+              if (c.isBlockedBy || c.isLongTimeAgo || c.isActivityHidden) {
+                isHiddenForMe = true;
+              }
+              break;
+            }
+          }
 
-          // 1. Сохраняем онлайн-активность в SQLite базу данных
-          await DatabaseHelper.instance.updateUserPresence(
-            userId: userId,
-            isOnline: isOnline,
-            lastSeen: lastSeen,
-          );
+          _userPresence[userId] = isHiddenForMe ? false : isOnline;
+
+          if (!isHiddenForMe) {
+            // 1. Сохраняем онлайн-активность в SQLite базу данных
+            await DatabaseHelper.instance.updateUserPresence(
+              userId: userId,
+              isOnline: isOnline,
+              lastSeen: lastSeen,
+            );
+          }
 
           // 2. Обновляем локальные объекты чатов в памяти (кроме каналов)
           bool changed = false;
           for (int i = 0; i < _chats.length; i++) {
             if (!_chats[i].isChannel && (_chats[i].participantId == userId || _chats[i].id == userId)) {
+              if (isHiddenForMe) continue;
               _chats[i] = _chats[i].copyWith(
                 isOnline: isOnline,
                 lastSeen: lastSeen ?? _chats[i].lastSeen,

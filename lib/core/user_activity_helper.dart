@@ -5,9 +5,11 @@ class UserActivityHelper {
     bool isBot = false,
     bool isChannel = false,
     bool isActivityHidden = false,
+    bool isLongTimeAgo = false,
   }) {
     if (isChannel) return 'канал';
     if (isBot) return 'бот';
+    if (isLongTimeAgo) return 'был(а) очень давно';
     if (isActivityHidden) return 'был(а) недавно';
     if (isOnline) return 'в сети';
     if (lastSeen == null || lastSeen.trim().isEmpty) {

@@ -727,6 +727,28 @@ class ApiService {
     }
   }
 
+  Future<void> blockUser(int userId) async {
+    try {
+      await _dio.post('/api/users/$userId/block');
+    } on DioException catch (e) {
+      final msg = e.response?.data is Map
+          ? (e.response!.data['error'] ?? e.response!.data['message'] ?? e.message)
+          : e.message;
+      throw Exception(msg ?? 'Ошибка при блокировке пользователя');
+    }
+  }
+
+  Future<void> unblockUser(int userId) async {
+    try {
+      await _dio.delete('/api/users/$userId/block');
+    } on DioException catch (e) {
+      final msg = e.response?.data is Map
+          ? (e.response!.data['error'] ?? e.response!.data['message'] ?? e.message)
+          : e.message;
+      throw Exception(msg ?? 'Ошибка при разблокировке пользователя');
+    }
+  }
+
   // 13.2.1b Обновление данных группы
   Future<Map<String, dynamic>> updateGroup({
     required int chatId,

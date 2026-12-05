@@ -144,6 +144,9 @@ class DatabaseHelper {
             username TEXT,
             verification TEXT,
             artifacts INTEGER DEFAULT 0,
+            is_blocked INTEGER DEFAULT 0,
+            is_blocked_by INTEGER DEFAULT 0,
+            is_long_time_ago INTEGER DEFAULT 0,
             updated_at TEXT
           );
         ''');
@@ -293,6 +296,15 @@ class DatabaseHelper {
       }
       if (!chatCols.contains('invite_code')) {
         await db.execute("ALTER TABLE chats ADD COLUMN invite_code TEXT;");
+      }
+      if (!chatCols.contains('is_blocked')) {
+        await db.execute("ALTER TABLE chats ADD COLUMN is_blocked INTEGER DEFAULT 0;");
+      }
+      if (!chatCols.contains('is_blocked_by')) {
+        await db.execute("ALTER TABLE chats ADD COLUMN is_blocked_by INTEGER DEFAULT 0;");
+      }
+      if (!chatCols.contains('is_long_time_ago')) {
+        await db.execute("ALTER TABLE chats ADD COLUMN is_long_time_ago INTEGER DEFAULT 0;");
       }
       if (!chatCols.contains('members_count')) {
         await db.execute("ALTER TABLE chats ADD COLUMN members_count INTEGER DEFAULT 0;");
