@@ -1044,75 +1044,80 @@ class _VoiceRecordComposerState extends State<VoiceRecordComposer>
                       child: Stack(
                         children: [
                           // Idle content: TextField + Emoji/Sticker button
-                          IgnorePointer(
-                            ignoring: !isIdleOrPressing,
-                            child: Opacity(
-                              opacity: _idleOpacity.clamp(0.0, 1.0),
-                              child: Padding(
-                                padding: const EdgeInsets.only(left: 16, right: 8),
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      child: TextField(
-                                        controller: widget.textController,
-                                        focusNode: widget.textFocusNode,
-                                        onChanged: widget.onTextChanged,
-                                        contextMenuBuilder: widget.contextMenuBuilder,
-                                        keyboardType: TextInputType.multiline,
-                                        textCapitalization: TextCapitalization.sentences,
-                                        minLines: 1,
-                                        maxLines: 6,
-                                        textInputAction: TextInputAction.newline,
-                                        scrollPhysics: const BouncingScrollPhysics(),
-                                        textAlignVertical: TextAlignVertical.center,
-                                        style: const TextStyle(
-                                          fontFamily: AppTheme.fontText,
-                                          color: Colors.white,
-                                          fontSize: 16,
-                                        ),
-                                        decoration: const InputDecoration(
-                                          hintText: 'Сообщение',
-                                          hintStyle: TextStyle(
+                          Positioned.fill(
+                            child: IgnorePointer(
+                              ignoring: !isIdleOrPressing,
+                              child: Opacity(
+                                opacity: _idleOpacity.clamp(0.0, 1.0),
+                                child: Padding(
+                                  padding: const EdgeInsets.only(left: 16, right: 8),
+                                  child: Row(
+                                    crossAxisAlignment: CrossAxisAlignment.center,
+                                    children: [
+                                      Expanded(
+                                        child: TextField(
+                                          controller: widget.textController,
+                                          focusNode: widget.textFocusNode,
+                                          onChanged: widget.onTextChanged,
+                                          contextMenuBuilder: widget.contextMenuBuilder,
+                                          keyboardType: TextInputType.multiline,
+                                          textCapitalization: TextCapitalization.sentences,
+                                          minLines: 1,
+                                          maxLines: 6,
+                                          textInputAction: TextInputAction.newline,
+                                          scrollPhysics: const BouncingScrollPhysics(),
+                                          textAlignVertical: TextAlignVertical.center,
+                                          style: const TextStyle(
                                             fontFamily: AppTheme.fontText,
-                                            color: Color(0xFF8E8E93),
+                                            color: Colors.white,
                                             fontSize: 16,
                                           ),
-                                          border: InputBorder.none,
-                                          isDense: true,
-                                          contentPadding: EdgeInsets.symmetric(vertical: 10),
+                                          decoration: const InputDecoration(
+                                            hintText: 'Сообщение',
+                                            hintStyle: TextStyle(
+                                              fontFamily: AppTheme.fontText,
+                                              color: Color(0xFF8E8E93),
+                                              fontSize: 16,
+                                            ),
+                                            border: InputBorder.none,
+                                            isDense: true,
+                                            contentPadding: EdgeInsets.symmetric(vertical: 10),
+                                          ),
                                         ),
                                       ),
-                                    ),
-                                    GestureDetector(
-                                      onTap: widget.onEmojiToggle,
-                                      child: Padding(
-                                        padding: const EdgeInsets.all(6),
-                                        child: Icon(
-                                          widget.showEmojiPicker
-                                              ? Icons.keyboard_rounded
-                                              : Icons.emoji_emotions_outlined,
-                                          color: widget.showEmojiPicker
-                                              ? const Color(0xFF3B7AF0)
-                                              : const Color(0xFF8E8E93),
-                                          size: 22,
+                                      GestureDetector(
+                                        onTap: widget.onEmojiToggle,
+                                        child: Padding(
+                                          padding: const EdgeInsets.all(6),
+                                          child: Icon(
+                                            widget.showEmojiPicker
+                                                ? Icons.keyboard_rounded
+                                                : Icons.emoji_emotions_outlined,
+                                            color: widget.showEmojiPicker
+                                                ? const Color(0xFF3B7AF0)
+                                                : const Color(0xFF8E8E93),
+                                            size: 22,
+                                          ),
                                         ),
                                       ),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
                           ),
 
                           // Recording / Locked content
-                          IgnorePointer(
-                            ignoring: !isLocked,
-                            child: Opacity(
-                              opacity: _recOpacity.clamp(0.0, 1.0),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 16),
-                                child: Row(
-                                  children: [
+                          Positioned.fill(
+                            child: IgnorePointer(
+                              ignoring: !isLocked,
+                              child: Opacity(
+                                opacity: _recOpacity.clamp(0.0, 1.0),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                                  child: Row(
+                                    crossAxisAlignment: CrossAxisAlignment.center,
+                                    children: [
                                     // Red dot + tabular timer
                                     Opacity(
                                       opacity: _recDotOpacity.clamp(0.0, 1.0),
@@ -1245,6 +1250,7 @@ class _VoiceRecordComposerState extends State<VoiceRecordComposer>
                                 ),
                               ),
                             ),
+                          ),
                           ),
                         ],
                       ),
