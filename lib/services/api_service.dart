@@ -1203,5 +1203,107 @@ class ApiService {
     }
     return {'success': false};
   }
+
+  // ==================== GIVEAWAYS ====================
+
+  Future<List<Map<String, dynamic>>> searchChannelsForGiveaway([String query = '']) async {
+    try {
+      final res = await _dio.get(
+        '/api/channels/search-for-giveaway',
+        queryParameters: {'q': query},
+      );
+      if (res.data is Map && res.data['channels'] is List) {
+        return List<Map<String, dynamic>>.from(
+          (res.data['channels'] as List).map((e) => Map<String, dynamic>.from(e as Map)),
+        );
+      }
+      return [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> getChannelGiveaways(int chatId) async {
+    try {
+      final res = await _dio.get('/api/channels/$chatId/giveaways');
+      if (res.data is Map && res.data['giveaways'] is List) {
+        return List<Map<String, dynamic>>.from(
+          (res.data['giveaways'] as List).map((e) => Map<String, dynamic>.from(e as Map)),
+        );
+      }
+      return [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<Map<String, dynamic>> createChannelGiveaway({
+    required int channelChatId,
+    required String prizeType,
+    int premiumMonths = 0,
+    int sparksAmount = 0,
+    String giftId = '',
+    required int winnerCount,
+    required int requiredChannelChatId,
+    String title = '',
+    String description = '',
+    String conditionsText = '',
+    required DateTime endsAt,
+  }) async {
+    try {
+      final res = await _dio.post(
+        '/api/channels/$channelChatId/giveaways',
+        data: {
+          'prizeType': prizeType,
+          'premiumMonths': premiumMonths,
+          'sparksAmount': sparksAmount,
+          'giftId': giftId,
+          'winnerCount': winnerCount,
+          'requiredChannelChatId': requiredChannelChatId,
+          'title': title,
+          'description': description,
+          'conditionsText': conditionsText,
+          'endsAt': endsAt.toUtc().toIso8601String(),
+        },
+      );
+      if (res.data is Map<String, dynamic>) {
+        return res.data as Map<String, dynamic>;
+      }
+      return {'success': true};
+    } on DioException catch (e) {
+      final msg = e.response?.data is Map
+          ? (e.response!.data['error'] ?? e.response!.data['message'] ?? e.message)
+          : e.message;
+      throw Exception(msg ?? 'Не удалось создать розыгрыш');
+    }
+  }
+
+  Future<Map<String, dynamic>?> getGiveaway(int giveawayId) async {
+    try {
+      final res = await _dio.get('/api/giveaways/$giveawayId');
+      if (res.data is Map && res.data['giveaway'] is Map) {
+        return Map<String, dynamic>.from(res.data['giveaway'] as Map);
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<Map<String, dynamic>> participateInGiveaway(int giveawayId) async {
+    try {
+      final res = await _dio.post('/api/giveaways/$giveawayId/participate');
+      if (res.data is Map<String, dynamic>) {
+        return res.data as Map<String, dynamic>;
+      }
+      return {'success': true};
+    } on DioException catch (e) {
+      final data = e.response?.data;
+      final msg = data is Map
+          ? (data['error'] ?? data['message'] ?? e.message)
+          : e.message;
+      throw Exception(msg ?? 'Не удалось принять участие');
+    }
+  }
 }
 

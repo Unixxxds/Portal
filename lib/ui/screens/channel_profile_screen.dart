@@ -22,6 +22,7 @@ import '../widgets/fullscreen_gallery_viewer.dart';
 import '../widgets/telegram_profile_route.dart';
 import '../../core/user_activity_helper.dart';
 import 'edit_channel_screen.dart';
+import 'channel_giveaways_screen.dart';
 import 'user_profile_screen.dart';
 
 class ChannelProfileScreen extends StatefulWidget {
@@ -693,6 +694,21 @@ class _ChannelProfileScreenState extends State<ChannelProfileScreen> {
                               trailingText: '>',
                               onTap: _openEditScreen,
                               isFirst: true,
+                              isLast: false,
+                            ),
+                            _buildActionTile(
+                              icon: Icons.card_giftcard_rounded,
+                              iconBgColor: const Color(0xFF0A84FF),
+                              title: 'Розыгрыши',
+                              trailingText: '>',
+                              onTap: () {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => ChannelGiveawaysScreen(channel: _currentChat),
+                                  ),
+                                );
+                              },
+                              isFirst: false,
                               isLast: true,
                             ),
                           ],

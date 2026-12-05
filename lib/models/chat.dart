@@ -144,6 +144,9 @@ class Chat {
     if (text.startsWith('[PORTAL_STICKER]:') || text.contains('[PORTAL_STICKER]:')) {
       return '✨ Стикер';
     }
+    if (text.startsWith('[PORTAL_GIVEAWAY]:') || text.contains('[PORTAL_GIVEAWAY]:')) {
+      return '🎁 Розыгрыш призов';
+    }
     if (text.startsWith('[PORTAL_GIFT]:') ||
         text.contains('[PORTAL_GIFT]:') ||
         (text.startsWith('{') && text.contains('"type":"gift_card"'))) {

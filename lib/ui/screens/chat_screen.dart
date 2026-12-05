@@ -27,6 +27,7 @@ import '../widgets/badges.dart';
 import '../widgets/formatted_message_text.dart';
 import '../widgets/gift_detail_modal.dart';
 import '../widgets/gift_visuals.dart';
+import '../widgets/giveaway_card_widget.dart';
 import '../widgets/group_join_dialog.dart';
 import '../widgets/photo_picker_bottom_sheet.dart';
 import '../widgets/portal_emoji_picker.dart';
@@ -2506,6 +2507,22 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
               ),
             ),
         ],
+      );
+    }
+
+    // 1.5 Giveaway in Channel Post
+    if (text.startsWith('[PORTAL_GIVEAWAY]:') || text.contains('[PORTAL_GIVEAWAY]:')) {
+      Map<String, dynamic> payload = {};
+      try {
+        final startIdx = text.indexOf('{');
+        final endIdx = text.lastIndexOf('}');
+        if (startIdx != -1 && endIdx != -1 && endIdx > startIdx) {
+          payload = jsonDecode(text.substring(startIdx, endIdx + 1)) as Map<String, dynamic>;
+        }
+      } catch (_) {}
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+        child: GiveawayCardWidget(initialPayload: payload),
       );
     }
 
