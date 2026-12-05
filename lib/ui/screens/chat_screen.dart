@@ -33,6 +33,7 @@ import '../widgets/portal_emoji_picker.dart';
 import '../widgets/send_gift_modal.dart';
 import '../widgets/telegram_bubble.dart';
 import '../widgets/telegram_chat_route.dart';
+import '../widgets/voice_record_composer.dart';
 import '../widgets/telegram_message_context_menu.dart';
 import '../widgets/telegram_message_entrance.dart';
 import '../widgets/telegram_profile_route.dart';
@@ -134,11 +135,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
   bool _isRecordingVoice = false;
   int _recordElapsedMs = 0;
   Timer? _recordTimer;
-  double _cancelDragOffset = 0.0;
   String? _currentRecordingPath;
-  late final AnimationController _rippleController;
-  late final AnimationController _blinkController;
-  late final Animation<double> _blinkAnimation;
 
   // Send button and message entrance animations
   late final AnimationController _sendBtnAnimController;
@@ -226,16 +223,6 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
       }
     });
 
-    _rippleController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1400),
-    );
-
-    _blinkController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 600),
-    );
-    _blinkAnimation = Tween<double>(begin: 0.2, end: 1.0).animate(_blinkController);
     _isSubscribed = widget.chat.isSubscribed;
     _subscribersCount = widget.chat.subscribersCount;
     _membersCount = widget.chat.membersCount > 0 ? widget.chat.membersCount : widget.chat.subscribersCount;
@@ -406,8 +393,6 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
     _recordTimer?.cancel();
     _highlightTimer?.cancel();
     _audioRecorder.dispose();
-    _rippleController.dispose();
-    _blinkController.dispose();
     _sendBtnAnimController.dispose();
     _headerBounceController.dispose();
     _pickerProgress.dispose();
@@ -633,8 +618,8 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
     return false;
   }
 
-  Future<void> _startVoiceRecording() async {
-    if (_isRecordingVoice) return;
+  Future<bool> _startVoiceRecording() async {
+    if (_isRecordingVoice) return false;
 
     final hasPermission = await _checkMicrophonePermission();
     if (!hasPermission) {
@@ -646,7 +631,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
           ),
         );
       }
-      return;
+      return false;
     }
 
     try {
@@ -661,59 +646,42 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
       );
 
       await _audioRecorder.start(recordConfig, path: filePath);
-
-      HapticFeedback.mediumImpact();
-
-      _rippleController.repeat();
-      _blinkController.repeat(reverse: true);
-
-      setState(() {
-        _isRecordingVoice = true;
-        _recordElapsedMs = 0;
-        _cancelDragOffset = 0.0;
-      });
-
-      _recordTimer?.cancel();
-      _recordTimer = Timer.periodic(const Duration(milliseconds: 100), (timer) {
-        if (!mounted || !_isRecordingVoice) {
-          timer.cancel();
-          return;
-        }
-        setState(() {
-          _recordElapsedMs += 100;
-        });
-      });
+      _isRecordingVoice = true;
+      _recordElapsedMs = 0;
+      return true;
     } catch (e) {
       debugPrint('Error starting voice recording: $e');
+      return false;
     }
   }
 
-  void _updateVoiceDrag(double dragDx) {
-    if (!_isRecordingVoice) return;
-    setState(() {
-      _cancelDragOffset = dragDx.clamp(-120.0, 0.0);
-    });
+  Future<void> _pauseVoiceRecording() async {
+    try {
+      await _audioRecorder.pause();
+    } catch (e) {
+      debugPrint('Error pausing voice recording: $e');
+    }
   }
 
-  Future<void> _stopVoiceRecording({required bool send}) async {
+  Future<void> _resumeVoiceRecording() async {
+    try {
+      await _audioRecorder.resume();
+    } catch (e) {
+      debugPrint('Error resuming voice recording: $e');
+    }
+  }
+
+  Future<void> _stopVoiceRecording({required bool send, int? elapsedMs}) async {
     if (!_isRecordingVoice) return;
 
-    final elapsed = _recordElapsedMs;
-    final isCancelled = !send || _cancelDragOffset < -70;
+    final elapsed = elapsedMs ?? _recordElapsedMs;
+    final isCancelled = !send;
 
     _recordTimer?.cancel();
     _recordTimer = null;
 
-    _rippleController.stop();
-    _rippleController.reset();
-    _blinkController.stop();
-    _blinkController.reset();
-
-    setState(() {
-      _isRecordingVoice = false;
-      _cancelDragOffset = 0.0;
-      _recordElapsedMs = 0;
-    });
+    _isRecordingVoice = false;
+    _recordElapsedMs = 0;
 
     HapticFeedback.lightImpact();
 
@@ -768,13 +736,6 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
         );
       }
     }
-  }
-
-  String _formatRecordingTime(int ms) {
-    final m = (ms ~/ 60000).toString().padLeft(2, '0');
-    final s = ((ms % 60000) ~/ 1000).toString().padLeft(2, '0');
-    final cs = ((ms % 1000) ~/ 10).toString().padLeft(2, '0');
-    return '$m:$s:$cs';
   }
 
   void _highlightMessage(int messageId) {
@@ -5638,345 +5599,47 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
           _buildReplyBar(),
         Padding(
           padding: EdgeInsets.fromLTRB(10, 6, 10, _showEmojiPicker ? 6.0 : bottomPadding),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              if (!_isRecordingVoice) ...[
-                // 1. Слева: круглая кнопка скрепки (анимированная как в Telegram)
-                GestureDetector(
-                  onTap: _openPhotoGallerySheet,
-                  child: ValueListenableBuilder<double>(
-                    valueListenable: _pickerProgress,
-                    builder: (context, progress, child) {
-                      // При открытии фото-меню кнопка плавно растворяется в рождающийся круг шторки (первые 25% прогресса)
-                      final double t = (progress * 4.0).clamp(0.0, 1.0);
-                      final double btnFade = 1.0 - t;
-                      final double btnScale = 1.0 - (0.18 * t);
-                      final double rotateAngle = -math.pi / 4 * (1.0 - t);
-
-                      return Opacity(
-                        opacity: btnFade,
-                        child: Transform.scale(
-                          scale: btnScale,
-                          child: Container(
-                            width: 40,
-                            height: 40,
-                            decoration: BoxDecoration(
-                              color: progress > 0.05
-                                  ? const Color(0xFF2C2C2E)
-                                  : const Color(0xFF191919),
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: const Color(0x1AFFFFFF),
-                                width: 1.0,
-                              ),
-                            ),
-                            child: Center(
-                              child: Transform.rotate(
-                                angle: rotateAngle,
-                                child: const Icon(
-                                  Icons.attach_file_rounded,
-                                  color: Colors.white,
-                                  size: 20,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      );
-                    },
+          child: VoiceRecordComposer(
+            textController: _textController,
+            textFocusNode: _textFocusNode,
+            onTextChanged: _handleTextChange,
+            contextMenuBuilder: TelegramTextSelectionToolbar.buildToolbar,
+            hasText: hasText,
+            showEmojiPicker: _showEmojiPicker,
+            pickerProgress: _pickerProgress,
+            onAttachTap: _openPhotoGallerySheet,
+            onEmojiToggle: _toggleEmojiPicker,
+            onSendText: _handleSend,
+            sendButton: GestureDetector(
+              key: const ValueKey('send_btn'),
+              onTap: _handleSend,
+              child: ScaleTransition(
+                scale: _sendBtnScaleAnim,
+                child: Container(
+                  width: 44,
+                  height: 44,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFF2AABEE),
+                    shape: BoxShape.circle,
                   ),
-                ),
-                const SizedBox(width: 8),
-
-                // 2. Посередине: красивый пузырь с текстом Сообщение
-                Expanded(
-                  child: AnimatedSize(
-                    duration: const Duration(milliseconds: 140),
-                    curve: Curves.easeOutCubic,
-                    alignment: Alignment.bottomCenter,
-                    child: Container(
-                      constraints: const BoxConstraints(
-                        minHeight: 40,
-                        maxHeight: 140,
-                      ),
-                      padding: const EdgeInsets.only(left: 16, right: 6),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF191919),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: const Color(0x1AFFFFFF),
-                          width: 1.0,
-                        ),
-                      ),
-                      child: Row(
-                        crossAxisAlignment: _textController.text.contains('\n')
-                            ? CrossAxisAlignment.end
-                            : CrossAxisAlignment.center,
-                        children: [
-                          // Текстовое поле ввода
-                          Expanded(
-                            child: TextField(
-                              controller: _textController,
-                              focusNode: _textFocusNode,
-                              onChanged: _handleTextChange,
-                              contextMenuBuilder: TelegramTextSelectionToolbar.buildToolbar,
-                              keyboardType: TextInputType.multiline,
-                              textCapitalization: TextCapitalization.sentences,
-                              minLines: 1,
-                              maxLines: 6,
-                              textInputAction: TextInputAction.newline,
-                              scrollPhysics: const BouncingScrollPhysics(),
-                              textAlignVertical: TextAlignVertical.center,
-                              style: const TextStyle(
-                                fontFamily: AppTheme.fontText,
-                                color: Colors.white,
-                                fontSize: 15,
-                              ),
-                              decoration: const InputDecoration(
-                                hintText: 'Сообщение',
-                                hintStyle: TextStyle(
-                                  fontFamily: AppTheme.fontText,
-                                  color: Color(0xFF8E8E93),
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w400,
-                                  letterSpacing: -0.2,
-                                ),
-                                border: InputBorder.none,
-                                contentPadding: EdgeInsets.symmetric(vertical: 8),
-                                isDense: true,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-
-                          // Смайлик справа внутри пузыря (прижат к низу как в Telegram)
-                          GestureDetector(
-                            onTap: _toggleEmojiPicker,
-                            child: SizedBox(
-                              height: 40,
-                              child: Center(
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 2),
-                                  child: Icon(
-                                    _showEmojiPicker
-                                        ? Icons.keyboard_rounded
-                                        : Icons.sentiment_satisfied_rounded,
-                                    color: _showEmojiPicker
-                                        ? const Color(0xFF007AFF)
-                                        : const Color(0xFF929292),
-                                    size: 22,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
+                  child: Center(
+                    child: SlideTransition(
+                      position: _sendBtnArrowSlideAnim,
+                      child: const Icon(
+                        Icons.arrow_upward_rounded,
+                        color: Colors.white,
+                        size: 21,
                       ),
                     ),
                   ),
                 ),
-              ] else ...[
-                // Индикатор записи голосового сообщения
-                Expanded(
-                  child: Container(
-                    height: 40,
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF191919),
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(
-                        color: const Color(0x1AFFFFFF),
-                        width: 1.0,
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        FadeTransition(
-                          opacity: _blinkAnimation,
-                          child: Container(
-                            width: 9,
-                            height: 9,
-                            decoration: const BoxDecoration(
-                              color: Color(0xFFFF3B30),
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          _formatRecordingTime(_recordElapsedMs),
-                          style: const TextStyle(
-                            fontFamily: AppTheme.fontText,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
-                            letterSpacing: 0.5,
-                          ),
-                        ),
-                        const Spacer(),
-                        Transform.translate(
-                          offset: Offset((_cancelDragOffset * 0.4).clamp(-50.0, 0.0), 0),
-                          child: Opacity(
-                            opacity: (1.0 + _cancelDragOffset / 120.0).clamp(0.2, 1.0),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.chevron_left_rounded,
-                                  color: _cancelDragOffset < -70
-                                      ? const Color(0xFFFF453A)
-                                      : const Color(0xFF929292),
-                                  size: 18,
-                                ),
-                                const SizedBox(width: 2),
-                                Text(
-                                  _cancelDragOffset < -70 ? 'Отпустите для отмены' : 'Смахните для отмены',
-                                  style: TextStyle(
-                                    fontFamily: AppTheme.fontText,
-                                    fontSize: 12,
-                                    fontWeight: _cancelDragOffset < -70 ? FontWeight.w600 : FontWeight.normal,
-                                    color: _cancelDragOffset < -70
-                                        ? const Color(0xFFFF453A)
-                                        : const Color(0xFF929292),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-              const SizedBox(width: 8),
-
-              // 3. Справа: круглая кнопка голосового сообщения / отправки
-              AnimatedSwitcher(
-                duration: const Duration(milliseconds: 160),
-                transitionBuilder: (child, animation) {
-                  return ScaleTransition(
-                    scale: animation,
-                    child: FadeTransition(opacity: animation, child: child),
-                  );
-                },
-                child: hasText
-                    ? GestureDetector(
-                        key: const ValueKey('send_btn'),
-                        onTap: _handleSend,
-                        child: ScaleTransition(
-                          scale: _sendBtnScaleAnim,
-                          child: Container(
-                            width: 40,
-                            height: 40,
-                            decoration: const BoxDecoration(
-                              color: Color(0xFF2AABEE),
-                              shape: BoxShape.circle,
-                            ),
-                            child: Center(
-                              child: SlideTransition(
-                                position: _sendBtnArrowSlideAnim,
-                                child: const Icon(
-                                  Icons.arrow_upward_rounded,
-                                  color: Colors.white,
-                                  size: 21,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      )
-                    : GestureDetector(
-                        key: const ValueKey('mic_btn'),
-                        behavior: HitTestBehavior.opaque,
-                        onLongPressStart: (_) => _startVoiceRecording(),
-                        onLongPressMoveUpdate: (details) {
-                          _updateVoiceDrag(details.offsetFromOrigin.dx);
-                        },
-                        onLongPressEnd: (_) => _stopVoiceRecording(send: true),
-                        onLongPressCancel: () => _stopVoiceRecording(send: false),
-                        onTap: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Удерживайте для записи голосового сообщения'),
-                              behavior: SnackBarBehavior.floating,
-                              duration: Duration(milliseconds: 1500),
-                            ),
-                          );
-                        },
-                        child: SizedBox(
-                          width: 40,
-                          height: 40,
-                          child: Stack(
-                            alignment: Alignment.center,
-                            clipBehavior: Clip.none,
-                            children: [
-                              if (_isRecordingVoice)
-                                AnimatedBuilder(
-                                  animation: _rippleController,
-                                  builder: (context, child) {
-                                    final v1 = _rippleController.value;
-                                    final v2 = (v1 + 0.5) % 1.0;
-                                    return Stack(
-                                      alignment: Alignment.center,
-                                      children: [
-                                        Container(
-                                          width: 44 + (34 * v1),
-                                          height: 44 + (34 * v1),
-                                          decoration: BoxDecoration(
-                                            shape: BoxShape.circle,
-                                            color: Colors.white.withOpacity((1.0 - v1) * 0.22),
-                                          ),
-                                        ),
-                                        Container(
-                                          width: 44 + (34 * v2),
-                                          height: 44 + (34 * v2),
-                                          decoration: BoxDecoration(
-                                            shape: BoxShape.circle,
-                                            color: Colors.white.withOpacity((1.0 - v2) * 0.22),
-                                          ),
-                                        ),
-                                      ],
-                                    );
-                                  },
-                                ),
-                              AnimatedContainer(
-                                duration: const Duration(milliseconds: 200),
-                                curve: Curves.easeOutCubic,
-                                width: _isRecordingVoice ? 50 : 40,
-                                height: _isRecordingVoice ? 50 : 40,
-                                decoration: BoxDecoration(
-                                  color: _isRecordingVoice ? Colors.white : const Color(0xFF191919),
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: _isRecordingVoice ? Colors.transparent : const Color(0x1AFFFFFF),
-                                    width: 1.0,
-                                  ),
-                                  boxShadow: _isRecordingVoice
-                                      ? [
-                                          BoxShadow(
-                                            color: Colors.white.withOpacity(0.35),
-                                            blurRadius: 18,
-                                            spreadRadius: 2,
-                                          ),
-                                        ]
-                                      : null,
-                                ),
-                                child: Center(
-                                  child: Icon(
-                                    Icons.mic_rounded,
-                                    color: _isRecordingVoice ? Colors.black : Colors.white,
-                                    size: _isRecordingVoice ? 26 : 21,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
               ),
-            ],
+            ),
+            onStartRecording: _startVoiceRecording,
+            onPauseRecording: _pauseVoiceRecording,
+            onResumeRecording: _resumeVoiceRecording,
+            onStopRecording: ({required bool send, required int elapsedMs}) =>
+                _stopVoiceRecording(send: send, elapsedMs: elapsedMs),
           ),
         ),
         if (_showEmojiPicker)
