@@ -1731,6 +1731,23 @@ class _UserProfileScreenState extends State<UserProfileScreen> with SingleTicker
           ownerAvatar: profileAvatar.isNotEmpty ? profileAvatar : null,
           onSenderTap: () {
             Navigator.pop(context);
+            if (gift.senderId > 0) {
+              final senderChat = Chat(
+                id: gift.senderId,
+                participantId: gift.senderId,
+                title: gift.senderDisplayName.isNotEmpty
+                    ? gift.senderDisplayName
+                    : (gift.senderUsername.isNotEmpty ? '@${gift.senderUsername}' : 'Пользователь'),
+                type: 'direct',
+                avatar: gift.senderAvatar,
+                username: gift.senderUsername,
+              );
+              Navigator.of(context).push(
+                TelegramChatRoute(
+                  builder: (_) => UserProfileScreen(chat: senderChat),
+                ),
+              );
+            }
           },
           onOwnerTap: () {
             Navigator.pop(context);

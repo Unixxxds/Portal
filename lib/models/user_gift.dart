@@ -55,6 +55,12 @@ class UserGift {
     this.comment,
   });
 
+  bool get isStandardGift {
+    final id = giftId.toLowerCase();
+    final file = modelFile.toLowerCase();
+    return id == 'bear' || id == 'heart' || file.contains('standart/');
+  }
+
   String get senderDisplayName {
     if (senderFirstName.isNotEmpty) {
       return '$senderFirstName $senderLastName'.trim();

@@ -536,60 +536,71 @@ class _GiftDetailModalState extends State<GiftDetailModal> with TickerProviderSt
                         ),
                         child: Column(
                           children: [
-                            // ROW 1: Владелец
+                            // ROW 1: Отправитель (для обычного подарка) или Владелец (для NFT)
                             Padding(
                               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                               child: Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
-                                  const Text(
-                                    'Владелец',
-                                    style: TextStyle(
+                                  Text(
+                                    _currentGift.isStandardGift ? 'Отправитель' : 'Владелец',
+                                    style: const TextStyle(
                                       fontFamily: AppTheme.fontText,
                                       fontSize: 14,
                                       color: Color(0xFF8E8E93),
                                       fontWeight: FontWeight.w500,
                                     ),
                                   ),
-                                  GestureDetector(
-                                    onTap: widget.onOwnerTap ?? widget.onSenderTap,
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        if (_ownerAvatar.isNotEmpty) ...[
-                                          ClipOval(
-                                            child: CachedNetworkImage(
-                                              imageUrl: _ownerAvatar,
-                                              width: 22,
-                                              height: 22,
-                                              fit: BoxFit.cover,
-                                              placeholder: (_, __) => _buildAvatarFallback(),
-                                              errorWidget: (_, __, ___) => _buildAvatarFallback(),
+                                  Builder(
+                                    builder: (context) {
+                                      final isStd = _currentGift.isStandardGift;
+                                      final rowName = isStd
+                                          ? (_currentGift.senderDisplayName.isNotEmpty ? _currentGift.senderDisplayName : _ownerDisplayName)
+                                          : _ownerDisplayName;
+                                      final rowAvatar = isStd
+                                          ? AppConstants.formatMediaUrl(_currentGift.senderAvatar)
+                                          : _ownerAvatar;
+                                      return GestureDetector(
+                                        onTap: isStd ? widget.onSenderTap : (widget.onOwnerTap ?? widget.onSenderTap),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            if (rowAvatar.isNotEmpty) ...[
+                                              ClipOval(
+                                                child: CachedNetworkImage(
+                                                  imageUrl: rowAvatar,
+                                                  width: 22,
+                                                  height: 22,
+                                                  fit: BoxFit.cover,
+                                                  placeholder: (_, __) => _buildAvatarFallback(),
+                                                  errorWidget: (_, __, ___) => _buildAvatarFallback(),
+                                                ),
+                                              ),
+                                              const SizedBox(width: 8),
+                                            ] else ...[
+                                              _buildAvatarFallback(),
+                                              const SizedBox(width: 8),
+                                            ],
+                                            if (!isStd && VerificationBadge.isVerified(_ownerVerification)) ...[
+                                              VerificationBadge(
+                                                verification: _ownerVerification,
+                                                size: 16,
+                                              ),
+                                              const SizedBox(width: 5),
+                                            ],
+                                            Text(
+                                              rowName,
+                                              style: const TextStyle(
+                                                fontFamily: AppTheme.fontText,
+                                                fontSize: 14,
+                                                fontWeight: FontWeight.w700,
+                                                color: Color(0xFF3B98FF),
+                                              ),
                                             ),
-                                          ),
-                                          const SizedBox(width: 8),
-                                        ] else ...[
-                                          _buildAvatarFallback(),
-                                          const SizedBox(width: 8),
-                                        ],
-                                        if (VerificationBadge.isVerified(_ownerVerification)) ...[
-                                          VerificationBadge(
-                                            verification: _ownerVerification,
-                                            size: 16,
-                                          ),
-                                          const SizedBox(width: 5),
-                                        ],
-                                        Text(
-                                          _ownerDisplayName,
-                                          style: const TextStyle(
-                                            fontFamily: AppTheme.fontText,
-                                            fontSize: 14,
-                                            fontWeight: FontWeight.w700,
-                                            color: Color(0xFF3B98FF),
-                                          ),
+                                          ],
                                         ),
-                                      ],
-                                    ),
+                                      );
+                                    },
                                   ),
                                 ],
                               ),
@@ -856,7 +867,7 @@ class _GiftDetailModalState extends State<GiftDetailModal> with TickerProviderSt
   // Maximally rounded pill action button with smooth expansion
   Widget _buildBottomButton() {
     final isSpinning = _isSpinning;
-    final isFinished = _isFinished || _currentGift.isUpgraded;
+    final isFinished = _isFinished || _currentGift.isUpgraded || _currentGift.isStandardGift;
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 380),

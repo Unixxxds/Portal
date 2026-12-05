@@ -391,6 +391,13 @@ class GiftVisuals {
 
   static Gradient _getStandardGiftGradient(String? giftName, String? giftId) {
     final key = '${giftName ?? ''} ${giftId ?? ''}'.toLowerCase();
+    if (key.contains('bear') || key.contains('мишка') || key.contains('heart') || key.contains('сердечко') || key.contains('standart')) {
+      return const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [Color(0xFF22242A), Color(0xFF1F2128)],
+      );
+    }
     if (key.contains('gargona') || key.contains('gorgon')) {
       return const RadialGradient(
         center: Alignment.center,

@@ -94,6 +94,7 @@ flutter:
     - lib/assets/gifts/gargona/
     - lib/assets/gifts/girl/
     - lib/assets/gifts/theel/
+    - lib/assets/gifts/standart/
 
   fonts:
     - family: SF Pro Display

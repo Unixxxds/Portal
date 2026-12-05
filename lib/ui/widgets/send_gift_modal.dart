@@ -107,6 +107,22 @@ class _SendGiftModalState extends State<SendGiftModal> {
       price: 50,
       description: 'Энергичный анимированный подарок Bumblebee',
     ),
+    CatalogGiftItem(
+      id: 'bear',
+      collection: 'STANDARD',
+      name: 'Мишка',
+      assetPath: 'lib/assets/gifts/standart/Bear.json',
+      price: 20,
+      description: 'Обычный анимированный подарок Мишка',
+    ),
+    CatalogGiftItem(
+      id: 'heart',
+      collection: 'STANDARD',
+      name: 'Сердечко',
+      assetPath: 'lib/assets/gifts/standart/heart.json',
+      price: 20,
+      description: 'Обычный анимированный подарок Сердечко',
+    ),
   ];
 
   String? _preResolvedUsername;
