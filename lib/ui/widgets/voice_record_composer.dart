@@ -973,120 +973,75 @@ class _VoiceRecordComposerState extends State<VoiceRecordComposer>
 
     return CompositedTransformTarget(
       link: _rowLink,
-      child: SizedBox(
-        height: 44,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            return Stack(
-              clipBehavior: Clip.none,
-              children: [
-                // 1. Left Paperclip Attach Button (44x44)
-                Positioned(
-                  left: 0,
-                  top: 0,
-                  child: IgnorePointer(
-                    ignoring: !isIdleOrPressing,
-                    child: Opacity(
-                      opacity: _attachOpacity.clamp(0.0, 1.0),
-                      child: Transform.translate(
-                        offset: Offset(_attachX, 0),
-                        child: Transform.scale(
-                          scale: math.max(0.0, _attachScale),
-                          child: GestureDetector(
-                            onTap: widget.onAttachTap,
-                            child: ValueListenableBuilder<double>(
-                              valueListenable: widget.pickerProgress,
-                              builder: (context, progress, _) {
-                                final t = (progress * 4.0).clamp(0.0, 1.0);
-                                final btnFade = 1.0 - t;
-                                final btnScale = 1.0 - (0.18 * t);
-                                final rotateAngle = -math.pi / 4 * (1.0 - t);
-                                return Opacity(
-                                  opacity: btnFade,
-                                  child: Transform.scale(
-                                    scale: btnScale,
-                                    child: Container(
-                                      width: 44,
-                                      height: 44,
-                                      decoration: _glassDecoration(radius: 22),
-                                      child: Center(
-                                        child: Transform.rotate(
-                                          angle: rotateAngle,
-                                          child: const Icon(
-                                            Icons.attach_file_rounded,
-                                            color: Colors.white,
-                                            size: 21,
-                                          ),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          // 1. Center Input Pill (expands vertically with text, and horizontally over attach button during recording)
+          Padding(
+            padding: EdgeInsets.only(left: _pillLeft, right: _pillRight),
+            child: AnimatedSize(
+              duration: const Duration(milliseconds: 140),
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.bottomCenter,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: 44,
+                  maxHeight: isIdleOrPressing ? 140 : 44,
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(22),
+                  child: Container(
+                    decoration: _glassDecoration(radius: 22),
+                    child: Stack(
+                      children: [
+                        // Idle content: TextField + Emoji/Sticker button
+                        IgnorePointer(
+                          ignoring: !isIdleOrPressing,
+                          child: Opacity(
+                            opacity: _idleOpacity.clamp(0.0, 1.0),
+                            child: Padding(
+                              padding: const EdgeInsets.only(left: 16, right: 8),
+                              child: Row(
+                                crossAxisAlignment: widget.textController.text.contains('\n')
+                                    ? CrossAxisAlignment.end
+                                    : CrossAxisAlignment.center,
+                                children: [
+                                  Expanded(
+                                    child: TextField(
+                                      controller: widget.textController,
+                                      focusNode: widget.textFocusNode,
+                                      onChanged: widget.onTextChanged,
+                                      contextMenuBuilder: widget.contextMenuBuilder,
+                                      keyboardType: TextInputType.multiline,
+                                      textCapitalization: TextCapitalization.sentences,
+                                      minLines: 1,
+                                      maxLines: 6,
+                                      textInputAction: TextInputAction.newline,
+                                      scrollPhysics: const BouncingScrollPhysics(),
+                                      textAlignVertical: TextAlignVertical.center,
+                                      style: const TextStyle(
+                                        fontFamily: AppTheme.fontText,
+                                        color: Colors.white,
+                                        fontSize: 16,
+                                      ),
+                                      decoration: const InputDecoration(
+                                        hintText: 'Сообщение',
+                                        hintStyle: TextStyle(
+                                          fontFamily: AppTheme.fontText,
+                                          color: Color(0xFF8E8E93),
+                                          fontSize: 16,
                                         ),
+                                        border: InputBorder.none,
+                                        isDense: true,
+                                        contentPadding: EdgeInsets.symmetric(vertical: 10),
                                       ),
                                     ),
                                   ),
-                                );
-                              },
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-
-                // 2. Center Input Pill (expands leftward over attach button during recording)
-                Positioned(
-                  top: 0,
-                  left: _pillLeft,
-                  right: _pillRight,
-                  height: 44,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(22),
-                    child: Container(
-                      decoration: _glassDecoration(radius: 22),
-                      child: Stack(
-                        children: [
-                          // Idle content: TextField + Emoji/Sticker button
-                          Positioned.fill(
-                            child: IgnorePointer(
-                              ignoring: !isIdleOrPressing,
-                              child: Opacity(
-                                opacity: _idleOpacity.clamp(0.0, 1.0),
-                                child: Padding(
-                                  padding: const EdgeInsets.only(left: 16, right: 8),
-                                  child: Row(
-                                    crossAxisAlignment: CrossAxisAlignment.center,
-                                    children: [
-                                      Expanded(
-                                        child: TextField(
-                                          controller: widget.textController,
-                                          focusNode: widget.textFocusNode,
-                                          onChanged: widget.onTextChanged,
-                                          contextMenuBuilder: widget.contextMenuBuilder,
-                                          keyboardType: TextInputType.multiline,
-                                          textCapitalization: TextCapitalization.sentences,
-                                          minLines: 1,
-                                          maxLines: 6,
-                                          textInputAction: TextInputAction.newline,
-                                          scrollPhysics: const BouncingScrollPhysics(),
-                                          textAlignVertical: TextAlignVertical.center,
-                                          style: const TextStyle(
-                                            fontFamily: AppTheme.fontText,
-                                            color: Colors.white,
-                                            fontSize: 16,
-                                          ),
-                                          decoration: const InputDecoration(
-                                            hintText: 'Сообщение',
-                                            hintStyle: TextStyle(
-                                              fontFamily: AppTheme.fontText,
-                                              color: Color(0xFF8E8E93),
-                                              fontSize: 16,
-                                            ),
-                                            border: InputBorder.none,
-                                            isDense: true,
-                                            contentPadding: EdgeInsets.symmetric(vertical: 10),
-                                          ),
-                                        ),
-                                      ),
-                                      GestureDetector(
-                                        onTap: widget.onEmojiToggle,
+                                  GestureDetector(
+                                    onTap: widget.onEmojiToggle,
+                                    child: SizedBox(
+                                      height: 44,
+                                      child: Center(
                                         child: Padding(
                                           padding: const EdgeInsets.all(6),
                                           child: Icon(
@@ -1100,15 +1055,16 @@ class _VoiceRecordComposerState extends State<VoiceRecordComposer>
                                           ),
                                         ),
                                       ),
-                                    ],
+                                    ),
                                   ),
-                                ),
+                                ],
                               ),
                             ),
                           ),
+                        ),
 
-                          // Recording / Locked content
-                          Positioned.fill(
+                        // Recording / Locked content
+                        Positioned.fill(
                             child: IgnorePointer(
                               ignoring: !isLocked,
                               child: Opacity(
@@ -1257,11 +1213,64 @@ class _VoiceRecordComposerState extends State<VoiceRecordComposer>
                     ),
                   ),
                 ),
+              ),
+            ),
 
-                // 3. Right Button: Send button (when hasText) OR Mic Idle Button (with raw pointer physics)
-                Positioned(
-                  right: 0,
-                  top: 0,
+          // 2. Left Paperclip Attach Button (44x44, pinned to bottom)
+          Positioned(
+            left: 0,
+            bottom: 0,
+            child: IgnorePointer(
+              ignoring: !isIdleOrPressing,
+              child: Opacity(
+                opacity: _attachOpacity.clamp(0.0, 1.0),
+                child: Transform.translate(
+                  offset: Offset(_attachX, 0),
+                  child: Transform.scale(
+                    scale: math.max(0.0, _attachScale),
+                    child: GestureDetector(
+                      onTap: widget.onAttachTap,
+                      child: ValueListenableBuilder<double>(
+                        valueListenable: widget.pickerProgress,
+                        builder: (context, progress, _) {
+                          final t = (progress * 4.0).clamp(0.0, 1.0);
+                          final btnFade = 1.0 - t;
+                          final btnScale = 1.0 - (0.18 * t);
+                          final rotateAngle = -math.pi / 4 * (1.0 - t);
+                          return Opacity(
+                            opacity: btnFade,
+                            child: Transform.scale(
+                              scale: btnScale,
+                              child: Container(
+                                width: 44,
+                                height: 44,
+                                decoration: _glassDecoration(radius: 22),
+                                child: Center(
+                                  child: Transform.rotate(
+                                    angle: rotateAngle,
+                                    child: const Icon(
+                                      Icons.attach_file_rounded,
+                                      color: Colors.white,
+                                      size: 21,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+
+          // 3. Right Button: Send button (when hasText) OR Mic Idle Button (pinned to bottom)
+          Positioned(
+            right: 0,
+            bottom: 0,
                   child: widget.hasText && _state == _RecState.idle
                       ? SizedBox(
                           width: 44,
@@ -1295,11 +1304,8 @@ class _VoiceRecordComposerState extends State<VoiceRecordComposer>
                             ),
                           ),
                         ),
-                ),
-              ],
-            );
-          },
-        ),
+          ),
+        ],
       ),
     );
   }
