@@ -111,7 +111,7 @@ class _SendGiftModalState extends State<SendGiftModal> {
       id: 'bear',
       collection: 'STANDARD',
       name: 'Мишка',
-      assetPath: 'lib/assets/gifts/standart/Bear.json',
+      assetPath: 'lib/assets/gifts/standart/bear.json',
       price: 20,
       description: 'Обычный анимированный подарок Мишка',
     ),

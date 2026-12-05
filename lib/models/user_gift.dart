@@ -152,6 +152,8 @@ class UserGift {
       'lib/assets/gifts/theel/Sonic.json',
       'lib/assets/gifts/theel/web.json',
       'lib/assets/gifts/theel/Yin-Yang.json',
+      'lib/assets/gifts/standart/bear.json',
+      'lib/assets/gifts/standart/heart.json',
     ];
 
     for (final path in allFiles) {
