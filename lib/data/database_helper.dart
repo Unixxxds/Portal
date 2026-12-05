@@ -748,6 +748,8 @@ class DatabaseHelper {
                 (uname.toLowerCase() == 'botfather' ? 'verified' : 'none')));
 
         final isSavedChat = !isChan && !isGrp && (
+          c['is_saved'] == 1 ||
+          c['is_saved'] == true ||
           c['type'] == 'saved' ||
           (activeUserId > 0 && pId != null && pId == activeUserId && (c['type'] == 'saved' || rawTitle.toLowerCase().contains('избранное'))) ||
           rawTitle.toLowerCase().contains('избранное') ||
@@ -755,9 +757,11 @@ class DatabaseHelper {
           rawTitle.toLowerCase() == 'saved messages'
         );
 
-        final title = isSavedChat ? 'Избранное' : rawTitle;
-        final chatType = isChan ? 'channel' : (isGrp ? 'group' : (isSavedChat ? 'saved' : (c['type']?.toString() ?? 'direct')));
-        final chatAvatar = isSavedChat ? '' : (c['avatar']?.toString() ?? '');
+        if (isSavedChat) continue;
+
+        final title = rawTitle;
+        final chatType = isChan ? 'channel' : (isGrp ? 'group' : (c['type']?.toString() ?? 'direct'));
+        final chatAvatar = c['avatar']?.toString() ?? '';
         final mCount = (c['members_count'] is int ? c['members_count'] as int : int.tryParse(c['members_count']?.toString() ?? '1')) ?? 1;
         final invCode = c['invite_code']?.toString() ?? '';
 
@@ -889,31 +893,18 @@ class DatabaseHelper {
     final rawChats = result.map((m) => Chat.fromMap(m)).toList();
     final currentUserId = _activeUserId ?? await SecureStorageService.instance.getCurrentUserId() ?? 0;
 
-    // Нормализация и дедупликация чата «Избранное»
     final List<Chat> chats = [];
-    Chat? primarySavedChat;
 
     for (final c in rawChats) {
-      final isSelfChat = !c.isChannel && (
+      final isSelfChat = !c.isChannel && !c.isGroup && (
         c.isSaved ||
         (currentUserId > 0 && c.participantId != null && c.participantId == currentUserId && c.isSaved)
       );
 
       if (isSelfChat) {
-        final normalized = c.copyWith(
-          title: 'Избранное',
-          type: 'saved',
-          avatar: '',
-        );
-        if (primarySavedChat == null) {
-          primarySavedChat = normalized;
-          chats.add(normalized);
-        } else {
-          // Если в локальной БД образовался дубликат чата «Избранное», удаляем лишний
-          try {
-            await db.delete('chats', where: 'id = ?', whereArgs: [c.id]);
-          } catch (_) {}
-        }
+        try {
+          await db.delete('chats', where: 'id = ?', whereArgs: [c.id]);
+        } catch (_) {}
       } else {
         chats.add(c);
       }

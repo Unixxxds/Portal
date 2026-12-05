@@ -180,6 +180,7 @@ class ChatProvider with ChangeNotifier {
           final inMemoryChats = chatsData
               .whereType<Map<String, dynamic>>()
               .map((m) => Chat.fromJson(m))
+              .where((c) => !c.isSaved)
               .toList();
           if (inMemoryChats.isNotEmpty) {
             _chats = inMemoryChats;

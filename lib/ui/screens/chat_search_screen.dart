@@ -61,6 +61,7 @@ class _ChatSearchScreenState extends State<ChatSearchScreen> {
             _recentSearches = decoded
                 .whereType<Map>()
                 .map((e) => Map<String, dynamic>.from(e))
+                .where((e) => e['is_saved'] != 1 && e['is_saved'] != true && e['type'] != 'saved')
                 .toList();
           });
         }
