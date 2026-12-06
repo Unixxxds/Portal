@@ -953,24 +953,13 @@ class DatabaseHelper {
   // Получение истории сообщений по чату (последние limit сообщений в хронологическом порядке)
   Future<List<Message>> getMessages(int chatId, {int? alternateChatId, int limit = 300, bool isChannel = false}) async {
     final db = await instance.database;
-    final List<Map<String, dynamic>> result;
-    if (!isChannel && alternateChatId != null && alternateChatId != chatId && alternateChatId > 0) {
-      result = await db.query(
-        'messages',
-        where: 'chat_id = ? OR chat_id = ?',
-        whereArgs: [chatId, alternateChatId],
-        orderBy: 'created_at DESC, id DESC',
-        limit: limit,
-      );
-    } else {
-      result = await db.query(
-        'messages',
-        where: 'chat_id = ?',
-        whereArgs: [chatId],
-        orderBy: 'created_at DESC, id DESC',
-        limit: limit,
-      );
-    }
+    final result = await db.query(
+      'messages',
+      where: 'chat_id = ?',
+      whereArgs: [chatId],
+      orderBy: 'created_at DESC, id DESC',
+      limit: limit,
+    );
     final list = result.map((m) => Message.fromMap(m)).toList();
     return list.reversed.toList();
   }
@@ -1188,14 +1177,8 @@ class DatabaseHelper {
       if (messageIds != null && messageIds.isNotEmpty) {
         final idsList = messageIds.join(',');
         maps = await sharedDb.rawQuery(
-          'SELECT * FROM message_reactions WHERE message_id IN ($idsList) OR chat_id = ? OR chat_id = ?',
-          [chatId, alternateChatId ?? 0],
-        );
-      } else if (alternateChatId != null && alternateChatId != chatId && alternateChatId > 0) {
-        maps = await sharedDb.query(
-          'message_reactions',
-          where: 'chat_id = ? OR chat_id = ?',
-          whereArgs: [chatId, alternateChatId],
+          'SELECT * FROM message_reactions WHERE message_id IN ($idsList) OR chat_id = ?',
+          [chatId],
         );
       } else {
         maps = await sharedDb.query(
@@ -1213,8 +1196,8 @@ class DatabaseHelper {
       final db = await instance.database;
       final maps = await db.query(
         'message_reactions',
-        where: 'chat_id = ? OR chat_id = ?',
-        whereArgs: [chatId, alternateChatId ?? 0],
+        where: 'chat_id = ?',
+        whereArgs: [chatId],
       );
       return maps.map((m) => MessageReaction.fromMap(m)).toList();
     } catch (_) {

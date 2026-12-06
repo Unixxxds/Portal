@@ -48,13 +48,7 @@ class ChatProvider with ChangeNotifier {
   List<MessageReaction> getMessageReactions(int messageId) => _reactionsByMessage[messageId] ?? [];
 
   List<Message> getMessagesForChat(int chatId, {int? participantId}) {
-    final list = _messagesByChat[chatId];
-    if (list != null && list.isNotEmpty) return list;
-    if (participantId != null) {
-      final pList = _messagesByChat[participantId];
-      if (pList != null && pList.isNotEmpty) return pList;
-    }
-    return list ?? [];
+    return _messagesByChat[chatId] ?? [];
   }
 
   List<Message> get activeMessages {
@@ -207,12 +201,8 @@ class ChatProvider with ChangeNotifier {
         if (_activeChatId != null) {
           final refreshed = await DatabaseHelper.instance.getMessages(
             _activeChatId!,
-            alternateChatId: _activeChatParticipantId,
           );
           _messagesByChat[_activeChatId!] = refreshed;
-          if (_activeChatParticipantId != null) {
-            _messagesByChat[_activeChatParticipantId!] = refreshed;
-          }
         }
       }
     } catch (e) {
@@ -263,13 +253,9 @@ class ChatProvider with ChangeNotifier {
     try {
       final localMsgs = await DatabaseHelper.instance.getMessages(
         chatId,
-        alternateChatId: isChannel ? null : participantId,
         isChannel: isChannel,
       );
       _messagesByChat[chatId] = localMsgs;
-      if (!isChannel && participantId != null && participantId != chatId) {
-        _messagesByChat[participantId] = localMsgs;
-      }
       notifyListeners();
     } catch (_) {}
   }
@@ -281,9 +267,6 @@ class ChatProvider with ChangeNotifier {
 
     // Сбросить непрочитанные локально в БД и в UI (только для входящих!)
     await DatabaseHelper.instance.resetUnread(chatId, currentUserId: currentUserId);
-    if (!isChannel && participantId != null && participantId != chatId) {
-      await DatabaseHelper.instance.resetUnread(participantId, currentUserId: currentUserId);
-    }
     final chatIdx = _chats.indexWhere(
       (c) => isChannel
           ? (c.isChannel && c.id == chatId)
@@ -355,13 +338,9 @@ class ChatProvider with ChangeNotifier {
     // Загружаем сообщения из SQLite (локальный кэш)
     final localMsgs = await DatabaseHelper.instance.getMessages(
       chatId,
-      alternateChatId: isChannel ? null : participantId,
       isChannel: isChannel,
     );
     _messagesByChat[chatId] = localMsgs;
-    if (!isChannel && participantId != null && participantId != chatId) {
-      _messagesByChat[participantId] = localMsgs;
-    }
     notifyListeners();
 
     // Загружаем закрепленное сообщение
@@ -369,21 +348,14 @@ class ChatProvider with ChangeNotifier {
     // Загружаем реакции к сообщениям
     loadReactionsForChat(
       chatId,
-      alternateChatId: participantId,
       messageIds: localMsgs.map((m) => m.id).toList(),
     );
 
     // Загружаем актуальную историю с сервера
     try {
-      var remoteMsgs = await ApiService.instance.getChatHistory(chatId, isChannel: isChannel);
-      if (!isChannel && remoteMsgs.isEmpty && participantId != null && participantId != chatId) {
-        remoteMsgs = await ApiService.instance.getChatHistory(participantId, isChannel: false);
-      }
+      final remoteMsgs = await ApiService.instance.getChatHistory(chatId, isChannel: isChannel);
       if (remoteMsgs.isNotEmpty) {
-        if (isChannel) {
-          // Если это канал, удаляем старые ошибочно закэшированные сообщения (например от direct бота)
-          await DatabaseHelper.instance.clearChatMessages(chatId);
-        }
+        await DatabaseHelper.instance.clearChatMessages(chatId);
         final List<Message> msgObjects = [];
         for (final m in remoteMsgs) {
           final mId = m['id'] is int ? m['id'] as int : int.tryParse(m['id']?.toString() ?? '') ?? 0;
@@ -415,16 +387,11 @@ class ChatProvider with ChangeNotifier {
         await DatabaseHelper.instance.insertMessages(msgObjects);
         final refreshedMsgs = await DatabaseHelper.instance.getMessages(
           chatId,
-          alternateChatId: isChannel ? null : participantId,
           isChannel: isChannel,
         );
         _messagesByChat[chatId] = refreshedMsgs;
-        if (!isChannel && participantId != null && participantId != chatId) {
-          _messagesByChat[participantId] = refreshedMsgs;
-        }
         loadReactionsForChat(
           chatId,
-          alternateChatId: participantId,
           messageIds: refreshedMsgs.map((m) => m.id).toList(),
         );
         for (final m in refreshedMsgs) {
@@ -433,9 +400,6 @@ class ChatProvider with ChangeNotifier {
           }
         }
         await DatabaseHelper.instance.resetUnread(chatId, currentUserId: currentUserId);
-        if (!isChannel && participantId != null && participantId != chatId) {
-          await DatabaseHelper.instance.resetUnread(participantId, currentUserId: currentUserId);
-        }
         notifyListeners();
       }
     } catch (_) {}
@@ -801,9 +765,6 @@ class ChatProvider with ChangeNotifier {
       list.add(msg);
       _deduplicateMessages(list);
       _messagesByChat[activeKey] = list;
-      if (_activeChatParticipantId != null) {
-        _messagesByChat[_activeChatParticipantId!] = list;
-      }
       if (chatId != activeKey) {
         _messagesByChat[chatId] = list;
       }
@@ -833,21 +794,6 @@ class ChatProvider with ChangeNotifier {
         }
       }
       _deduplicateMessages(list);
-    }
-    if (_activeChatParticipantId != null && _activeChatParticipantId != chatId) {
-      final pList = _messagesByChat[_activeChatParticipantId!];
-      if (pList != null) {
-        final alreadyPresent = pList.any((m) => m.id == serverMsg.id);
-        if (alreadyPresent) {
-          pList.removeWhere((m) => m.id == tempId);
-        } else {
-          final idx = pList.indexWhere((m) => m.id == tempId);
-          if (idx != -1) {
-            pList[idx] = serverMsg;
-          }
-        }
-        _deduplicateMessages(pList);
-      }
     }
   }
 
@@ -1245,8 +1191,7 @@ class ChatProvider with ChangeNotifier {
           }
           final rawUnread = event['unreadCount'] ?? event['unread_count'];
           final serverUnread = rawUnread is int ? rawUnread : int.tryParse(rawUnread?.toString() ?? '');
-          final isChatActive = (_activeChatId != null &&
-              (_activeChatId == cId || (_activeChatParticipantId != null && _activeChatParticipantId == cId)));
+          final isChatActive = (_activeChatId != null && _activeChatId == cId);
           final currentUserId = await SecureStorageService.instance.getCurrentUserId() ?? 0;
           final isFromMe = senderId > 0 && currentUserId > 0 && senderId == currentUserId;
 
@@ -1301,13 +1246,7 @@ class ChatProvider with ChangeNotifier {
           final currentUserId = await SecureStorageService.instance.getCurrentUserId() ?? 0;
           final isFromMe = (msg.senderId > 0 && currentUserId > 0 && msg.senderId == currentUserId);
 
-          final isGroupOrChannelMsg = _chats.any((c) => c.id == msg.chatId && (c.isGroup || c.isChannel)) ||
-              msg.text.trim().startsWith('[PORTAL_SYSTEM]:');
-          final isChatActive = _activeChatId != null &&
-              (_activeChatId == msg.chatId ||
-                  (!isGroupOrChannelMsg &&
-                      _activeChatParticipantId != null &&
-                      _activeChatParticipantId == msg.chatId));
+          final isChatActive = _activeChatId != null && _activeChatId == msg.chatId;
 
           // Обновляем кэш сообщений в памяти для целевого чата
           final targetKey = isChatActive ? (_activeChatId ?? msg.chatId) : msg.chatId;
@@ -1338,9 +1277,6 @@ class ChatProvider with ChangeNotifier {
 
               _deduplicateMessages(list);
               _messagesByChat[targetKey] = list;
-              if (isChatActive && !isGroupOrChannelMsg && _activeChatParticipantId != null) {
-                _messagesByChat[_activeChatParticipantId!] = list;
-              }
             }
           }
 
@@ -1505,8 +1441,7 @@ class ChatProvider with ChangeNotifier {
           }
           final targetKeys = {
             chatId,
-            if (_activeChatId != null) _activeChatId!,
-            if (_activeChatParticipantId != null) _activeChatParticipantId!,
+            if (_activeChatId != null && _activeChatId == chatId) _activeChatId!,
           };
           for (final key in targetKeys) {
             if (_messagesByChat.containsKey(key)) {
@@ -1605,8 +1540,6 @@ class ChatProvider with ChangeNotifier {
           final cId = editedMsg.chatId;
           final targetKeys = {
             if (cId > 0) cId,
-            if (_activeChatId != null) _activeChatId!,
-            if (_activeChatParticipantId != null) _activeChatParticipantId!,
           };
           for (final key in targetKeys) {
             if (_messagesByChat.containsKey(key)) {
