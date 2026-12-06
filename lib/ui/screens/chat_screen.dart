@@ -2425,10 +2425,8 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
       } catch (_) {
         cleanText = '🎤 Голосовое сообщение';
       }
-      copyText = null;
     } else if (cleanText.startsWith('[PORTAL_GIVEAWAY]:')) {
       cleanText = '🎁 Розыгрыш призов';
-      copyText = null;
     }
 
     final screenSize = MediaQuery.of(context).size;
@@ -3849,10 +3847,8 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
       } catch (_) {
         cleanText = '🎤 Голосовое сообщение';
       }
-      copyText = null;
     } else if (cleanText.startsWith('[PORTAL_GIVEAWAY]:')) {
       cleanText = '🎁 Розыгрыш призов';
-      copyText = null;
     }
 
     final screenSize = MediaQuery.of(context).size;
