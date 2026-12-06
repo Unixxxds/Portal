@@ -104,7 +104,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> with SingleTicker
     if (_userStories.isEmpty) return;
     HapticFeedback.lightImpact();
     await Navigator.of(context, rootNavigator: true).push(
-      MaterialPageRoute(
+      TelegramStoryRoute(
         builder: (_) => StoryViewerScreen(
           stories: _userStories,
           userName: displayName,

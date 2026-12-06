@@ -19,6 +19,7 @@ import '../chat_search_screen.dart';
 import '../create_channel_screen.dart';
 import '../create_group_screen.dart';
 import '../story_composer_screen.dart';
+import '../story_viewer_screen.dart';
 import '../../widgets/group_join_dialog.dart';
 
 class ChatsTab extends StatefulWidget {
@@ -51,6 +52,38 @@ class _ChatsTabState extends State<ChatsTab> with SingleTickerProviderStateMixin
     _shimmerAnimation = Tween<double>(begin: 0.25, end: 0.85).animate(
       CurvedAnimation(parent: _shimmerController, curve: Curves.easeInOut),
     );
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadMyStories());
+  }
+
+  List<Map<String, dynamic>> _myStories = [];
+
+  Future<void> _loadMyStories() async {
+    final uid = context.read<AuthProvider>().currentUser?.id ?? 0;
+    if (uid <= 0) return;
+    final list = await ApiService.instance.getUserStories(uid);
+    if (!mounted) return;
+    setState(() => _myStories = list);
+  }
+
+  Future<void> _openMyStories() async {
+    if (_myStories.isEmpty) {
+      await _handleStoryTap(context);
+      return;
+    }
+    final user = context.read<AuthProvider>().currentUser;
+    if (user == null) return;
+    HapticFeedback.lightImpact();
+    await Navigator.of(context, rootNavigator: true).push(
+      TelegramStoryRoute(
+        builder: (_) => StoryViewerScreen(
+          stories: _myStories,
+          userName: user.displayName,
+          userAvatar: user.avatar,
+          verification: user.effectiveVerification,
+        ),
+      ),
+    );
+    if (mounted) _loadMyStories();
   }
 
   final GlobalKey _storyBtnKey = GlobalKey();
@@ -674,6 +707,79 @@ class _ChatsTabState extends State<ChatsTab> with SingleTickerProviderStateMixin
             ),
 
             // =================================================================
+            // MY STORY AVATAR (Above Search Bar)
+            // =================================================================
+            Builder(
+              builder: (ctx) {
+                final me = ctx.watch<AuthProvider>().currentUser;
+                if (me == null) return const SizedBox.shrink();
+                final hasStories = _myStories.isNotEmpty;
+                return Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: GestureDetector(
+                      onTap: _openMyStories,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            padding: hasStories ? const EdgeInsets.all(2.5) : const EdgeInsets.all(1.5),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: hasStories
+                                  ? const LinearGradient(
+                                      begin: Alignment.bottomLeft,
+                                      end: Alignment.topRight,
+                                      colors: [
+                                        Color(0xFF2979FF),
+                                        Color(0xFF00C6FF),
+                                        Color(0xFF34E89E),
+                                        Color(0xFF2CE668),
+                                      ],
+                                    )
+                                  : null,
+                              border: hasStories
+                                  ? null
+                                  : Border.all(
+                                      color: const Color(0x33FFFFFF),
+                                      width: 1.0,
+                                    ),
+                            ),
+                            child: Container(
+                              padding: hasStories ? const EdgeInsets.all(2.0) : EdgeInsets.zero,
+                              decoration: hasStories
+                                  ? const BoxDecoration(
+                                      color: Colors.black,
+                                      shape: BoxShape.circle,
+                                    )
+                                  : null,
+                              child: AvatarWidget(
+                                avatarUrl: me.avatar,
+                                title: me.displayName,
+                                size: 50,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          const Text(
+                            'Моя история',
+                            style: TextStyle(
+                              color: Colors.white70,
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w500,
+                              fontFamily: AppTheme.fontText,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+
+            // =================================================================
             // SEARCH BAR (Tap to open Full-Screen Search)
             // =================================================================
             Padding(
@@ -1225,6 +1331,7 @@ class _ChatsTabState extends State<ChatsTab> with SingleTickerProviderStateMixin
         ),
       );
       if (published == true && mounted) {
+        _loadMyStories();
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('История опубликована'),
@@ -1249,9 +1356,9 @@ class _ChatsTabState extends State<ChatsTab> with SingleTickerProviderStateMixin
         width: 32,
         height: 32,
         decoration: BoxDecoration(
-          color: const Color(0xFF1F1F26),
+          color: const Color(0xFF2C2C2E),
           shape: BoxShape.circle,
-          border: Border.all(color: const Color(0x26FFFFFF), width: 1.0),
+          border: Border.all(color: const Color(0x1FFFFFFF), width: 1.0),
         ),
         child: Center(
           child: Image.asset(
