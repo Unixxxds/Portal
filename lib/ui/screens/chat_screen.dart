@@ -2185,39 +2185,46 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                         // 2. Post Content (Text, Photo, Voice, Sticker, or Gift)
                         _buildPostContent(msg),
 
-                        // 3. Reactions Pill Row (if any)
-                        _buildPostReactions(msg),
+                        const SizedBox(height: 6),
 
-                        const SizedBox(height: 4),
-
-                        // 4. Views & Timestamp (bottom-right)
+                        // 3. Reactions (left) & Views + Timestamp (right) on the same row
                         Row(
                           mainAxisSize: MainAxisSize.max,
-                          mainAxisAlignment: MainAxisAlignment.end,
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
-                            const Spacer(),
-                            const Icon(
-                              Icons.remove_red_eye_rounded,
-                              size: 12.5,
-                              color: Color(0xFF9E9EA8),
+                            Flexible(
+                              fit: FlexFit.loose,
+                              child: _buildPostReactions(msg),
                             ),
-                            const SizedBox(width: 3),
-                            Text(
-                              _formatViewsCount(msg.viewsCount),
-                              style: const TextStyle(
-                                fontFamily: AppTheme.fontText,
-                                fontSize: 11.5,
-                                color: Color(0xFF9E9EA8),
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              _formatMessageTime(msg.createdAt),
-                              style: const TextStyle(
-                                fontFamily: AppTheme.fontText,
-                                fontSize: 11.5,
-                                color: Color(0xFF9E9EA8),
-                              ),
+                            const SizedBox(width: 8),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.remove_red_eye_rounded,
+                                  size: 12.5,
+                                  color: Color(0xFF9E9EA8),
+                                ),
+                                const SizedBox(width: 3),
+                                Text(
+                                  _formatViewsCount(msg.viewsCount),
+                                  style: const TextStyle(
+                                    fontFamily: AppTheme.fontText,
+                                    fontSize: 11.5,
+                                    color: Color(0xFF9E9EA8),
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  _formatMessageTime(msg.createdAt),
+                                  style: const TextStyle(
+                                    fontFamily: AppTheme.fontText,
+                                    fontSize: 11.5,
+                                    color: Color(0xFF9E9EA8),
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),
@@ -2635,34 +2642,31 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
     final sortedEntries = grouped.entries.toList()
       ..sort((a, b) => b.value.length.compareTo(a.value.length));
 
-    return Padding(
-      padding: const EdgeInsets.only(top: 6, bottom: 2),
-      child: Wrap(
-        spacing: 6,
-        runSpacing: 6,
-        children: sortedEntries.map((entry) {
-          final emoji = entry.key;
-          final count = entry.value.length;
-          final isMine = entry.value.any((r) => r.userId == currentUserId);
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: sortedEntries.map((entry) {
+        final emoji = entry.key;
+        final count = entry.value.length;
+        final isMine = entry.value.any((r) => r.userId == currentUserId);
 
-          return _buildReactionPill(
-            emoji,
-            count,
-            isMine: isMine,
-            onTap: () {
-              HapticFeedback.lightImpact();
-              chatProvider.toggleReaction(
-                widget.chat.id,
-                msg.id,
-                emoji,
-                userId: currentUserId,
-                userName: currentUserName,
-                userAvatar: currentUserAvatar,
-              );
-            },
-          );
-        }).toList(),
-      ),
+        return _buildReactionPill(
+          emoji,
+          count,
+          isMine: isMine,
+          onTap: () {
+            HapticFeedback.lightImpact();
+            chatProvider.toggleReaction(
+              widget.chat.id,
+              msg.id,
+              emoji,
+              userId: currentUserId,
+              userName: currentUserName,
+              userAvatar: currentUserAvatar,
+            );
+          },
+        );
+      }).toList(),
     );
   }
 
