@@ -438,7 +438,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> with SingleTicker
     );
   }
 
-  Future<void> _handleMessageButton() async {
+  Future<void> _handleMessageButton({bool showGiftConfetti = false}) async {
     if (widget.fromChat) {
       Navigator.pop(context);
       return;
@@ -460,7 +460,12 @@ class _UserProfileScreenState extends State<UserProfileScreen> with SingleTicker
       chatProv.preloadChat(existing.id, participantId: existing.participantId);
       Navigator.push(
         context,
-        TelegramChatRoute(builder: (context) => ChatScreen(chat: existing)),
+        TelegramChatRoute(
+          builder: (context) => ChatScreen(
+            chat: existing,
+            showGiftConfetti: showGiftConfetti,
+          ),
+        ),
       );
       return;
     }
@@ -491,7 +496,12 @@ class _UserProfileScreenState extends State<UserProfileScreen> with SingleTicker
         chatProv.preloadChat(directChat.id, participantId: directChat.participantId);
         Navigator.push(
           context,
-          TelegramChatRoute(builder: (context) => ChatScreen(chat: directChat)),
+          TelegramChatRoute(
+            builder: (context) => ChatScreen(
+              chat: directChat,
+              showGiftConfetti: showGiftConfetti,
+            ),
+          ),
         );
       }
     } catch (_) {
@@ -1387,6 +1397,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> with SingleTicker
                               onGiftSent: (newGift) {
                                 if (mounted) {
                                   _loadGifts();
+                                  _handleMessageButton(showGiftConfetti: true);
                                 }
                               },
                             );
@@ -1935,6 +1946,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> with SingleTicker
                   onGiftSent: (newGift) {
                     if (mounted) {
                       _loadGifts();
+                      _handleMessageButton(showGiftConfetti: true);
                     }
                   },
                 );

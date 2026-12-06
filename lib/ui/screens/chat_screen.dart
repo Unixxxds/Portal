@@ -34,6 +34,7 @@ import '../widgets/portal_emoji_picker.dart';
 import '../widgets/send_gift_modal.dart';
 import '../widgets/telegram_bubble.dart';
 import '../widgets/telegram_chat_route.dart';
+import '../widgets/telegram_confetti_overlay.dart';
 import '../widgets/voice_record_composer.dart';
 import '../widgets/telegram_message_context_menu.dart';
 import '../widgets/telegram_message_entrance.dart';
@@ -97,8 +98,13 @@ class BotCommandTextEditingController extends TextEditingController {
 
 class ChatScreen extends StatefulWidget {
   final Chat chat;
+  final bool showGiftConfetti;
 
-  const ChatScreen({super.key, required this.chat});
+  const ChatScreen({
+    super.key,
+    required this.chat,
+    this.showGiftConfetti = false,
+  });
 
   @override
   State<ChatScreen> createState() => _ChatScreenState();
@@ -161,6 +167,17 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
   int? _highlightedMessageId;
   Timer? _highlightTimer;
   final Map<int, GlobalKey> _messageKeys = {};
+  final Set<int> _seenGiftConfettiIds = {};
+  bool _showConfetti = false;
+  int _confettiKey = 0;
+
+  void _triggerGiftConfetti() {
+    if (!mounted) return;
+    setState(() {
+      _confettiKey++;
+      _showConfetti = true;
+    });
+  }
 
   @override
   void didChangeDependencies() {
@@ -219,6 +236,12 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
         weight: 20,
       ),
     ]).animate(_headerBounceController);
+
+    if (widget.showGiftConfetti) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _triggerGiftConfetti();
+      });
+    }
 
     // Предзагрузка фото только после завершения анимации перехода в чат (устраняет фризы)
     Future.delayed(const Duration(milliseconds: 500), () {
@@ -1053,6 +1076,13 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                               final shouldAnimate = _isInitialMessagesRecorded && !_seenMessageIds.contains(msg.id);
                               if (shouldAnimate) {
                                 _seenMessageIds.add(msg.id);
+                                if ((_isGiftMessage(msg.text) || msg.text.contains('[PORTAL_GIFT]:')) &&
+                                    !_seenGiftConfettiIds.contains(msg.id)) {
+                                  _seenGiftConfettiIds.add(msg.id);
+                                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                                    _triggerGiftConfetti();
+                                  });
+                                }
                                 cardWidget = TelegramMessageEntrance(
                                   key: ValueKey('entrance_${msg.id}'),
                                   isMe: isMe,
@@ -1135,6 +1165,18 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                 left: 14,
                 right: 14,
                 child: _buildPinnedMessageBar(pinnedMessage),
+              ),
+
+            if (_showConfetti)
+              Positioned.fill(
+                child: TelegramConfettiOverlay(
+                  key: ValueKey('gift_confetti_$_confettiKey'),
+                  onCompleted: () {
+                    if (mounted) {
+                      setState(() => _showConfetti = false);
+                    }
+                  },
+                ),
               ),
           ],
         ),
@@ -5245,10 +5287,14 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
 
             const SizedBox(height: 10),
 
-            // 2. Ultra-rounded Frosted Glass Card
-            Container(
-              width: 240,
-              padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+            // 2. Ultra-rounded Frosted Glass Card with blurred background
+            ClipRRect(
+              borderRadius: BorderRadius.circular(30),
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                child: Container(
+                  width: 240,
+                  padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
                   decoration: userGift.isUpgraded
                       ? GiftVisuals.getBackdropDecoration(
                           backdropName: userGift.backdropName,
@@ -5258,7 +5304,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                           borderRadius: BorderRadius.circular(30),
                         )
                       : BoxDecoration(
-                          color: const Color(0x1AFFFFFF), // Transparent glass
+                          color: const Color(0x521A1B24), // Frosted dark glass over blur
                           borderRadius: BorderRadius.circular(30),
                           border: Border.all(
                             color: const Color(0x38FFFFFF),
@@ -5266,7 +5312,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                           ),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withOpacity(0.2),
+                              color: Colors.black.withOpacity(0.22),
                               blurRadius: 20,
                               offset: const Offset(0, 8),
                             ),
@@ -5419,6 +5465,8 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                       ],
                     ),
                   ),
+                ),
+              ),
 
                   // 3. Reactions badge directly under the gift card!
                   Padding(
@@ -5822,6 +5870,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
           chat: widget.chat,
           recipientId: widget.chat.participantId ?? widget.chat.id,
           recipientUsername: widget.chat.username,
+          onGiftSent: (_) => _triggerGiftConfetti(),
         );
       },
     );
