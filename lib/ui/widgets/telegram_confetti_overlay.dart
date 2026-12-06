@@ -32,14 +32,14 @@ class _TelegramConfettiOverlayState extends State<TelegramConfettiOverlay>
     final rng = math.Random();
     _pieces = List.generate(72, (i) {
       final angle = -math.pi / 2 + (rng.nextDouble() - 0.5) * math.pi * 1.1;
-      final speed = 260.0 + rng.nextDouble() * 440.0;
+      final speed = 160.0 + rng.nextDouble() * 260.0;
       return _ConfettiPiece(
         startX: 0.2 + rng.nextDouble() * 0.6,
-        startY: 0.38 + rng.nextDouble() * 0.16,
+        startY: 0.36 + rng.nextDouble() * 0.16,
         vx: math.cos(angle) * speed,
-        vy: math.sin(angle) * speed - 120.0,
+        vy: math.sin(angle) * speed - 60.0,
         rotation: rng.nextDouble() * math.pi * 2,
-        rotSpeed: (rng.nextDouble() - 0.5) * 14.0,
+        rotSpeed: (rng.nextDouble() - 0.5) * 8.0,
         width: 6.0 + rng.nextDouble() * 6.0,
         height: 4.0 + rng.nextDouble() * 5.0,
         color: _colors[i % _colors.length],
@@ -49,7 +49,7 @@ class _TelegramConfettiOverlayState extends State<TelegramConfettiOverlay>
 
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 2200),
+      duration: const Duration(milliseconds: 3400),
     )
       ..addStatusListener((status) {
         if (status == AnimationStatus.completed) {
@@ -118,12 +118,12 @@ class _ConfettiPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final t = progress * 2.2; // seconds
-    const gravity = 520.0;
+    final t = progress * 3.4; // seconds
+    const gravity = 250.0;
     final fade = progress > 0.72 ? (1.0 - (progress - 0.72) / 0.28).clamp(0.0, 1.0) : 1.0;
 
     for (final p in pieces) {
-      final x = p.startX * size.width + p.vx * t * 0.75;
+      final x = p.startX * size.width + p.vx * t * 0.65;
       final y = p.startY * size.height + p.vy * t + 0.5 * gravity * t * t;
       if (y > size.height + 30) continue;
 
@@ -150,3 +150,4 @@ class _ConfettiPainter extends CustomPainter {
   bool shouldRepaint(covariant _ConfettiPainter oldDelegate) =>
       oldDelegate.progress != progress;
 }
+
