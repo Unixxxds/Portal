@@ -571,7 +571,7 @@ class ApiService {
   // Переключение закрепления чата на сервере
   Future<bool> togglePinChat(int chatId) async {
     try {
-      final response = await _dio.post('/api/chats/$chatId/pin');
+      final response = await _dio.post('/api/chats/$chatId/pin-chat');
       return response.statusCode == 200;
     } catch (e) {
       debugPrint('ApiService.togglePinChat error: $e');
