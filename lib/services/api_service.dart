@@ -1325,5 +1325,55 @@ class ApiService {
       return null;
     }
   }
+
+  // ==================== USER STORIES ====================
+
+  Future<Map<String, dynamic>> createStory({
+    required File imageFile,
+    String caption = '',
+  }) async {
+    final mediaUrl = await uploadPhoto(imageFile);
+    try {
+      final res = await _dio.post(
+        '/api/stories',
+        data: {
+          'mediaUrl': mediaUrl,
+          'caption': caption.trim(),
+        },
+      );
+      if (res.data is Map<String, dynamic>) {
+        return res.data as Map<String, dynamic>;
+      }
+      return {'success': true};
+    } on DioException catch (e) {
+      final msg = e.response?.data is Map
+          ? (e.response!.data['error'] ?? e.response!.data['message'] ?? e.message)
+          : e.message;
+      throw Exception(msg ?? 'Не удалось опубликовать историю');
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> getUserStories(int userId) async {
+    try {
+      final res = await _dio.get('/api/users/$userId/stories');
+      if (res.data is Map && res.data['stories'] is List) {
+        return List<Map<String, dynamic>>.from(
+          (res.data['stories'] as List).map((e) => Map<String, dynamic>.from(e as Map)),
+        );
+      }
+      return [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<bool> deleteStory(int storyId) async {
+    try {
+      final res = await _dio.delete('/api/stories/$storyId');
+      return res.statusCode == 200;
+    } catch (_) {
+      return false;
+    }
+  }
 }
 

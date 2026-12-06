@@ -26,6 +26,7 @@ import '../widgets/telegram_chat_route.dart';
 import 'chat_screen.dart';
 import '../../models/profile_color_theme.dart';
 import 'edit_profile_screen.dart';
+import 'story_viewer_screen.dart';
 
 class UserProfileScreen extends StatefulWidget {
   final Chat chat;
@@ -44,6 +45,7 @@ class UserProfileScreen extends StatefulWidget {
 class _UserProfileScreenState extends State<UserProfileScreen> with SingleTickerProviderStateMixin {
   User? _userProfile;
   List<UserGift> _userGifts = [];
+  List<Map<String, dynamic>> _userStories = [];
   bool _isLoadingGifts = false;
   Chat? _pinnedChannel;
   int? _resolvedChannelId;
@@ -82,6 +84,36 @@ class _UserProfileScreenState extends State<UserProfileScreen> with SingleTicker
 
     _loadProfile();
     _loadGifts();
+    _loadStories();
+  }
+
+  Future<void> _loadStories({int? targetId}) async {
+    final targetUserId = (targetId != null && targetId > 0)
+        ? targetId
+        : ((_userProfile?.id != null && _userProfile!.id > 0)
+            ? _userProfile!.id
+            : widget.chat.participantId);
+    if (targetUserId == null || targetUserId <= 0) return;
+
+    final list = await ApiService.instance.getUserStories(targetUserId);
+    if (!mounted) return;
+    setState(() => _userStories = list);
+  }
+
+  Future<void> _openStories(String displayName, String avatarUrl, String verification) async {
+    if (_userStories.isEmpty) return;
+    HapticFeedback.lightImpact();
+    await Navigator.of(context, rootNavigator: true).push(
+      MaterialPageRoute(
+        builder: (_) => StoryViewerScreen(
+          stories: _userStories,
+          userName: displayName,
+          userAvatar: avatarUrl,
+          verification: verification,
+        ),
+      ),
+    );
+    if (mounted) _loadStories();
   }
 
   @override
@@ -802,21 +834,57 @@ class _UserProfileScreenState extends State<UserProfileScreen> with SingleTicker
                               ownerAvatar: avatarUrl,
                             );
                           },
-                          child: Hero(
-                            tag: 'user_avatar_${widget.chat.id}',
-                            flightShuttleBuilder: (flightContext, animation, flightDirection, fromHeroContext, toHeroContext) {
-                              return Material(
-                                color: Colors.transparent,
-                                child: toHeroContext.widget,
-                              );
-                            },
-                            child: AvatarWidget(
-                              avatarUrl: avatarUrl,
-                              title: displayName,
-                              size: 88,
-                              isOnline: false,
-                              isSaved: chat.isSaved,
-                              isBot: isBot,
+                          child: GestureDetector(
+                            onTap: _userStories.isNotEmpty
+                                ? () => _openStories(
+                                      displayName,
+                                      avatarUrl,
+                                      _userProfile?.effectiveVerification ?? chat.effectiveVerification,
+                                    )
+                                : null,
+                            child: Container(
+                              padding: _userStories.isNotEmpty ? const EdgeInsets.all(3.0) : EdgeInsets.zero,
+                              decoration: _userStories.isNotEmpty
+                                  ? const BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      gradient: LinearGradient(
+                                        begin: Alignment.bottomLeft,
+                                        end: Alignment.topRight,
+                                        colors: [
+                                          Color(0xFF2979FF),
+                                          Color(0xFF00C6FF),
+                                          Color(0xFF34E89E),
+                                          Color(0xFF2CE668),
+                                        ],
+                                      ),
+                                    )
+                                  : null,
+                              child: Container(
+                                padding: _userStories.isNotEmpty ? const EdgeInsets.all(2.5) : EdgeInsets.zero,
+                                decoration: _userStories.isNotEmpty
+                                    ? const BoxDecoration(
+                                        color: Color(0xFF0C0C0E),
+                                        shape: BoxShape.circle,
+                                      )
+                                    : null,
+                                child: Hero(
+                                  tag: 'user_avatar_${widget.chat.id}',
+                                  flightShuttleBuilder: (flightContext, animation, flightDirection, fromHeroContext, toHeroContext) {
+                                    return Material(
+                                      color: Colors.transparent,
+                                      child: toHeroContext.widget,
+                                    );
+                                  },
+                                  child: AvatarWidget(
+                                    avatarUrl: avatarUrl,
+                                    title: displayName,
+                                    size: 88,
+                                    isOnline: false,
+                                    isSaved: chat.isSaved,
+                                    isBot: isBot,
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
                         ),

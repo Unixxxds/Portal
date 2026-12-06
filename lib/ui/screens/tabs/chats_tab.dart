@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../../../models/chat.dart';
 import '../../../providers/auth_provider.dart';
@@ -16,6 +18,7 @@ import '../chat_screen.dart';
 import '../chat_search_screen.dart';
 import '../create_channel_screen.dart';
 import '../create_group_screen.dart';
+import '../story_composer_screen.dart';
 import '../../widgets/group_join_dialog.dart';
 
 class ChatsTab extends StatefulWidget {
@@ -50,8 +53,13 @@ class _ChatsTabState extends State<ChatsTab> with SingleTickerProviderStateMixin
     );
   }
 
+  final GlobalKey _storyBtnKey = GlobalKey();
+  OverlayEntry? _premiumTipEntry;
+
   @override
   void dispose() {
+    _premiumTipEntry?.remove();
+    _premiumTipEntry = null;
     _shimmerController.dispose();
     _debounceTimer?.cancel();
     _searchController.dispose();
@@ -651,7 +659,14 @@ class _ChatsTabState extends State<ChatsTab> with SingleTickerProviderStateMixin
                     ),
                     Align(
                       alignment: Alignment.centerRight,
-                      child: _buildCreateMenuButton(context),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _buildStoryButton(context),
+                          const SizedBox(width: 8),
+                          _buildCreateMenuButton(context),
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -1127,6 +1142,130 @@ class _ChatsTabState extends State<ChatsTab> with SingleTickerProviderStateMixin
             color: const Color(0x1AFFFFFF),
           ),
         ],
+      ),
+    );
+  }
+
+  void _showPremiumStoryTip() {
+    _premiumTipEntry?.remove();
+    _premiumTipEntry = null;
+
+    final box = _storyBtnKey.currentContext?.findRenderObject() as RenderBox?;
+    final overlay = Overlay.of(context);
+    if (box == null) return;
+
+    final pos = box.localToGlobal(Offset.zero);
+    final entry = OverlayEntry(
+      builder: (ctx) => Positioned(
+        top: pos.dy + box.size.height + 8,
+        right: 16,
+        child: Material(
+          color: Colors.transparent,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+            decoration: BoxDecoration(
+              color: const Color(0xF01C1C22),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0x28FFFFFF), width: 1.0),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.45),
+                  blurRadius: 14,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.star_rounded, color: Color(0xFF0A84FF), size: 17),
+                SizedBox(width: 6),
+                Text(
+                  'Выкладывать истории можно только с Portal Premium',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w500,
+                    fontFamily: AppTheme.fontText,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    _premiumTipEntry = entry;
+    overlay.insert(entry);
+    Future.delayed(const Duration(milliseconds: 2400), () {
+      if (_premiumTipEntry == entry) {
+        entry.remove();
+        _premiumTipEntry = null;
+      }
+    });
+  }
+
+  Future<void> _handleStoryTap(BuildContext context) async {
+    HapticFeedback.lightImpact();
+    final isPremium = context.read<AuthProvider>().currentUser?.isPremium ?? false;
+    if (!isPremium) {
+      _showPremiumStoryTip();
+      return;
+    }
+
+    try {
+      final picked = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 90,
+      );
+      if (picked == null || !mounted) return;
+      final published = await Navigator.of(context, rootNavigator: true).push<bool>(
+        MaterialPageRoute(
+          builder: (_) => StoryComposerScreen(imageFile: File(picked.path)),
+        ),
+      );
+      if (published == true && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('История опубликована'),
+            behavior: SnackBarBehavior.floating,
+            duration: Duration(seconds: 2),
+          ),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Не удалось выбрать фото: $e')),
+      );
+    }
+  }
+
+  Widget _buildStoryButton(BuildContext context) {
+    return GestureDetector(
+      key: _storyBtnKey,
+      onTap: () => _handleStoryTap(context),
+      child: Container(
+        width: 32,
+        height: 32,
+        decoration: BoxDecoration(
+          color: const Color(0xFF1F1F26),
+          shape: BoxShape.circle,
+          border: Border.all(color: const Color(0x26FFFFFF), width: 1.0),
+        ),
+        child: Center(
+          child: Image.asset(
+            'lib/assets/history.png',
+            width: 18,
+            height: 18,
+            fit: BoxFit.contain,
+            errorBuilder: (_, __, ___) => const Icon(
+              Icons.history_toggle_off_rounded,
+              color: Colors.white,
+              size: 18,
+            ),
+          ),
+        ),
       ),
     );
   }
