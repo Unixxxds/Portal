@@ -256,6 +256,22 @@ class _UserProfileScreenState extends State<UserProfileScreen> with SingleTicker
       if (fromProvider.lastMessageText.isEmpty) {
         _fetchLatestChannelPost(channelId);
       }
+      if (fromProvider.subscribersCount <= 0) {
+        final fresh = await ApiService.instance.getChannel(channelId);
+        if (fresh != null && mounted) {
+          final freshCount = fresh['subscribers_count'] is int
+              ? fresh['subscribers_count'] as int
+              : int.tryParse(fresh['subscribers_count']?.toString() ?? '') ?? 0;
+          final updated = fromProvider.copyWith(
+            subscribersCount: freshCount,
+            title: fresh['title']?.toString() ?? fromProvider.title,
+            avatar: fresh['avatar']?.toString() ?? fromProvider.avatar,
+            verification: fresh['verification']?.toString() ?? fromProvider.verification,
+          );
+          setState(() => _pinnedChannel = updated);
+          chatProv.addOrUpdateChat(updated);
+        }
+      }
       return;
     }
 
@@ -271,11 +287,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> with SingleTicker
       final lastText = lastMsg?['text']?.toString() ?? cachedChat?.lastMessageText ?? '';
       final lastTime = lastMsg?['created_at']?.toString() ?? lastMsg?['time']?.toString() ?? cachedChat?.lastMessageTime ?? '';
 
-      final results = await ApiService.instance.searchUsers(channelId.toString());
-      final match = results.where((item) {
-        final id = item['chat_id'] ?? item['id'];
-        return id != null && id.toString() == channelId.toString();
-      }).firstOrNull;
+      final match = await ApiService.instance.getChannel(channelId);
 
       if (match != null && mounted) {
         final channelChat = Chat(
@@ -408,6 +420,8 @@ class _UserProfileScreenState extends State<UserProfileScreen> with SingleTicker
         return '📷 Фотография';
       }
     }
+    if (trimmed.startsWith('[PORTAL_GIVEAWAY]:') || trimmed.contains('[PORTAL_GIVEAWAY]:')) return 'Розыгрыш';
+    if (trimmed.startsWith('[PORTAL_GIFT]:') || trimmed.contains('[PORTAL_GIFT]:')) return 'Подарок';
     if (trimmed.startsWith('[PORTAL_STICKER]:')) return 'Стикер';
     if (trimmed.startsWith('[PORTAL_VOICE]:')) return '🎤 Голосовое сообщение';
     return trimmed;

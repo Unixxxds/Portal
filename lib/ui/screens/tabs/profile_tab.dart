@@ -797,6 +797,8 @@ class _ProfileTabState extends State<ProfileTab> {
         return '📷 Фотография';
       }
     }
+    if (trimmed.startsWith('[PORTAL_GIVEAWAY]:') || trimmed.contains('[PORTAL_GIVEAWAY]:')) return 'Розыгрыш';
+    if (trimmed.startsWith('[PORTAL_GIFT]:') || trimmed.contains('[PORTAL_GIFT]:')) return 'Подарок';
     if (trimmed.startsWith('[PORTAL_STICKER]:')) return 'Стикер';
     if (trimmed.startsWith('[PORTAL_VOICE]:')) return '🎤 Голосовое сообщение';
     return trimmed;
