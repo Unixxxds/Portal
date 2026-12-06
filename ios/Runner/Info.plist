@@ -56,5 +56,18 @@
 	<string>Portal требует доступ к камере для съёмки фото, видео и сканирования QR-кодов.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Portal требует доступ к микрофону для голосовых сообщений.</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>ru.portalmsg.app</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>portal</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

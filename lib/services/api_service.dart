@@ -1311,5 +1311,19 @@ class ApiService {
       throw Exception(msg ?? 'Не удалось принять участие');
     }
   }
+
+  Future<Map<String, dynamic>?> resolvePublicUsername(String username) async {
+    try {
+      final clean = username.trim().replaceFirst(RegExp(r'^@+'), '');
+      if (clean.isEmpty) return null;
+      final res = await _dio.get('/api/public/resolve/${Uri.encodeComponent(clean)}');
+      if (res.data is Map && res.data['found'] == true) {
+        return Map<String, dynamic>.from(res.data as Map);
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
 }
 

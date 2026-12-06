@@ -3,18 +3,24 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'core/constants.dart';
+import 'models/chat.dart';
 import 'providers/auth_provider.dart';
 import 'providers/chat_provider.dart';
+import 'services/api_service.dart';
 import 'services/media_cache_service.dart';
 import 'services/optimization_service.dart';
 import 'services/push_notification_service.dart';
 import 'ui/theme.dart';
+import 'ui/screens/chat_screen.dart';
 import 'ui/screens/login_screen.dart';
 import 'ui/screens/main_screen.dart';
+import 'ui/screens/user_profile_screen.dart';
 import 'ui/widgets/force_update_modal.dart';
+import 'ui/widgets/telegram_chat_route.dart';
 
 final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
 
@@ -64,13 +70,109 @@ class AuthGate extends StatefulWidget {
 }
 
 class _AuthGateState extends State<AuthGate> {
+  static const MethodChannel _deepLinkChannel = MethodChannel('portal/deeplink');
   bool _askedPermission = false;
   bool _updateDialogShown = false;
+  String? _pendingDeepLink;
 
   @override
   void initState() {
     super.initState();
     _checkForAppUpdate();
+    _initDeepLinks();
+  }
+
+  Future<void> _initDeepLinks() async {
+    if (kIsWeb || !Platform.isAndroid) return;
+    _deepLinkChannel.setMethodCallHandler((call) async {
+      if (call.method == 'onLink' && call.arguments is String) {
+        _handleIncomingDeepLink(call.arguments as String);
+      }
+    });
+    try {
+      final initial = await _deepLinkChannel.invokeMethod<String>('getInitialLink');
+      if (initial != null && initial.isNotEmpty) {
+        _handleIncomingDeepLink(initial);
+      }
+    } catch (_) {}
+  }
+
+  void _handleIncomingDeepLink(String rawUrl) {
+    if (!mounted) return;
+    final auth = context.read<AuthProvider>();
+    if (auth.status != AuthStatus.authenticated) {
+      _pendingDeepLink = rawUrl;
+      return;
+    }
+    _openDeepLink(rawUrl);
+  }
+
+  void _consumePendingDeepLink() {
+    final pending = _pendingDeepLink;
+    if (pending == null || pending.isEmpty) return;
+    _pendingDeepLink = null;
+    _openDeepLink(pending);
+  }
+
+  Future<void> _openDeepLink(String rawUrl) async {
+    try {
+      final uri = Uri.tryParse(rawUrl);
+      if (uri == null) return;
+
+      String username = (uri.queryParameters['username'] ?? uri.queryParameters['u'] ?? '').trim();
+      if (username.isEmpty && uri.pathSegments.isNotEmpty) {
+        username = uri.pathSegments.first.trim();
+      }
+      username = username.replaceFirst(RegExp(r'^@+'), '');
+      if (username.isEmpty) return;
+
+      final resolved = await ApiService.instance.resolvePublicUsername(username);
+      if (!mounted || resolved == null || resolved['entity'] is! Map) return;
+
+      final type = resolved['type']?.toString() ?? 'user';
+      final entity = Map<String, dynamic>.from(resolved['entity'] as Map);
+      final nav = rootNavigatorKey.currentState;
+      if (nav == null) return;
+
+      if (type == 'channel') {
+        final chatId = (entity['chat_id'] as num?)?.toInt() ?? 0;
+        if (chatId <= 0) return;
+        final fresh = await ApiService.instance.getChannel(chatId);
+        if (!mounted) return;
+        final chat = Chat(
+          id: chatId,
+          title: (fresh?['title'] ?? entity['title'] ?? username).toString(),
+          username: (fresh?['username'] ?? entity['username'] ?? username).toString(),
+          avatar: (fresh?['avatar'] ?? entity['avatar'] ?? '').toString(),
+          type: 'channel',
+          isChannel: true,
+          isSubscribed: fresh?['is_subscribed'] == true || fresh?['is_subscribed'] == 1,
+          subscribersCount: (fresh?['subscribers_count'] as num?)?.toInt() ??
+              (entity['subscribers_count'] as num?)?.toInt() ??
+              0,
+          verification: (fresh?['verification'] ?? entity['verification'] ?? 'none').toString(),
+        );
+        nav.push(TelegramChatRoute(builder: (_) => ChatScreen(chat: chat)));
+      } else {
+        final userId = (entity['id'] as num?)?.toInt() ?? 0;
+        if (userId <= 0) return;
+        final first = (entity['first_name'] ?? '').toString();
+        final last = (entity['last_name'] ?? '').toString();
+        final fullName = '$first $last'.trim();
+        final uname = (entity['username'] ?? username).toString();
+        final chat = Chat(
+          id: 0,
+          participantId: userId,
+          title: fullName.isNotEmpty ? fullName : '@$uname',
+          username: uname,
+          avatar: (entity['avatar'] ?? '').toString(),
+          type: 'direct',
+          verification: (entity['verification'] ?? 'none').toString(),
+          isPremium: entity['is_premium'] == true,
+        );
+        nav.push(TelegramChatRoute(builder: (_) => UserProfileScreen(chat: chat)));
+      }
+    } catch (_) {}
   }
 
   Future<void> _checkForAppUpdate() async {
@@ -158,8 +260,10 @@ class _AuthGateState extends State<AuthGate> {
 
       case AuthStatus.authenticated:
         // As requested: prompt user for push notifications as soon as they enter the app!
-        WidgetsBinding.instance
-            .addPostFrameCallback((_) => _checkAndRequestPush());
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _checkAndRequestPush();
+          _consumePendingDeepLink();
+        });
         return const MainScreen();
 
       case AuthStatus.unauthenticated:
