@@ -241,7 +241,7 @@ class SettingsTab extends StatelessWidget {
                 icon: Icons.info_rounded,
                 iconBg: const Color(0xFF8E8E93), // iOS System Grey
                 title: 'Portal Mobile',
-                trailingText: 'v1.0.5 (Build 6)',
+                trailingText: 'v1.0.6 (Build 7)',
                 onTap: () {},
               ),
               _buildSettingTile(
