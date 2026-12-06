@@ -888,6 +888,7 @@ class ChatProvider with ChangeNotifier {
     int chatId, {
     required File voiceFile,
     required int durationSec,
+    List<int>? waveform,
     int? replyToMessageId,
   }) async {
     final currentUserId = await SecureStorageService.instance.getCurrentUserId() ?? 0;
@@ -898,6 +899,7 @@ class ChatProvider with ChangeNotifier {
       'url': voiceFile.path,
       'localPath': voiceFile.path,
       'duration': durationSec,
+      if (waveform != null && waveform.isNotEmpty) 'waveform': waveform,
     })}';
 
     final optimisticMsg = Message(
@@ -923,6 +925,7 @@ class ChatProvider with ChangeNotifier {
       final serverPayload = '[PORTAL_VOICE]:${jsonEncode({
         'url': uploadedUrl,
         'duration': durationSec,
+        if (waveform != null && waveform.isNotEmpty) 'waveform': waveform,
       })}';
 
       final res = await ApiService.instance.sendMessage(

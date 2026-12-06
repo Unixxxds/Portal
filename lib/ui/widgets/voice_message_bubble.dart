@@ -60,21 +60,21 @@ class _VoiceMessageBubbleState extends State<VoiceMessageBubble> {
   String _audioUrl = '';
   int _declaredDurationSec = 0;
 
-  // 30 waveform bar heights (normalized 0.15 - 1.0)
-  late final List<double> _waveformHeights;
+  // 28 waveform bar heights (normalized 0.12 - 1.0)
+  List<double> _waveformHeights = [];
 
   @override
   void initState() {
     super.initState();
     _player = AudioPlayer();
-    _parsePayload();
 
-    // Generate deterministic waveform based on message id for consistent look
+    // Generate smooth fallback waveform based on message id if no real waveform is present
     final seed = widget.message.id.abs();
     _waveformHeights = List.generate(28, (i) {
-      final v = ((seed * (i + 3) * 17) % 85 + 15) / 100.0;
-      return v.clamp(0.2, 1.0);
+      final wave = (0.45 + 0.35 * ((i % 5) / 4.0) + (((seed + i * 7) % 5) * 0.05));
+      return wave.clamp(0.15, 0.95);
     });
+    _parsePayload();
 
     _player.onPlayerStateChanged.listen((state) {
       if (!mounted) return;
@@ -136,6 +136,13 @@ class _VoiceMessageBubbleState extends State<VoiceMessageBubble> {
             : (int.tryParse(map['duration']?.toString() ?? '') ?? 0);
         if (_declaredDurationSec > 0) {
           _duration = Duration(seconds: _declaredDurationSec);
+        }
+        if (map['waveform'] is List && (map['waveform'] as List).isNotEmpty) {
+          final raw = map['waveform'] as List;
+          _waveformHeights = raw.map((e) {
+            final numVal = (e is num) ? e.toDouble() : (double.tryParse(e.toString()) ?? 20.0);
+            return (numVal / 100.0).clamp(0.10, 1.0);
+          }).toList();
         }
       }
     } catch (_) {}

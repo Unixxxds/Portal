@@ -136,6 +136,9 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
   bool _isRecordingVoice = false;
   int _recordElapsedMs = 0;
   Timer? _recordTimer;
+  Timer? _ampTimer;
+  bool _isVoicePaused = false;
+  final List<double> _recordedAmplitudes = [];
   String? _currentRecordingPath;
 
   // Send button and message entrance animations
@@ -392,6 +395,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
     _textFocusNode.dispose();
     _scrollController.dispose();
     _recordTimer?.cancel();
+    _ampTimer?.cancel();
     _highlightTimer?.cancel();
     _audioRecorder.dispose();
     _sendBtnAnimController.dispose();
@@ -648,7 +652,19 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
 
       await _audioRecorder.start(recordConfig, path: filePath);
       _isRecordingVoice = true;
+      _isVoicePaused = false;
       _recordElapsedMs = 0;
+      _recordedAmplitudes.clear();
+      _ampTimer?.cancel();
+      _ampTimer = Timer.periodic(const Duration(milliseconds: 90), (_) async {
+        if (!_isRecordingVoice || _isVoicePaused) return;
+        try {
+          final amp = await _audioRecorder.getAmplitude();
+          // amp.current is in dBFS (typically -60.0 to 0.0)
+          final norm = ((amp.current + 50.0) / 45.0).clamp(0.08, 1.0);
+          _recordedAmplitudes.add(norm);
+        } catch (_) {}
+      });
       return true;
     } catch (e) {
       debugPrint('Error starting voice recording: $e');
@@ -658,6 +674,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
 
   Future<void> _pauseVoiceRecording() async {
     try {
+      _isVoicePaused = true;
       await _audioRecorder.pause();
     } catch (e) {
       debugPrint('Error pausing voice recording: $e');
@@ -666,10 +683,30 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
 
   Future<void> _resumeVoiceRecording() async {
     try {
+      _isVoicePaused = false;
       await _audioRecorder.resume();
     } catch (e) {
       debugPrint('Error resuming voice recording: $e');
     }
+  }
+
+  List<int> _resampleWaveform(List<double> samples, {int targetCount = 28}) {
+    if (samples.isEmpty) return [];
+    final out = <int>[];
+    for (int i = 0; i < targetCount; i++) {
+      final start = (i * samples.length) ~/ targetCount;
+      final end = (((i + 1) * samples.length) / targetCount).ceil().clamp(start + 1, samples.length);
+      double peak = 0.0;
+      double sum = 0.0;
+      for (int j = start; j < end; j++) {
+        if (samples[j] > peak) peak = samples[j];
+        sum += samples[j];
+      }
+      final avg = sum / (end - start);
+      final blended = (peak * 0.65 + avg * 0.35).clamp(0.08, 1.0);
+      out.add((blended * 100).round().clamp(8, 100));
+    }
+    return out;
   }
 
   Future<void> _stopVoiceRecording({required bool send, int? elapsedMs}) async {
@@ -680,8 +717,13 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
 
     _recordTimer?.cancel();
     _recordTimer = null;
+    _ampTimer?.cancel();
+    _ampTimer = null;
 
+    final waveform = _resampleWaveform(_recordedAmplitudes);
+    _recordedAmplitudes.clear();
     _isRecordingVoice = false;
+    _isVoicePaused = false;
     _recordElapsedMs = 0;
 
     HapticFeedback.lightImpact();
@@ -723,6 +765,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
           widget.chat.id,
           voiceFile: file,
           durationSec: durationSec,
+          waveform: waveform.isNotEmpty ? waveform : null,
           replyToMessageId: replyId,
         );
       }
@@ -2369,6 +2412,23 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
       }
     } else if (cleanText.startsWith('[PORTAL_STICKER]:')) {
       cleanText = 'Стикер';
+    } else if (cleanText.startsWith('[PORTAL_VOICE]:')) {
+      try {
+        final jsonStr = cleanText.substring('[PORTAL_VOICE]:'.length).trim();
+        final map = jsonDecode(jsonStr) as Map<String, dynamic>;
+        final sec = (map['duration'] is int)
+            ? map['duration'] as int
+            : (int.tryParse(map['duration']?.toString() ?? '') ?? 0);
+        final m = sec ~/ 60;
+        final s = (sec % 60).toString().padLeft(2, '0');
+        cleanText = '🎤 Голосовое сообщение ($m:$s)';
+      } catch (_) {
+        cleanText = '🎤 Голосовое сообщение';
+      }
+      copyText = null;
+    } else if (cleanText.startsWith('[PORTAL_GIVEAWAY]:')) {
+      cleanText = '🎁 Розыгрыш призов';
+      copyText = null;
     }
 
     final screenSize = MediaQuery.of(context).size;
@@ -2968,13 +3028,26 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
       return _buildPortalPhotoBubble(effectiveMsg, isMe, forwardedInfo: fwd);
     }
     if (effectiveMsg.text.trim().startsWith('[PORTAL_VOICE]:')) {
-      return VoiceMessageBubble(
-        message: effectiveMsg,
-        isMe: isMe,
-        onLongPress: () => _showMessageContextMenu(msg),
-        onCancel: msg.isPending
-            ? () => context.read<ChatProvider>().cancelPendingMessage(widget.chat.id, msg.id)
-            : null,
+      return Builder(
+        builder: (voiceCtx) {
+          final voiceBubble = VoiceMessageBubble(
+            message: effectiveMsg,
+            isMe: isMe,
+            onLongPress: () => _showMessageContextMenu(
+              msg,
+              bubbleContext: voiceCtx,
+              customBubbleWidget: VoiceMessageBubble(
+                message: effectiveMsg,
+                isMe: isMe,
+              ),
+              isMe: isMe,
+            ),
+            onCancel: msg.isPending
+                ? () => context.read<ChatProvider>().cancelPendingMessage(widget.chat.id, msg.id)
+                : null,
+          );
+          return voiceBubble;
+        },
       );
     }
     if (_isPureEmoji(effectiveMsg.text)) {
@@ -3763,6 +3836,23 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
       }
     } else if (cleanText.startsWith('[PORTAL_STICKER]:')) {
       cleanText = 'Стикер';
+    } else if (cleanText.startsWith('[PORTAL_VOICE]:')) {
+      try {
+        final jsonStr = cleanText.substring('[PORTAL_VOICE]:'.length).trim();
+        final map = jsonDecode(jsonStr) as Map<String, dynamic>;
+        final sec = (map['duration'] is int)
+            ? map['duration'] as int
+            : (int.tryParse(map['duration']?.toString() ?? '') ?? 0);
+        final m = sec ~/ 60;
+        final s = (sec % 60).toString().padLeft(2, '0');
+        cleanText = '🎤 Голосовое сообщение ($m:$s)';
+      } catch (_) {
+        cleanText = '🎤 Голосовое сообщение';
+      }
+      copyText = null;
+    } else if (cleanText.startsWith('[PORTAL_GIVEAWAY]:')) {
+      cleanText = '🎁 Розыгрыш призов';
+      copyText = null;
     }
 
     final screenSize = MediaQuery.of(context).size;
