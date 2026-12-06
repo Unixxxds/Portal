@@ -7,6 +7,7 @@ import '../theme.dart';
 import '../../models/chat.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/api_service.dart';
+import '../widgets/telegram_chat_route.dart';
 
 class ChannelGiveawaysScreen extends StatefulWidget {
   final Chat channel;
@@ -39,7 +40,7 @@ class _ChannelGiveawaysScreenState extends State<ChannelGiveawaysScreen> {
 
   Future<void> _openCreateWizard() async {
     final created = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
+      TelegramChatRoute(
         builder: (_) => CreateGiveawayScreen(channel: widget.channel),
       ),
     );

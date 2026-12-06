@@ -7,6 +7,7 @@ import '../../services/api_service.dart';
 import '../screens/chat_screen.dart';
 import '../theme.dart';
 import 'avatar_widget.dart';
+import 'telegram_chat_route.dart';
 
 class GiveawayCardWidget extends StatefulWidget {
   final Map<String, dynamic> initialPayload;
@@ -119,7 +120,7 @@ class _GiveawayCardWidgetState extends State<GiveawayCardWidget> {
     );
 
     Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => ChatScreen(chat: targetChat)),
+      TelegramChatRoute(builder: (_) => ChatScreen(chat: targetChat)),
     );
   }
 

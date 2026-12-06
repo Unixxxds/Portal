@@ -1,5 +1,131 @@
+import 'dart:math' as math;
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+
+/// Interactive swipe-to-back wrapper that drives a [ModalRoute]'s animation
+/// controller smoothly from left-to-right drags, both from anywhere on screens
+/// without competing horizontal gestures and reliably from a 44px left-edge zone.
+class TelegramSwipeBackWrapper extends StatefulWidget {
+  final ModalRoute<dynamic> route;
+  final AnimationController? controller;
+  final Widget child;
+
+  const TelegramSwipeBackWrapper({
+    super.key,
+    required this.route,
+    required this.controller,
+    required this.child,
+  });
+
+  @override
+  State<TelegramSwipeBackWrapper> createState() => _TelegramSwipeBackWrapperState();
+}
+
+class _TelegramSwipeBackWrapperState extends State<TelegramSwipeBackWrapper> {
+  bool _isDragging = false;
+
+  bool get _canSwipe {
+    return widget.controller != null &&
+        widget.route.isCurrent &&
+        !widget.route.isFirst &&
+        widget.route.popDisposition != RoutePopDisposition.doNotPop;
+  }
+
+  void _handleDragStart(DragStartDetails details) {
+    _isDragging = false;
+  }
+
+  void _handleDragUpdate(DragUpdateDetails details) {
+    if (widget.controller == null) return;
+    final primaryDelta = details.primaryDelta ?? 0.0;
+    if (!_isDragging) {
+      if (!_canSwipe || primaryDelta <= 0.5) return;
+      _isDragging = true;
+      widget.route.navigator?.didStartUserGesture();
+    }
+    final width = context.size?.width ?? MediaQuery.of(context).size.width;
+    if (width <= 0) return;
+    final delta = primaryDelta / width;
+    widget.controller!.value = (widget.controller!.value - delta).clamp(0.0, 1.0);
+  }
+
+  void _handleDragEnd(DragEndDetails details) {
+    if (!_isDragging || widget.controller == null) return;
+    _isDragging = false;
+
+    final controller = widget.controller!;
+    final navigator = widget.route.navigator;
+    final velocity = details.primaryVelocity ?? 0.0;
+
+    final bool shouldPop = velocity > 320.0 ||
+        (velocity >= -150.0 && controller.value < 0.62);
+
+    if (shouldPop) {
+      if (navigator != null && navigator.canPop()) {
+        navigator.pop();
+      }
+      navigator?.didStopUserGesture();
+    } else {
+      final double remaining = 1.0 - controller.value;
+      final int ms = math.max(120, (remaining * 260).round());
+      controller
+          .animateTo(
+            1.0,
+            duration: Duration(milliseconds: ms),
+            curve: Curves.easeOutCubic,
+          )
+          .whenComplete(() {
+        navigator?.didStopUserGesture();
+      });
+    }
+  }
+
+  void _handleDragCancel() {
+    if (!_isDragging || widget.controller == null) return;
+    _isDragging = false;
+    final controller = widget.controller!;
+    final navigator = widget.route.navigator;
+    controller
+        .animateTo(
+          1.0,
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+        )
+        .whenComplete(() {
+      navigator?.didStopUserGesture();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      fit: StackFit.passthrough,
+      children: [
+        GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onHorizontalDragStart: _handleDragStart,
+          onHorizontalDragUpdate: _handleDragUpdate,
+          onHorizontalDragEnd: _handleDragEnd,
+          onHorizontalDragCancel: _handleDragCancel,
+          child: widget.child,
+        ),
+        Positioned(
+          left: 0,
+          top: 0,
+          bottom: 0,
+          width: 44,
+          child: GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onHorizontalDragStart: _handleDragStart,
+            onHorizontalDragUpdate: _handleDragUpdate,
+            onHorizontalDragEnd: _handleDragEnd,
+            onHorizontalDragCancel: _handleDragCancel,
+          ),
+        ),
+      ],
+    );
+  }
+}
 
 /// Smooth Telegram-style page route for opening regular chats and channels.
 ///
@@ -7,7 +133,7 @@ import 'package:flutter/material.dart';
 /// - Snappy 290ms cubic transition matching Telegram iOS / Android
 /// - Distinct physical left-edge drop shadow cast onto the underlying chat list
 /// - Parallax shift and subtle dimming on secondary navigation
-/// - Edge swipe-to-back interactive gesture support
+/// - Interactive swipe-to-back gesture support
 class TelegramChatRoute<T> extends CupertinoPageRoute<T> {
   TelegramChatRoute({
     required super.builder,
@@ -20,7 +146,7 @@ class TelegramChatRoute<T> extends CupertinoPageRoute<T> {
   Duration get transitionDuration => const Duration(milliseconds: 290);
 
   @override
-  Duration get reverseTransitionDuration => const Duration(milliseconds: 250);
+  Duration get reverseTransitionDuration => const Duration(milliseconds: 260);
 
   @override
   Widget buildTransitions(
@@ -44,17 +170,22 @@ class TelegramChatRoute<T> extends CupertinoPageRoute<T> {
       end: 0.20,
     ).animate(secondaryAnimation);
 
-    // Primary entry transition: slide from right with Telegram ease-out curve
+    // Primary entry/exit transition: linear during user gesture, cubic otherwise
+    final bool isGesture = navigator?.userGestureInProgress ?? false;
     final primarySlideAnim = Tween<Offset>(
       begin: const Offset(1.0, 0.0),
       end: Offset.zero,
-    ).animate(CurvedAnimation(
-      parent: animation,
-      curve: const Cubic(0.2, 0.0, 0.0, 1.0),
-      reverseCurve: Curves.easeInCubic,
-    ));
+    ).animate(
+      isGesture
+          ? animation
+          : CurvedAnimation(
+              parent: animation,
+              curve: const Cubic(0.2, 0.0, 0.0, 1.0),
+              reverseCurve: Curves.easeOutCubic,
+            ),
+    );
 
-    // Shadow on the left edge of the opening chat
+    // Shadow on the left edge of the opening/closing screen
     final shadowAnim = Tween<double>(
       begin: 0.0,
       end: 1.0,
@@ -75,7 +206,7 @@ class TelegramChatRoute<T> extends CupertinoPageRoute<T> {
                 position: primarySlideAnim,
                 child: AnimatedBuilder(
                   animation: shadowAnim,
-                  builder: (context, child) {
+                  builder: (context, innerChild) {
                     return Container(
                       decoration: BoxDecoration(
                         boxShadow: [
@@ -87,10 +218,14 @@ class TelegramChatRoute<T> extends CupertinoPageRoute<T> {
                           ),
                         ],
                       ),
-                      child: child,
+                      child: innerChild,
                     );
                   },
-                  child: child,
+                  child: TelegramSwipeBackWrapper(
+                    route: this,
+                    controller: controller,
+                    child: child,
+                  ),
                 ),
               ),
               if (secondaryDimAnim.value > 0.0)
@@ -108,4 +243,3 @@ class TelegramChatRoute<T> extends CupertinoPageRoute<T> {
     );
   }
 }
-

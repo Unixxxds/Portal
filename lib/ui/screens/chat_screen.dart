@@ -2218,7 +2218,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                 onTap: () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(
+                    TelegramChatRoute(
                       builder: (context) => PostCommentsScreen(
                         channel: widget.chat,
                         post: msg,

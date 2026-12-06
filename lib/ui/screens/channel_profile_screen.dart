@@ -19,6 +19,7 @@ import '../../services/media_cache_service.dart';
 import '../widgets/avatar_widget.dart';
 import '../widgets/badges.dart';
 import '../widgets/fullscreen_gallery_viewer.dart';
+import '../widgets/telegram_chat_route.dart';
 import '../widgets/telegram_profile_route.dart';
 import '../../core/user_activity_helper.dart';
 import 'edit_channel_screen.dart';
@@ -328,7 +329,7 @@ class _ChannelProfileScreenState extends State<ChannelProfileScreen> {
 
   Future<void> _openEditScreen() async {
     final result = await Navigator.of(context).push<Chat>(
-      MaterialPageRoute(
+      TelegramChatRoute(
         builder: (_) => EditChannelScreen(chat: _currentChat),
       ),
     );
@@ -703,7 +704,7 @@ class _ChannelProfileScreenState extends State<ChannelProfileScreen> {
                               trailingText: '>',
                               onTap: () {
                                 Navigator.of(context).push(
-                                  MaterialPageRoute(
+                                  TelegramChatRoute(
                                     builder: (_) => ChannelGiveawaysScreen(channel: _currentChat),
                                   ),
                                 );
