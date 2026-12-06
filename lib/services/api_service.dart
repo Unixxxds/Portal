@@ -526,9 +526,15 @@ class ApiService {
         return Map<String, dynamic>.from(res.data);
       }
       return null;
+    } on DioException catch (e) {
+      final msg = e.response?.data is Map
+          ? (e.response!.data['error'] ?? e.response!.data['message'] ?? e.message)
+          : e.message;
+      debugPrint('Error upgrading gift: $msg');
+      return {'success': false, 'error': msg?.toString() ?? 'Ошибка улучшения подарка'};
     } catch (e) {
       debugPrint('Error upgrading gift: $e');
-      return null;
+      return {'success': false, 'error': 'Ошибка улучшения подарка'};
     }
   }
 

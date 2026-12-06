@@ -2,8 +2,10 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:lottie/lottie.dart';
+import 'package:provider/provider.dart';
 import '../../core/constants.dart';
 import '../../models/user_gift.dart';
+import '../../providers/auth_provider.dart';
 import '../../services/api_service.dart';
 import '../../data/database_helper.dart';
 import '../theme.dart';
@@ -132,8 +134,27 @@ class _GiftDetailModalState extends State<GiftDetailModal> with TickerProviderSt
     return 1.0 - math.pow(1.0 - t, power);
   }
 
-  void _startUpgrade() {
-    if (_isSpinning || _currentGift.isUpgraded) return;
+  bool _isSubmittingUpgrade = false;
+
+  Future<void> _startUpgrade() async {
+    if (_isSpinning || _isSubmittingUpgrade || _currentGift.isUpgraded || _currentGift.isStandardGift) return;
+
+    final auth = context.read<AuthProvider>();
+    final currentUserId = auth.currentUser?.id ?? 0;
+    if (currentUserId <= 0 || currentUserId != _currentGift.userId) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Только владелец подарка может его улучшить')),
+      );
+      return;
+    }
+
+    final sparks = auth.currentUser?.sparks ?? 0;
+    if (sparks < 1000) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Недостаточно Sparks для улучшения. Нужно 1000, у вас: $sparks')),
+      );
+      return;
+    }
 
     final availableModels = GiftVisuals.getModelsForGift(_currentGift);
     if (availableModels.isEmpty) return;
@@ -148,7 +169,6 @@ class _GiftDetailModalState extends State<GiftDetailModal> with TickerProviderSt
 
     // 2. Build model steps (20 steps total, ending with wonModel)
     _modelSteps = [];
-    // Start with current
     _modelSteps.add(GiftModelOption(
       name: _currentGift.giftName,
       file: _currentGift.modelFile,
@@ -172,8 +192,10 @@ class _GiftDetailModalState extends State<GiftDetailModal> with TickerProviderSt
     }
     _bgSteps.add(wonBackdrop); // Final winner
 
-    // 4. Send API upgrade request in background
-    ApiService.instance.upgradeGift(
+    setState(() => _isSubmittingUpgrade = true);
+
+    // 4. Verify & deduct 1000 Sparks on server BEFORE starting animation
+    final res = await ApiService.instance.upgradeGift(
       giftRecordId: _currentGift.id,
       preselected: {
         'model': {
@@ -189,8 +211,21 @@ class _GiftDetailModalState extends State<GiftDetailModal> with TickerProviderSt
       },
     );
 
+    if (!mounted) return;
+    if (res == null || res['success'] != true) {
+      setState(() => _isSubmittingUpgrade = false);
+      final errMsg = (res?['error'] ?? 'Недостаточно Sparks или нет прав для улучшения').toString();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(errMsg)),
+      );
+      return;
+    }
+
+    auth.deductSparks(1000);
+
     // 5. Start animation
     setState(() {
+      _isSubmittingUpgrade = false;
       _isSpinning = true;
       _isFinished = false;
     });
@@ -870,8 +905,10 @@ class _GiftDetailModalState extends State<GiftDetailModal> with TickerProviderSt
 
   // Maximally rounded pill action button with smooth expansion
   Widget _buildBottomButton() {
-    final isSpinning = _isSpinning;
-    final isFinished = _isFinished || _currentGift.isUpgraded || _currentGift.isStandardGift;
+    final currentUserId = context.watch<AuthProvider>().currentUser?.id ?? 0;
+    final isOwner = currentUserId > 0 && currentUserId == _currentGift.userId;
+    final isSpinning = _isSpinning || _isSubmittingUpgrade;
+    final isFinished = _isFinished || _currentGift.isUpgraded || _currentGift.isStandardGift || !isOwner;
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 380),
