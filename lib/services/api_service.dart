@@ -1375,5 +1375,37 @@ class ApiService {
       return false;
     }
   }
+
+  Future<void> recordStoryView(int storyId) async {
+    try {
+      await _dio.post('/api/stories/$storyId/view');
+    } catch (_) {}
+  }
+
+  Future<Map<String, dynamic>?> toggleStoryLike(int storyId) async {
+    try {
+      final res = await _dio.post('/api/stories/$storyId/like');
+      if (res.data is Map) {
+        return Map<String, dynamic>.from(res.data as Map);
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> getStoryViewers(int storyId) async {
+    try {
+      final res = await _dio.get('/api/stories/$storyId/viewers');
+      if (res.data is Map && res.data['viewers'] is List) {
+        return List<Map<String, dynamic>>.from(
+          (res.data['viewers'] as List).map((e) => Map<String, dynamic>.from(e as Map)),
+        );
+      }
+      return [];
+    } catch (_) {
+      return [];
+    }
+  }
 }
 
