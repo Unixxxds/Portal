@@ -56,6 +56,7 @@ class _ChatsTabState extends State<ChatsTab> with SingleTickerProviderStateMixin
   }
 
   List<Map<String, dynamic>> _myStories = [];
+  bool _isStoriesExpanded = false;
 
   Future<void> _loadMyStories() async {
     final uid = context.read<AuthProvider>().currentUser?.id ?? 0;
@@ -678,16 +679,91 @@ class _ChatsTabState extends State<ChatsTab> with SingleTickerProviderStateMixin
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
-                    const Center(
-                      child: Text(
-                        'Чаты',
-                        style: TextStyle(
-                          fontFamily: AppTheme.fontDisplay,
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.3,
-                          color: Colors.white,
-                        ),
+                    Center(
+                      child: Builder(
+                        builder: (ctx) {
+                          final me = ctx.watch<AuthProvider>().currentUser;
+                          final hasStories = _myStories.isNotEmpty;
+                          return GestureDetector(
+                            onTap: () {
+                              if (me == null) return;
+                              HapticFeedback.selectionClick();
+                              setState(() => _isStoriesExpanded = !_isStoriesExpanded);
+                            },
+                            behavior: HitTestBehavior.opaque,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (me != null)
+                                  AnimatedSize(
+                                    duration: const Duration(milliseconds: 260),
+                                    curve: Curves.easeOutCubic,
+                                    child: _isStoriesExpanded
+                                        ? const SizedBox.shrink()
+                                        : Padding(
+                                            padding: const EdgeInsets.only(right: 8),
+                                            child: AnimatedOpacity(
+                                              opacity: _isStoriesExpanded ? 0.0 : 1.0,
+                                              duration: const Duration(milliseconds: 200),
+                                              child: Container(
+                                                padding: hasStories
+                                                    ? const EdgeInsets.all(2.0)
+                                                    : const EdgeInsets.all(1.2),
+                                                decoration: BoxDecoration(
+                                                  shape: BoxShape.circle,
+                                                  gradient: hasStories
+                                                      ? const LinearGradient(
+                                                          begin: Alignment.bottomLeft,
+                                                          end: Alignment.topRight,
+                                                          colors: [
+                                                            Color(0xFF2979FF),
+                                                            Color(0xFF00C6FF),
+                                                            Color(0xFF34E89E),
+                                                            Color(0xFF2CE668),
+                                                          ],
+                                                        )
+                                                      : null,
+                                                  border: hasStories
+                                                      ? null
+                                                      : Border.all(
+                                                          color: const Color(0x40FFFFFF),
+                                                          width: 1.0,
+                                                        ),
+                                                ),
+                                                child: Container(
+                                                  padding: hasStories
+                                                      ? const EdgeInsets.all(1.5)
+                                                      : EdgeInsets.zero,
+                                                  decoration: hasStories
+                                                      ? const BoxDecoration(
+                                                          color: Colors.black,
+                                                          shape: BoxShape.circle,
+                                                        )
+                                                      : null,
+                                                  child: AvatarWidget(
+                                                    avatarUrl: me.avatar,
+                                                    title: me.displayName,
+                                                    size: 24,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                  ),
+                                const Text(
+                                  'Чаты',
+                                  style: TextStyle(
+                                    fontFamily: AppTheme.fontDisplay,
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: -0.3,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
                       ),
                     ),
                     Align(
@@ -707,74 +783,85 @@ class _ChatsTabState extends State<ChatsTab> with SingleTickerProviderStateMixin
             ),
 
             // =================================================================
-            // MY STORY AVATAR (Above Search Bar)
+            // SMART COLLAPSIBLE MY STORY TRAY (Above Search Bar)
             // =================================================================
             Builder(
               builder: (ctx) {
                 final me = ctx.watch<AuthProvider>().currentUser;
                 if (me == null) return const SizedBox.shrink();
                 final hasStories = _myStories.isNotEmpty;
-                return Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: GestureDetector(
-                      onTap: _openMyStories,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            padding: hasStories ? const EdgeInsets.all(2.5) : const EdgeInsets.all(1.5),
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: hasStories
-                                  ? const LinearGradient(
-                                      begin: Alignment.bottomLeft,
-                                      end: Alignment.topRight,
-                                      colors: [
-                                        Color(0xFF2979FF),
-                                        Color(0xFF00C6FF),
-                                        Color(0xFF34E89E),
-                                        Color(0xFF2CE668),
-                                      ],
-                                    )
-                                  : null,
-                              border: hasStories
-                                  ? null
-                                  : Border.all(
-                                      color: const Color(0x33FFFFFF),
-                                      width: 1.0,
+                return AnimatedSize(
+                  duration: const Duration(milliseconds: 280),
+                  curve: Curves.easeOutCubic,
+                  alignment: Alignment.topCenter,
+                  child: _isStoriesExpanded
+                      ? AnimatedOpacity(
+                          opacity: _isStoriesExpanded ? 1.0 : 0.0,
+                          duration: const Duration(milliseconds: 220),
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: GestureDetector(
+                                onTap: _openMyStories,
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Container(
+                                      padding: hasStories ? const EdgeInsets.all(2.5) : const EdgeInsets.all(1.5),
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        gradient: hasStories
+                                            ? const LinearGradient(
+                                                begin: Alignment.bottomLeft,
+                                                end: Alignment.topRight,
+                                                colors: [
+                                                  Color(0xFF2979FF),
+                                                  Color(0xFF00C6FF),
+                                                  Color(0xFF34E89E),
+                                                  Color(0xFF2CE668),
+                                                ],
+                                              )
+                                            : null,
+                                        border: hasStories
+                                            ? null
+                                            : Border.all(
+                                                color: const Color(0x33FFFFFF),
+                                                width: 1.0,
+                                              ),
+                                      ),
+                                      child: Container(
+                                        padding: hasStories ? const EdgeInsets.all(2.0) : EdgeInsets.zero,
+                                        decoration: hasStories
+                                            ? const BoxDecoration(
+                                                color: Colors.black,
+                                                shape: BoxShape.circle,
+                                              )
+                                            : null,
+                                        child: AvatarWidget(
+                                          avatarUrl: me.avatar,
+                                          title: me.displayName,
+                                          size: 50,
+                                        ),
+                                      ),
                                     ),
-                            ),
-                            child: Container(
-                              padding: hasStories ? const EdgeInsets.all(2.0) : EdgeInsets.zero,
-                              decoration: hasStories
-                                  ? const BoxDecoration(
-                                      color: Colors.black,
-                                      shape: BoxShape.circle,
-                                    )
-                                  : null,
-                              child: AvatarWidget(
-                                avatarUrl: me.avatar,
-                                title: me.displayName,
-                                size: 50,
+                                    const SizedBox(height: 4),
+                                    const Text(
+                                      'Моя история',
+                                      style: TextStyle(
+                                        color: Colors.white70,
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w500,
+                                        fontFamily: AppTheme.fontText,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
-                          const SizedBox(height: 4),
-                          const Text(
-                            'Моя история',
-                            style: TextStyle(
-                              color: Colors.white70,
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w500,
-                              fontFamily: AppTheme.fontText,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+                        )
+                      : const SizedBox(width: double.infinity, height: 0),
                 );
               },
             ),
@@ -916,7 +1003,22 @@ class _ChatsTabState extends State<ChatsTab> with SingleTickerProviderStateMixin
                                 ],
                               ],
                             ))
-                  : RefreshIndicator(
+                  : NotificationListener<ScrollNotification>(
+                      onNotification: (notification) {
+                        if (!_isStoriesExpanded) {
+                          if ((notification is OverscrollNotification && notification.overscroll < -10) ||
+                              (notification is ScrollUpdateNotification && notification.metrics.pixels < -14)) {
+                            setState(() => _isStoriesExpanded = true);
+                          }
+                        } else {
+                          if (notification is ScrollUpdateNotification &&
+                              (notification.metrics.pixels > 16 || (notification.scrollDelta ?? 0) > 6)) {
+                            setState(() => _isStoriesExpanded = false);
+                          }
+                        }
+                        return false;
+                      },
+                      child: RefreshIndicator(
                       color: AppTheme.accentBlue,
                       backgroundColor: AppTheme.bgSurface2,
                       onRefresh: () async {
@@ -938,6 +1040,7 @@ class _ChatsTabState extends State<ChatsTab> with SingleTickerProviderStateMixin
                                   ),
                                 )
                               : ListView.builder(
+                                  physics: const AlwaysScrollableScrollPhysics(),
                                   padding: const EdgeInsets.only(bottom: 95, top: 2),
                                   itemCount: filteredChats.length,
                                   itemBuilder: (context, index) {
@@ -945,6 +1048,7 @@ class _ChatsTabState extends State<ChatsTab> with SingleTickerProviderStateMixin
                                     return _buildChatItem(context, chat);
                                   },
                                 )),
+                    ),
                     ),
             ),
           ],
