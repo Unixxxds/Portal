@@ -2111,194 +2111,197 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
     final channelTitle = rawPostTitle.startsWith('📢')
         ? rawPostTitle.substring(2).trim()
         : rawPostTitle;
-    final rawUname = (_liveUsername != null && _liveUsername!.isNotEmpty)
-        ? _liveUsername!
-        : (widget.chat.username ?? '');
-    final channelUsername = rawUname.isNotEmpty
-        ? '@${rawUname.replaceFirst('@', '')}'
-        : '@channel';
-    final channelAvatar = (_liveAvatar != null && _liveAvatar!.isNotEmpty)
-        ? _liveAvatar!
-        : widget.chat.avatar;
 
     Widget buildCardWidget() {
-      return Container(
-        margin: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: const Color(0xFF191919),
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(
-            color: const Color(0x1AFFFFFF),
-            width: 1.0,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.35),
-              blurRadius: 12,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // 1. Post Header: Avatar + Channel Title + @username
-          Row(
+      final maxBubbleWidth = MediaQuery.of(context).size.width * 0.80;
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 6),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              AvatarWidget(
-                avatarUrl: channelAvatar,
-                title: channelTitle,
-                size: 36,
-                isChannel: true,
-              ),
-              const SizedBox(width: 10),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        channelTitle,
-                        style: const TextStyle(
-                          fontFamily: AppTheme.fontDisplay,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
-                        ),
-                      ),
-                      if (widget.chat.isVerified || VerificationBadge.isVerified(_liveVerification)) ...[
-                        const SizedBox(width: 5),
-                        VerificationBadge(
-                          verification: (_liveVerification != null && _liveVerification != 'none' && _liveVerification!.isNotEmpty)
-                              ? _liveVerification
-                              : widget.chat.effectiveVerification,
-                          size: 18.0,
-                        ),
-                      ],
-                    ],
-                  ),
-                  const SizedBox(height: 1),
-                  Text(
-                    channelUsername,
-                    style: const TextStyle(
-                      fontFamily: AppTheme.fontText,
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w500,
-                      color: Color(0xFF929292),
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: maxBubbleWidth, minWidth: 140),
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xDB1E1E24),
+                    borderRadius: const BorderRadius.only(
+                      topLeft: Radius.circular(18),
+                      topRight: Radius.circular(18),
+                      bottomRight: Radius.circular(18),
+                      bottomLeft: Radius.circular(6),
+                    ),
+                    border: Border.all(
+                      color: const Color(0x18FFFFFF),
+                      width: 0.8,
                     ),
                   ),
-                ],
-              ),
-            ],
-          ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // 1. Channel Title in accent pink/purple (Telegram style)
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              channelTitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontFamily: AppTheme.fontDisplay,
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFFE57FA8),
+                              ),
+                            ),
+                          ),
+                          if (widget.chat.isVerified || VerificationBadge.isVerified(_liveVerification)) ...[
+                            const SizedBox(width: 4),
+                            VerificationBadge(
+                              verification: (_liveVerification != null &&
+                                      _liveVerification != 'none' &&
+                                      _liveVerification!.isNotEmpty)
+                                  ? _liveVerification
+                                  : widget.chat.effectiveVerification,
+                              size: 15.0,
+                            ),
+                          ],
+                        ],
+                      ),
 
-          const SizedBox(height: 12),
+                      const SizedBox(height: 3),
 
-          // 2. Post Content (Text, Photo, or Gift)
-          _buildPostContent(msg),
+                      // 2. Post Content (Text, Photo, Voice, Sticker, or Gift)
+                      _buildPostContent(msg),
 
-          const SizedBox(height: 10),
+                      // 3. Reactions Pill Row (if any)
+                      _buildPostReactions(msg),
 
-          // 3. Reactions Pill Row
-          _buildPostReactions(msg),
+                      const SizedBox(height: 5),
 
-          const SizedBox(height: 10),
+                      // 4. Views & Timestamp (bottom-right)
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          const Spacer(),
+                          const Icon(
+                            Icons.remove_red_eye_rounded,
+                            size: 12.5,
+                            color: Color(0xFF9E9EA8),
+                          ),
+                          const SizedBox(width: 3),
+                          Text(
+                            _formatViewsCount(msg.viewsCount),
+                            style: const TextStyle(
+                              fontFamily: AppTheme.fontText,
+                              fontSize: 11.5,
+                              color: Color(0xFF9E9EA8),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            _formatMessageTime(msg.createdAt),
+                            style: const TextStyle(
+                              fontFamily: AppTheme.fontText,
+                              fontSize: 11.5,
+                              color: Color(0xFF9E9EA8),
+                            ),
+                          ),
+                        ],
+                      ),
 
-          // 4. Bottom Divider and Unified Actions Row
-          const Divider(height: 1, color: Color(0x14FFFFFF)),
-          const SizedBox(height: 10),
-
-          Row(
-            children: [
-              // Comments action on the left
-              InkWell(
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    TelegramChatRoute(
-                      builder: (context) => PostCommentsScreen(
-                        channel: widget.chat,
-                        post: msg,
-                        onCommentsCountChanged: (newCount) {
-                          context.read<ChatProvider>().updateMessageCommentsCount(msg.id, newCount);
-                          setState(() {});
+                      // 5. Compact Comments Footer
+                      const SizedBox(height: 6),
+                      const Divider(height: 1, color: Color(0x14FFFFFF)),
+                      const SizedBox(height: 5),
+                      InkWell(
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            TelegramChatRoute(
+                              builder: (context) => PostCommentsScreen(
+                                channel: widget.chat,
+                                post: msg,
+                                onCommentsCountChanged: (newCount) {
+                                  context.read<ChatProvider>().updateMessageCommentsCount(msg.id, newCount);
+                                  setState(() {});
+                                },
+                              ),
+                            ),
+                          );
                         },
-                      ),
-                    ),
-                  );
-                },
-                borderRadius: BorderRadius.circular(8),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 2),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.chat_bubble_rounded,
-                        size: 14,
-                        color: Colors.white,
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        _formatCommentsCount(msg.commentsCount),
-                        style: const TextStyle(
-                          fontFamily: AppTheme.fontText,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.white,
+                        borderRadius: BorderRadius.circular(8),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 2),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.max,
+                            children: [
+                              const Icon(
+                                Icons.chat_bubble_outline_rounded,
+                                size: 13.5,
+                                color: Color(0xFFCCCCCC),
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                _formatCommentsCount(msg.commentsCount),
+                                style: const TextStyle(
+                                  fontFamily: AppTheme.fontText,
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w500,
+                                  color: Color(0xFFDDDDDD),
+                                ),
+                              ),
+                              const Spacer(),
+                              const Icon(
+                                Icons.chevron_right_rounded,
+                                size: 16,
+                                color: Color(0xFF9E9EA8),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 3),
-                      const Icon(
-                        Icons.chevron_right_rounded,
-                        size: 16,
-                        color: Color(0xFF929292),
                       ),
                     ],
                   ),
                 ),
               ),
-
-              const Spacer(),
-
-              // Views counter & Time in the lower-right corner of the post card
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.remove_red_eye_outlined,
-                    size: 13,
-                    color: Color(0xFF929292),
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    _formatViewsCount(msg.viewsCount),
-                    style: const TextStyle(
-                      fontFamily: AppTheme.fontText,
-                      fontSize: 12,
-                      color: Color(0xFF929292),
+              const SizedBox(width: 8),
+              // Forward / Share circle button next to bubble
+              GestureDetector(
+                onTap: () => _showForwardMessageSheet(msg),
+                child: Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: const Color(0x991C1C22),
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: const Color(0x14FFFFFF),
+                      width: 0.8,
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Text(
-                    _formatMessageTime(msg.createdAt),
-                    style: const TextStyle(
-                      fontFamily: AppTheme.fontText,
-                      fontSize: 12,
-                      color: Color(0xFF929292),
+                  child: Transform(
+                    alignment: Alignment.center,
+                    transform: Matrix4.diagonal3Values(-1, 1, 1),
+                    child: const Icon(
+                      Icons.reply_rounded,
+                      size: 17,
+                      color: Colors.white,
                     ),
                   ),
-                ],
+                ),
               ),
             ],
           ),
-        ],
-      ),
-    );
-  }
+        ),
+      );
+    }
 
   return Builder(
     builder: (cardContext) {
