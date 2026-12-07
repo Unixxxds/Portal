@@ -2590,38 +2590,44 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                     )
                   : GestureDetector(
                       onTap: () => _showFullscreenGallery(fullUrls, 0),
-                      child: File(fullUrls.first).existsSync()
-                          ? Image.file(
-                              File(fullUrls.first),
-                              fit: BoxFit.cover,
-                              width: double.infinity,
-                            )
-                          : CachedNetworkImage(
-                              imageUrl: fullUrls.first,
-                              cacheManager: MediaCacheService.instance.cacheManager,
-                              fit: BoxFit.cover,
-                              width: double.infinity,
-                              memCacheWidth: 720,
-                              fadeInDuration: const Duration(milliseconds: 150),
-                              fadeOutDuration: const Duration(milliseconds: 150),
-                              placeholder: (context, url) => Container(
-                                height: 200,
-                                color: const Color(0xFF222222),
-                                child: const Center(
-                                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                                ),
-                              ),
-                              errorWidget: (context, url, error) => Container(
-                                height: 160,
-                                decoration: BoxDecoration(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          maxHeight: 330,
+                          maxWidth: 250,
+                        ),
+                        child: File(fullUrls.first).existsSync()
+                            ? Image.file(
+                                File(fullUrls.first),
+                                fit: BoxFit.cover,
+                                width: double.infinity,
+                              )
+                            : CachedNetworkImage(
+                                imageUrl: fullUrls.first,
+                                cacheManager: MediaCacheService.instance.cacheManager,
+                                fit: BoxFit.cover,
+                                width: double.infinity,
+                                memCacheWidth: 720,
+                                fadeInDuration: const Duration(milliseconds: 150),
+                                fadeOutDuration: const Duration(milliseconds: 150),
+                                placeholder: (context, url) => Container(
+                                  height: 200,
                                   color: const Color(0xFF222222),
-                                  borderRadius: BorderRadius.circular(16),
+                                  child: const Center(
+                                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                  ),
                                 ),
-                                child: const Center(
-                                  child: Icon(Icons.broken_image_rounded, color: Color(0xFF929292), size: 36),
+                                errorWidget: (context, url, error) => Container(
+                                  height: 160,
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF222222),
+                                    borderRadius: BorderRadius.circular(16),
+                                  ),
+                                  child: const Center(
+                                    child: Icon(Icons.broken_image_rounded, color: Color(0xFF929292), size: 36),
+                                  ),
                                 ),
                               ),
-                            ),
+                      ),
                     ),
             ),
             if (caption != null && caption.isNotEmpty) const SizedBox(height: 10),
