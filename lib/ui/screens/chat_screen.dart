@@ -3745,6 +3745,33 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
     );
   }
 
+  String _formatReplyPreviewText(String rawText) {
+    final fwd = _parseForwardedInfo(rawText);
+    String previewText = fwd != null ? fwd.cleanText : rawText;
+
+    if (_isGiftMessage(previewText)) {
+      previewText = '🎁 Подарок';
+    } else if (previewText.startsWith('[PORTAL_GIVEAWAY]:') ||
+        previewText.contains('[PORTAL_GIVEAWAY]:')) {
+      previewText = '🎁 Розыгрыш призов';
+    } else if (previewText.startsWith('[PORTAL_STICKER]:') ||
+        previewText.contains('[PORTAL_STICKER]:')) {
+      previewText = '✨ Стикер';
+    } else if (previewText.startsWith('[PORTAL_VOICE]:')) {
+      previewText = '🎤 Голосовое сообщение';
+    } else if (previewText.startsWith('[PORTAL_PHOTO]:')) {
+      try {
+        final jsonStr = previewText.substring('[PORTAL_PHOTO]:'.length).trim();
+        final map = jsonDecode(jsonStr) as Map<String, dynamic>;
+        final caption = map['caption']?.toString().trim() ?? '';
+        previewText = caption.isNotEmpty ? '📷 $caption' : '📷 Фотография';
+      } catch (_) {
+        previewText = '📷 Фотография';
+      }
+    }
+    return previewText.replaceAll('\n', ' ').trim();
+  }
+
   // Reply preview banner inside the message bubble
   Widget _buildReplyPreviewInBubble(int replyToId) {
     final messages = context.read<ChatProvider>().getMessagesForChat(
@@ -3768,15 +3795,9 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                 : widget.chat.title))
         : 'Ответ';
 
-    String previewText = targetMsg?.text ?? 'Сообщение #$replyToId';
-    if (_isGiftMessage(previewText)) {
-      previewText = '🎁 Подарок';
-    } else if (previewText.startsWith('[PORTAL_STICKER]:') || previewText.contains('[PORTAL_STICKER]:')) {
-      previewText = '✨ Стикер';
-    } else if (previewText.startsWith('[PORTAL_PHOTO]:')) {
-      previewText = '📷 Фотография';
-    }
-    previewText = previewText.replaceAll('\n', ' ');
+    final String previewText = targetMsg != null
+        ? _formatReplyPreviewText(targetMsg.text)
+        : 'Сообщение #$replyToId';
 
     return GestureDetector(
       onTap: () {
@@ -5595,15 +5616,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
         ? _replyingToMessage!.senderName
         : (widget.chat.isChannel ? widget.chat.title : 'Ответить');
 
-    String previewText = _replyingToMessage!.text;
-    if (_isGiftMessage(previewText)) {
-      previewText = '🎁 Подарок';
-    } else if (previewText.startsWith('[PORTAL_STICKER]:') || previewText.contains('[PORTAL_STICKER]:')) {
-      previewText = '✨ Стикер';
-    } else if (previewText.startsWith('[PORTAL_PHOTO]:')) {
-      previewText = '📷 Фотография';
-    }
-    previewText = previewText.replaceAll('\n', ' ');
+    final String previewText = _formatReplyPreviewText(_replyingToMessage!.text);
 
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 4, 16, 4),
