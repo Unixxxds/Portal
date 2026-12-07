@@ -2593,7 +2593,6 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(
                           maxHeight: 330,
-                          maxWidth: 250,
                         ),
                         child: File(fullUrls.first).existsSync()
                             ? Image.file(
