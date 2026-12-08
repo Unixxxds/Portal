@@ -103,6 +103,7 @@ class DatabaseHelper {
             email TEXT,
             sparks INTEGER DEFAULT 250,
             artifacts INTEGER DEFAULT 0,
+            wallet_address TEXT DEFAULT '',
             is_premium INTEGER DEFAULT 0,
             premium_until TEXT DEFAULT '',
             is_frozen INTEGER DEFAULT 0,
@@ -391,6 +392,9 @@ class DatabaseHelper {
       if (!userCols.contains('is_bot')) {
         await db.execute("ALTER TABLE users ADD COLUMN is_bot INTEGER DEFAULT 0;");
       }
+      if (!userCols.contains('wallet_address')) {
+        await db.execute("ALTER TABLE users ADD COLUMN wallet_address TEXT DEFAULT '';");
+      }
 
       final msgCols = (await db.rawQuery("PRAGMA table_info(messages)"))
           .map((e) => e['name']?.toString())
@@ -625,6 +629,7 @@ class DatabaseHelper {
             'phone': user['phone']?.toString() ?? '',
             'email': user['email']?.toString() ?? '',
             'sparks': user['sparks'] is int ? user['sparks'] : int.tryParse(user['sparks']?.toString() ?? '250') ?? 250,
+            'wallet_address': user['wallet_address']?.toString() ?? user['walletAddress']?.toString() ?? '',
             'is_premium': (user['is_premium'] == true || user['is_premium'] == 1) ? 1 : 0,
             'verification': user['verification']?.toString() ?? 'none',
             'is_online': (user['is_online'] == true || user['is_online'] == 1) ? 1 : 0,

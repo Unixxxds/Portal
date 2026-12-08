@@ -140,6 +140,13 @@ class _ContactsTabState extends State<ContactsTab> {
                             title: contact.title,
                             size: 46,
                             isOnline: contact.isOnline,
+                            userId: (!contact.isGroup &&
+                                    !contact.isChannel &&
+                                    !contact.isBot &&
+                                    !contact.isSaved)
+                                ? (contact.participantId ?? contact.id)
+                                : null,
+                            verification: contact.effectiveVerification,
                           ),
                           title: Row(
                             children: [

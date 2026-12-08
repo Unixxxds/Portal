@@ -1,0 +1,12 @@
+﻿[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.example.flutter_application_1",
+      "sha256_cert_fingerprints": [
+        "14:6D:E2:CD:AB:A0:5F:11:D7:43:B6:8C:08:05:7B:E9:32:3B:66:10:4B:B2:D6:74:EC:7A:B4:98:C1:27:0B:4C"
+      ]
+    }
+  }
+]

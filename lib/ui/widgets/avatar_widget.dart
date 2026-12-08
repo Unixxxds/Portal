@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../core/constants.dart';
+import '../../services/story_cache_service.dart';
 import '../theme.dart';
 
-class AvatarWidget extends StatelessWidget {
+class AvatarWidget extends StatefulWidget {
   final String? avatarUrl;
   final String title;
   final double size;
@@ -12,6 +13,12 @@ class AvatarWidget extends StatelessWidget {
   final bool isBot;
   final bool isChannel;
   final bool isGroup;
+  final int? userId;
+  final String verification;
+  final bool showStoryRing;
+  final bool preserveSize;
+  final Color storyRingBackgroundColor;
+  final VoidCallback? onStoryTap;
 
   const AvatarWidget({
     super.key,
@@ -23,7 +30,43 @@ class AvatarWidget extends StatelessWidget {
     this.isBot = false,
     this.isChannel = false,
     this.isGroup = false,
+    this.userId,
+    this.verification = 'none',
+    this.showStoryRing = true,
+    this.preserveSize = true,
+    this.storyRingBackgroundColor = AppTheme.appBg,
+    this.onStoryTap,
   });
+
+  @override
+  State<AvatarWidget> createState() => _AvatarWidgetState();
+}
+
+class _AvatarWidgetState extends State<AvatarWidget> {
+  bool get _trackStories =>
+      widget.showStoryRing &&
+      widget.userId != null &&
+      widget.userId! > 0 &&
+      !widget.isGroup &&
+      !widget.isChannel &&
+      !widget.isSaved &&
+      !widget.isBot;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_trackStories) {
+      StoryCacheService.instance.ensureLoaded(widget.userId!);
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant AvatarWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_trackStories && oldWidget.userId != widget.userId) {
+      StoryCacheService.instance.ensureLoaded(widget.userId!);
+    }
+  }
 
   Color _getDeterministicColor(String text) {
     final colors = [
@@ -52,148 +95,213 @@ class AvatarWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // 1. Saved Messages special avatar (Graphite #191919 with white bookmark)
-    final checkSaved = isSaved || title.toLowerCase() == 'избранное' || title.toLowerCase().contains('сохранен');
-    if (checkSaved) {
-      return _buildFrame(
-        Container(
-          width: size,
-          height: size,
-          decoration: const BoxDecoration(
-            color: Color(0xFF191919),
-            shape: BoxShape.circle,
-          ),
-          child: Center(
-            child: Icon(
-              Icons.bookmark_rounded,
-              color: Colors.white,
-              size: size * 0.52,
+    if (!_trackStories) {
+      return _buildFrame(_buildCircle(widget.size));
+    }
+
+    return ListenableBuilder(
+      listenable: StoryCacheService.instance,
+      builder: (context, _) {
+        final uid = widget.userId!;
+        final hasStories = StoryCacheService.instance.hasStories(uid);
+        if (!hasStories) {
+          return _buildFrame(_buildCircle(widget.size));
+        }
+
+        final double ringWidth = widget.size >= 70
+            ? 3.0
+            : (widget.size >= 40 ? 2.2 : 1.7);
+        final double gapWidth = widget.size >= 70
+            ? 2.5
+            : (widget.size >= 40 ? 1.8 : 1.3);
+        final double innerSize = widget.preserveSize
+            ? (widget.size - 2 * (ringWidth + gapWidth)).clamp(12.0, widget.size)
+            : widget.size;
+
+        return _buildFrame(
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              if (widget.onStoryTap != null) {
+                widget.onStoryTap!();
+              } else {
+                StoryCacheService.instance.openUserStories(
+                  context,
+                  userId: uid,
+                  userName: widget.title,
+                  userAvatar: widget.avatarUrl ?? '',
+                  verification: widget.verification,
+                );
+              }
+            },
+            child: Container(
+              padding: EdgeInsets.all(ringWidth),
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: LinearGradient(
+                  begin: Alignment.bottomLeft,
+                  end: Alignment.topRight,
+                  colors: [
+                    Color(0xFF2979FF),
+                    Color(0xFF00C6FF),
+                    Color(0xFF34E89E),
+                    Color(0xFF2CE668),
+                  ],
+                ),
+              ),
+              child: Container(
+                padding: EdgeInsets.all(gapWidth),
+                decoration: BoxDecoration(
+                  color: widget.storyRingBackgroundColor,
+                  shape: BoxShape.circle,
+                ),
+                child: _buildCircle(innerSize),
+              ),
             ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildCircle(double circleSize) {
+    // 1. Saved Messages special avatar (Graphite #191919 with white bookmark)
+    final checkSaved = widget.isSaved ||
+        widget.title.toLowerCase() == 'избранное' ||
+        widget.title.toLowerCase().contains('сохранен');
+    if (checkSaved) {
+      return Container(
+        width: circleSize,
+        height: circleSize,
+        decoration: const BoxDecoration(
+          color: Color(0xFF191919),
+          shape: BoxShape.circle,
+        ),
+        child: Center(
+          child: Icon(
+            Icons.bookmark_rounded,
+            color: Colors.white,
+            size: circleSize * 0.52,
           ),
         ),
       );
     }
 
     // 2. Portal Official channel special avatar
-    final fullUrl = AppConstants.formatMediaUrl(avatarUrl);
+    final fullUrl = AppConstants.formatMediaUrl(widget.avatarUrl);
     final hasValidUrl = fullUrl.isNotEmpty;
-    if (!hasValidUrl && title.toLowerCase().contains('portal')) {
-      return _buildFrame(
-        Container(
-          width: size,
-          height: size,
-          decoration: const BoxDecoration(
-            color: Color(0xFF191919),
-            shape: BoxShape.circle,
-          ),
-          child: Center(
-            child: Icon(
-              Icons.door_sliding_outlined,
-              color: Colors.white,
-              size: size * 0.54,
-            ),
+    if (!hasValidUrl && widget.title.toLowerCase().contains('portal')) {
+      return Container(
+        width: circleSize,
+        height: circleSize,
+        decoration: const BoxDecoration(
+          color: Color(0xFF191919),
+          shape: BoxShape.circle,
+        ),
+        child: Center(
+          child: Icon(
+            Icons.door_sliding_outlined,
+            color: Colors.white,
+            size: circleSize * 0.54,
           ),
         ),
       );
     }
 
     // 3. Channel avatar if no image
-    final checkChannel = isChannel || title.toLowerCase().contains('канал');
+    final checkChannel = widget.isChannel || widget.title.toLowerCase().contains('канал');
 
     if (!hasValidUrl && checkChannel) {
-      return _buildFrame(
-        Container(
-          width: size,
-          height: size,
-          decoration: const BoxDecoration(
-            color: Color(0xFF191919),
-            shape: BoxShape.circle,
-          ),
-          child: Center(
-            child: Icon(
-              Icons.campaign_outlined,
-              color: const Color(0xFFE5E7EB),
-              size: size * 0.54,
-            ),
+      return Container(
+        width: circleSize,
+        height: circleSize,
+        decoration: const BoxDecoration(
+          color: Color(0xFF191919),
+          shape: BoxShape.circle,
+        ),
+        child: Center(
+          child: Icon(
+            Icons.campaign_outlined,
+            color: const Color(0xFFE5E7EB),
+            size: circleSize * 0.54,
           ),
         ),
       );
     }
 
     // 4. Bot avatar (Shield VPN, ChatGPT) if no image
-    final checkBot = isBot || title.toLowerCase().contains('bot') || title.toLowerCase().contains('gpt') || title.toLowerCase().contains('vpn');
+    final checkBot = widget.isBot ||
+        widget.title.toLowerCase().contains('bot') ||
+        widget.title.toLowerCase().contains('gpt') ||
+        widget.title.toLowerCase().contains('vpn');
 
     if (!hasValidUrl && checkBot) {
-      return _buildFrame(
-        Container(
-          width: size,
-          height: size,
-          decoration: const BoxDecoration(
-            color: Color(0xFF191919),
-            shape: BoxShape.circle,
-          ),
-          child: Center(
-            child: Icon(
-              Icons.smart_toy_outlined,
-              color: const Color(0xFFE5E7EB),
-              size: size * 0.54,
-            ),
+      return Container(
+        width: circleSize,
+        height: circleSize,
+        decoration: const BoxDecoration(
+          color: Color(0xFF191919),
+          shape: BoxShape.circle,
+        ),
+        child: Center(
+          child: Icon(
+            Icons.smart_toy_outlined,
+            color: const Color(0xFFE5E7EB),
+            size: circleSize * 0.54,
           ),
         ),
       );
     }
 
     // 5. User Avatar with image or initials
-    return _buildFrame(
-      Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          color: hasValidUrl ? const Color(0xFF191919) : _getDeterministicColor(title),
-          shape: BoxShape.circle,
-        ),
-        child: ClipOval(
-          child: hasValidUrl
-              ? CachedNetworkImage(
-                  imageUrl: fullUrl,
-                  fit: BoxFit.cover,
-                  memCacheWidth: (size * 2.5).round().clamp(60, 400),
-                  memCacheHeight: (size * 2.5).round().clamp(60, 400),
-                  placeholder: (context, url) => Center(
-                    child: Text(
-                      _getInitials(title),
-                      style: TextStyle(
-                        fontFamily: AppTheme.fontDisplay,
-                        color: Colors.white,
-                        fontWeight: FontWeight.w700,
-                        fontSize: size * 0.38,
-                      ),
-                    ),
-                  ),
-                  errorWidget: (context, url, error) => Center(
-                    child: Text(
-                      _getInitials(title),
-                      style: TextStyle(
-                        fontFamily: AppTheme.fontDisplay,
-                        color: Colors.white,
-                        fontWeight: FontWeight.w700,
-                        fontSize: size * 0.38,
-                      ),
-                    ),
-                  ),
-                )
-              : Center(
+    return Container(
+      width: circleSize,
+      height: circleSize,
+      decoration: BoxDecoration(
+        color: hasValidUrl ? const Color(0xFF191919) : _getDeterministicColor(widget.title),
+        shape: BoxShape.circle,
+      ),
+      child: ClipOval(
+        child: hasValidUrl
+            ? CachedNetworkImage(
+                imageUrl: fullUrl,
+                fit: BoxFit.cover,
+                memCacheWidth: (circleSize * 2.5).round().clamp(60, 400),
+                memCacheHeight: (circleSize * 2.5).round().clamp(60, 400),
+                placeholder: (context, url) => Center(
                   child: Text(
-                    _getInitials(title),
+                    _getInitials(widget.title),
                     style: TextStyle(
                       fontFamily: AppTheme.fontDisplay,
                       color: Colors.white,
                       fontWeight: FontWeight.w700,
-                      fontSize: size * 0.38,
+                      fontSize: circleSize * 0.38,
                     ),
                   ),
                 ),
-        ),
+                errorWidget: (context, url, error) => Center(
+                  child: Text(
+                    _getInitials(widget.title),
+                    style: TextStyle(
+                      fontFamily: AppTheme.fontDisplay,
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                      fontSize: circleSize * 0.38,
+                    ),
+                  ),
+                ),
+              )
+            : Center(
+                child: Text(
+                  _getInitials(widget.title),
+                  style: TextStyle(
+                    fontFamily: AppTheme.fontDisplay,
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
+                    fontSize: circleSize * 0.38,
+                  ),
+                ),
+              ),
       ),
     );
   }
@@ -203,13 +311,17 @@ class AvatarWidget extends StatelessWidget {
       clipBehavior: Clip.none,
       children: [
         content,
-        if (isOnline && !isGroup && !isChannel && !isSaved && !isBot)
+        if (widget.isOnline &&
+            !widget.isGroup &&
+            !widget.isChannel &&
+            !widget.isSaved &&
+            !widget.isBot)
           Positioned(
             right: 0,
             bottom: 0,
             child: Container(
-              width: size * 0.28,
-              height: size * 0.28,
+              width: widget.size * 0.28,
+              height: widget.size * 0.28,
               decoration: BoxDecoration(
                 color: AppTheme.statusOnline,
                 shape: BoxShape.circle,

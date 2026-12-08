@@ -812,6 +812,11 @@ class _ChatSearchScreenState extends State<ChatSearchScreen> {
                                         isGroup: isGroup,
                                         isBot: isBot,
                                         isSaved: isSaved,
+                                        userId: (!isChannel && !isGroup && !isBot && !isSaved)
+                                            ? itemId
+                                            : null,
+                                        verification: liveChat?.effectiveVerification ??
+                                            (item['verification']?.toString() ?? 'none'),
                                       ),
                                       const SizedBox(height: 8),
                                       Text(
@@ -924,6 +929,10 @@ class _ChatSearchScreenState extends State<ChatSearchScreen> {
               isChannel: chat.isChannel,
               isGroup: chat.isGroup,
               isBot: chat.isBot,
+              userId: (!chat.isChannel && !chat.isGroup && !chat.isBot && !chat.isSaved)
+                  ? (chat.participantId ?? chat.id)
+                  : null,
+              verification: chat.effectiveVerification,
             ),
             const SizedBox(width: 13),
             Expanded(
@@ -1057,6 +1066,12 @@ class _ChatSearchScreenState extends State<ChatSearchScreen> {
               isChannel: isChannel,
               isGroup: isGroup,
               isBot: isBot,
+              userId: (!isChannel && !isGroup && !isBot)
+                  ? (item['id'] is int
+                      ? item['id'] as int
+                      : int.tryParse(item['id']?.toString() ?? ''))
+                  : null,
+              verification: verification ?? 'none',
             ),
             const SizedBox(width: 13),
             Expanded(

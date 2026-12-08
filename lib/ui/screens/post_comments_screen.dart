@@ -600,6 +600,8 @@ class _PostCommentsScreenState extends State<PostCommentsScreen> {
                       size: 28,
                       avatarUrl: currentUser?.avatar ?? '',
                       title: currentUser?.displayName ?? 'Я',
+                      userId: currentUser?.id,
+                      verification: currentUser?.effectiveVerification ?? 'none',
                     ),
                     const SizedBox(width: 8),
 
@@ -804,6 +806,7 @@ class _PostCommentsScreenState extends State<PostCommentsScreen> {
             size: 34,
             avatarUrl: comment.avatar,
             title: comment.displayName,
+            userId: comment.userId > 0 ? comment.userId : null,
           ),
           const SizedBox(width: 8),
 

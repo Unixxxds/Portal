@@ -70,6 +70,9 @@ class SettingsTab extends StatelessWidget {
                           avatarUrl: user.avatar,
                           title: user.fullName.isNotEmpty ? user.fullName : user.username,
                           size: 58,
+                          userId: user.id,
+                          verification: user.effectiveVerification,
+                          storyRingBackgroundColor: const Color(0xFF1C1C1E),
                         ),
                         const SizedBox(width: 14),
                         Expanded(
@@ -241,7 +244,7 @@ class SettingsTab extends StatelessWidget {
                 icon: Icons.info_rounded,
                 iconBg: const Color(0xFF8E8E93), // iOS System Grey
                 title: 'Portal Mobile',
-                trailingText: 'v1.0.6 (Build 7)',
+                trailingText: 'v1.0.7 (Build 8)',
                 onTap: () {},
               ),
               _buildSettingTile(

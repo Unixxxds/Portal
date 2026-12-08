@@ -1,0 +1,69 @@
+Анонимность и минимализм
+
+VOID
+
+NULL
+
+ZERO
+
+NONE
+
+GHOST
+
+SHADE
+
+MUTE
+
+DARK
+
+BLIND
+
+EMPTY
+
+Код, сеть и технологии
+11. NODE
+12. ROOT
+13. HASH
+14. BYTE
+15. CORE
+16. SYNC
+17. CODE
+18. DATA
+19. PROXY
+20. CYBER
+
+Крипта, деньги и статус
+21. CASH
+22. RICH
+23. GOLD
+24. BANK
+25. VAULT
+26. WHALE
+27. KING
+28. BOSS
+29. FLEX
+30. HYPE
+
+Дерзкие и ироничные
+31. DEAD
+32. EVIL
+33. DOOM
+34. RAGE
+35. CHAOS
+36. TOXIC
+37. SCAM
+38. FAKE
+39. LOST
+40. CURSE
+
+Абстракция и стиль
+41. SOUL
+42. MIND
+43. TIME
+44. FATE
+45. ECHO
+46. NEON
+47. NOVA
+48. APEX
+49. FLUX
+50. AURA

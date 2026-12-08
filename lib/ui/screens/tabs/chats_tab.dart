@@ -8,6 +8,7 @@ import '../../../models/chat.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/chat_provider.dart';
 import '../../../services/api_service.dart';
+import '../../../services/story_cache_service.dart';
 import '../../../core/user_activity_helper.dart';
 import '../../theme.dart';
 import '../../widgets/avatar_widget.dart';
@@ -61,7 +62,7 @@ class _ChatsTabState extends State<ChatsTab> with SingleTickerProviderStateMixin
   Future<void> _loadMyStories() async {
     final uid = context.read<AuthProvider>().currentUser?.id ?? 0;
     if (uid <= 0) return;
-    final list = await ApiService.instance.getUserStories(uid);
+    final list = await StoryCacheService.instance.ensureLoaded(uid, force: true);
     if (!mounted) return;
     setState(() => _myStories = list);
   }
@@ -434,6 +435,12 @@ class _ChatsTabState extends State<ChatsTab> with SingleTickerProviderStateMixin
               isChannel: isChannel,
               isGroup: isGroup,
               isBot: isBot,
+              userId: (!isChannel && !isGroup && !isBot)
+                  ? (item['id'] is int
+                      ? item['id'] as int
+                      : int.tryParse(item['id']?.toString() ?? ''))
+                  : null,
+              verification: verification ?? 'none',
             ),
             const SizedBox(width: 14),
 
@@ -1204,6 +1211,10 @@ class _ChatsTabState extends State<ChatsTab> with SingleTickerProviderStateMixin
                     isChannel: isChannel,
                     isGroup: isGroup,
                     isBot: isBot,
+                    userId: (!isChannel && !isGroup && !isBot && !isSaved)
+                        ? (chat.participantId ?? chat.id)
+                        : null,
+                    verification: chat.effectiveVerification,
                   ),
                   const SizedBox(width: 13),
 

@@ -1023,6 +1023,10 @@ class _ChannelProfileScreenState extends State<ChannelProfileScreen> {
               title: displayName,
               size: 42,
               isOnline: isOnline,
+              userId: m['id'] is int
+                  ? m['id'] as int
+                  : int.tryParse(m['id']?.toString() ?? ''),
+              verification: verif ?? 'none',
             ),
             const SizedBox(width: 14),
             Expanded(

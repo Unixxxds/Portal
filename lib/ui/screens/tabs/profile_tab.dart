@@ -1,10 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../../../core/constants.dart';
@@ -21,6 +19,7 @@ import '../../widgets/badges.dart';
 import '../../widgets/gift_detail_modal.dart';
 import '../../widgets/gift_visuals.dart';
 import '../../widgets/profile_gift_bubbles_avatar.dart';
+import '../../widgets/sparks_balance_card.dart';
 import '../../widgets/telegram_chat_route.dart';
 import '../../widgets/telegram_profile_route.dart';
 import '../chat_screen.dart';
@@ -40,14 +39,6 @@ class _ProfileTabState extends State<ProfileTab> {
   List<UserGift> _userGifts = [];
   bool _isLoadingGifts = false;
   int? _loadedUserId;
-
-  String _formatSparks(int sparks) {
-    if (sparks <= 0) return '0';
-    return sparks.toString().replaceAllMapped(
-      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-      (Match m) => '${m[1]} ',
-    );
-  }
 
   void _copyToClipboard(String text, String label) {
     if (text.isEmpty || text == 'Информация о себе не указана') return;
@@ -1065,6 +1056,9 @@ class _ProfileTabState extends State<ProfileTab> {
                                 avatarUrl: user.avatar,
                                 title: user.fullName.isNotEmpty ? user.fullName : user.username,
                                 size: 90,
+                                userId: user.id,
+                                verification: user.effectiveVerification,
+                                preserveSize: false,
                               ),
                               Positioned(
                                 right: 0,
@@ -1258,48 +1252,12 @@ class _ProfileTabState extends State<ProfileTab> {
                   ),
                   const SizedBox(height: 6),
 
-                  // Frosted glass Sparks balance capsule (плашка с балансом Sparks в разделе Я)
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(999),
-                    child: BackdropFilter(
-                      filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6.5),
-                        decoration: BoxDecoration(
-                          color: const Color(0x18FFFFFF),
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(
-                            color: const Color(0x1FFFFFFF),
-                            width: 0.8,
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            SvgPicture.asset(
-                              'lib/assets/premium.svg',
-                              width: 14,
-                              height: 14,
-                              colorFilter: const ColorFilter.mode(
-                                Colors.white,
-                                BlendMode.srcIn,
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              '${_formatSparks(user.sparks)} Sparks',
-                              style: const TextStyle(
-                                fontFamily: AppTheme.fontDisplay,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: Colors.white,
-                                letterSpacing: -0.2,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
+                  // Sparks balance pill with 1:1 slot-dispense 3D card animation
+                  SparksBalancePill(
+                    sparks: user.sparks,
+                    holderName: user.displayName,
+                    walletAddress: user.walletAddress,
+                    isOwnProfile: true,
                   ),
                 ],
               ),

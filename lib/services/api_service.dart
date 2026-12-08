@@ -1407,5 +1407,51 @@ class ApiService {
       return [];
     }
   }
+
+  // ==================== SPARKS WALLET & TRANSFERS ====================
+
+  Future<Map<String, dynamic>> lookupSparksWallet(String walletAddress) async {
+    final clean = walletAddress.trim();
+    if (clean.isEmpty) {
+      throw Exception('Введите адрес кошелька');
+    }
+    try {
+      final encoded = Uri.encodeComponent(clean);
+      final res = await _dio.get('/api/sparks/wallet/$encoded');
+      if (res.data is Map<String, dynamic>) {
+        return res.data as Map<String, dynamic>;
+      }
+      throw Exception('Кошелёк не найден');
+    } on DioException catch (e) {
+      final msg = e.response?.data is Map
+          ? (e.response!.data['error'] ?? e.response!.data['message'] ?? e.message)
+          : e.message;
+      throw Exception(msg ?? 'Кошелёк не найден');
+    }
+  }
+
+  Future<Map<String, dynamic>> transferSparks({
+    required String walletAddress,
+    required int amount,
+  }) async {
+    try {
+      final res = await _dio.post(
+        '/api/sparks/transfer',
+        data: {
+          'walletAddress': walletAddress.trim(),
+          'amount': amount,
+        },
+      );
+      if (res.data is Map<String, dynamic>) {
+        return res.data as Map<String, dynamic>;
+      }
+      return {'success': true};
+    } on DioException catch (e) {
+      final msg = e.response?.data is Map
+          ? (e.response!.data['error'] ?? e.response!.data['message'] ?? e.message)
+          : e.message;
+      throw Exception(msg ?? 'Не удалось выполнить перевод');
+    }
+  }
 }
 

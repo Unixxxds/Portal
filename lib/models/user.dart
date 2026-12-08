@@ -10,6 +10,7 @@ class User {
   final String? email;
   final int sparks;
   final int artifacts;
+  final String walletAddress;
   final bool isPremium;
   final String? premiumUntil;
   final bool isFrozen;
@@ -43,6 +44,7 @@ class User {
     this.email,
     this.sparks = 250,
     this.artifacts = 0,
+    this.walletAddress = '',
     this.isPremium = false,
     this.premiumUntil,
     this.isFrozen = false,
@@ -108,6 +110,7 @@ class User {
       email: json['email']?.toString(),
       sparks: json['sparks'] is int ? json['sparks'] : int.tryParse(json['sparks']?.toString() ?? '250') ?? 250,
       artifacts: json['artifacts'] is int ? json['artifacts'] : int.tryParse(json['artifacts']?.toString() ?? '0') ?? 0,
+      walletAddress: json['wallet_address']?.toString() ?? json['walletAddress']?.toString() ?? '',
       isPremium: json['is_premium'] == true || json['is_premium'] == 1,
       premiumUntil: json['premium_until']?.toString() ?? json['premiumUntil']?.toString(),
       isFrozen: json['is_frozen'] == true || json['is_frozen'] == 1 || json['isFrozen'] == true,
@@ -164,6 +167,7 @@ class User {
       'email': email ?? '',
       'sparks': sparks,
       'artifacts': artifacts,
+      'wallet_address': walletAddress,
       'is_premium': isPremium ? 1 : 0,
       'premium_until': premiumUntil ?? '',
       'is_frozen': isFrozen ? 1 : 0,
@@ -216,6 +220,7 @@ class User {
       email: map['email']?.toString(),
       sparks: parsedSparks,
       artifacts: parsedArtifacts,
+      walletAddress: map['wallet_address']?.toString() ?? '',
       isPremium: isPrem,
       premiumUntil: map['premium_until']?.toString(),
       isFrozen: map['is_frozen'] == 1 || map['is_frozen'] == true || map['is_frozen'] == '1',
@@ -254,6 +259,7 @@ class User {
     String? email,
     int? sparks,
     int? artifacts,
+    String? walletAddress,
     bool? isPremium,
     String? premiumUntil,
     bool? isFrozen,
@@ -289,6 +295,7 @@ class User {
       email: email ?? this.email,
       sparks: sparks ?? this.sparks,
       artifacts: artifacts ?? this.artifacts,
+      walletAddress: walletAddress ?? this.walletAddress,
       isPremium: isPremium ?? this.isPremium,
       premiumUntil: premiumUntil ?? this.premiumUntil,
       isFrozen: isFrozen ?? this.isFrozen,

@@ -32,6 +32,7 @@ import '../widgets/group_join_dialog.dart';
 import '../widgets/photo_picker_bottom_sheet.dart';
 import '../widgets/portal_emoji_picker.dart';
 import '../widgets/send_gift_modal.dart';
+import '../widgets/sparks_transfer_card.dart';
 import '../widgets/telegram_bubble.dart';
 import '../widgets/telegram_chat_route.dart';
 import '../widgets/telegram_confetti_overlay.dart';
@@ -1190,6 +1191,47 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
         (t.startsWith('{') && t.contains('"type":"gift_card"'));
   }
 
+  bool _isSparksTransferMessage(String text) {
+    final t = text.trim();
+    return t.startsWith('[PORTAL_SPARKS_TRANSFER]:') ||
+        t.contains('[PORTAL_SPARKS_TRANSFER]:') ||
+        (t.startsWith('{') && t.contains('"type":"sparks_transfer"'));
+  }
+
+  Widget _buildPortalSparksTransferBubble(Message msg, bool isMe) {
+    Map<String, dynamic> data = {};
+    try {
+      final raw = msg.text.trim();
+      const prefix = '[PORTAL_SPARKS_TRANSFER]:';
+      final idx = raw.indexOf(prefix);
+      final jsonStr = idx != -1 ? raw.substring(idx + prefix.length).trim() : raw;
+      data = jsonDecode(jsonStr) as Map<String, dynamic>;
+    } catch (_) {}
+
+    final amount = data['amount'] is int
+        ? data['amount'] as int
+        : int.tryParse(data['amount']?.toString() ?? '0') ?? 0;
+    final senderName = data['sender_name']?.toString() ??
+        (isMe ? 'Вы' : (msg.senderName.isNotEmpty ? msg.senderName : widget.chat.title));
+    final recipientName = data['recipient_name']?.toString() ??
+        (isMe ? widget.chat.title : 'Вы');
+    final walletAddress = data['wallet_address']?.toString() ?? '';
+
+    return Align(
+      alignment: Alignment.center,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: SparksTransferCard(
+          amount: amount,
+          senderName: senderName,
+          recipientName: recipientName,
+          walletAddress: walletAddress,
+          isMe: isMe,
+        ),
+      ),
+    );
+  }
+
   Widget _buildEmptyChatPlaceholder() {
     if (widget.chat.isGroup || widget.chat.type == 'group') {
       return Column(
@@ -1442,7 +1484,9 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
   // ===========================================================================
   Widget _buildPinnedMessageBar(Message pinned) {
     String textPreview = pinned.text;
-    if (_isGiftMessage(textPreview)) {
+    if (_isSparksTransferMessage(textPreview)) {
+      textPreview = '💎 Перевод SPARKS';
+    } else if (_isGiftMessage(textPreview)) {
       textPreview = '🎁 Подарок';
     } else if (textPreview.startsWith('[PORTAL_STICKER]:') || textPreview.contains('[PORTAL_STICKER]:')) {
       textPreview = '✨ Стикер';
@@ -1703,6 +1747,11 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                                 isChannel: chat.isChannel,
                                 isGroup: isGroup,
                                 isBot: isBot,
+                                userId: (!isGroup && !chat.isChannel && !isBot && !chat.isSaved)
+                                    ? (chat.participantId ?? chat.id)
+                                    : null,
+                                verification: effectiveVerif ?? 'none',
+                                storyRingBackgroundColor: const Color(0xFF141416),
                               ),
                             ),
                             const SizedBox(width: 8),
@@ -2441,7 +2490,9 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
            (widget.chat.ownerId != null && widget.chat.ownerId == currentUserId))));
 
     String cleanText = msg.text;
-    if (_isGiftMessage(cleanText)) {
+    if (_isSparksTransferMessage(cleanText)) {
+      cleanText = 'Перевод SPARKS';
+    } else if (_isGiftMessage(cleanText)) {
       cleanText = 'Подарок';
     } else if (cleanText.startsWith('[PORTAL_PHOTO]:')) {
       try {
@@ -3063,6 +3114,9 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
     final fwd = _parseForwardedInfo(msg.text);
     final effectiveMsg = fwd != null ? msg.copyWith(text: fwd.cleanText) : msg;
 
+    if (_isSparksTransferMessage(effectiveMsg.text)) {
+      return _buildPortalSparksTransferBubble(effectiveMsg, isMe);
+    }
     if (_isGiftMessage(effectiveMsg.text)) {
       return _buildPortalGiftBubble(effectiveMsg, isMe);
     }
@@ -3134,6 +3188,8 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                   avatarUrl: msg.senderAvatar,
                   title: msg.senderName.isNotEmpty ? msg.senderName : 'U',
                   size: 32,
+                  userId: msg.senderId > 0 ? msg.senderId : null,
+                  verification: msg.senderVerification,
                 ),
               ),
             ),
@@ -3754,7 +3810,18 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
     final fwd = _parseForwardedInfo(rawText);
     String previewText = fwd != null ? fwd.cleanText : rawText;
 
-    if (_isGiftMessage(previewText)) {
+    if (_isSparksTransferMessage(previewText)) {
+      try {
+        const prefix = '[PORTAL_SPARKS_TRANSFER]:';
+        final idx = previewText.indexOf(prefix);
+        final jsonStr = idx != -1 ? previewText.substring(idx + prefix.length).trim() : previewText;
+        final map = jsonDecode(jsonStr) as Map<String, dynamic>;
+        final amt = map['amount']?.toString() ?? '';
+        previewText = amt.isNotEmpty ? '💎 Перевод $amt SPARKS' : '💎 Перевод SPARKS';
+      } catch (_) {
+        previewText = '💎 Перевод SPARKS';
+      }
+    } else if (_isGiftMessage(previewText)) {
       previewText = '🎁 Подарок';
     } else if (previewText.startsWith('[PORTAL_GIVEAWAY]:') ||
         previewText.contains('[PORTAL_GIVEAWAY]:')) {
@@ -3879,7 +3946,9 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
     final bool isGift = _isGiftMessage(msg.text);
     String cleanText = msg.text;
     String? copyText;
-    if (isGift) {
+    if (_isSparksTransferMessage(cleanText)) {
+      cleanText = 'Перевод SPARKS';
+    } else if (isGift) {
       Map<String, dynamic> giftData = {};
       try {
         final raw = cleanText.trim();
@@ -5515,7 +5584,9 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
     if (_editingMessage == null) return const SizedBox.shrink();
 
     String previewText = _editingMessage!.text;
-    if (_isGiftMessage(previewText)) {
+    if (_isSparksTransferMessage(previewText)) {
+      previewText = '💎 Перевод SPARKS';
+    } else if (_isGiftMessage(previewText)) {
       previewText = '🎁 Подарок';
     } else if (previewText.startsWith('[PORTAL_STICKER]:') || previewText.contains('[PORTAL_STICKER]:')) {
       previewText = '✨ Стикер';

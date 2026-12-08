@@ -253,3 +253,4 @@ class _FrozenInfoRow extends StatelessWidget {
     );
   }
 }
+

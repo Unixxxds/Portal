@@ -8,6 +8,7 @@ import '../../core/constants.dart';
 import '../../models/chat.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/api_service.dart';
+import '../../services/story_cache_service.dart';
 import '../theme.dart';
 import '../widgets/avatar_widget.dart';
 import '../widgets/badges.dart';
@@ -141,12 +142,16 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
     _progressController.stop();
     final story = _stories[_currentIndex];
     final id = (story['id'] as num?)?.toInt() ?? 0;
+    final storyUserId = (story['user_id'] as num?)?.toInt() ?? 0;
     if (id <= 0) return;
 
     final ok = await ApiService.instance.deleteStory(id);
     if (!mounted) return;
     if (ok) {
       _stories.removeAt(_currentIndex);
+      if (storyUserId > 0) {
+        StoryCacheService.instance.setStories(storyUserId, _stories);
+      }
       if (_stories.isEmpty) {
         Navigator.of(context).pop(true);
       } else {

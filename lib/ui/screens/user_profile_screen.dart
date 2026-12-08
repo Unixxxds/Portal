@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/services.dart';
@@ -15,6 +14,7 @@ import '../../models/user_gift.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/chat_provider.dart';
 import '../../services/api_service.dart';
+import '../../services/story_cache_service.dart';
 import '../theme.dart';
 import '../widgets/avatar_widget.dart';
 import '../widgets/badges.dart';
@@ -22,6 +22,7 @@ import '../widgets/gift_detail_modal.dart';
 import '../widgets/gift_visuals.dart';
 import '../widgets/profile_gift_bubbles_avatar.dart';
 import '../widgets/send_gift_modal.dart';
+import '../widgets/sparks_balance_card.dart';
 import '../widgets/telegram_chat_route.dart';
 import 'chat_screen.dart';
 import '../../models/profile_color_theme.dart';
@@ -95,7 +96,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> with SingleTicker
             : widget.chat.participantId);
     if (targetUserId == null || targetUserId <= 0) return;
 
-    final list = await ApiService.instance.getUserStories(targetUserId);
+    final list = await StoryCacheService.instance.ensureLoaded(targetUserId, force: true);
     if (!mounted) return;
     setState(() => _userStories = list);
   }
@@ -366,14 +367,6 @@ class _UserProfileScreenState extends State<UserProfileScreen> with SingleTicker
         }
       }
     } catch (_) {}
-  }
-
-  String _formatSparks(int sparks) {
-    if (sparks <= 0) return '0';
-    return sparks.toString().replaceAllMapped(
-      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-      (Match m) => '${m[1]} ',
-    );
   }
 
   String _formatSubscribersCount(int count) {
@@ -978,48 +971,20 @@ class _UserProfileScreenState extends State<UserProfileScreen> with SingleTicker
                       if (canSeeSparks) ...[
                         const SizedBox(height: 6),
 
-                        // Frosted glass Sparks balance capsule (ультра-прозрачная и стеклянная)
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(999),
-                          child: BackdropFilter(
-                            filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6.5),
-                              decoration: BoxDecoration(
-                                color: const Color(0x18FFFFFF), // Ультра-прозрачный стеклянный фон
-                                borderRadius: BorderRadius.circular(999),
-                                border: Border.all(
-                                  color: const Color(0x1FFFFFFF), // Тонкая полупрозрачная обводка
-                                  width: 0.8,
-                                ),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  SvgPicture.asset(
-                                    'lib/assets/premium.svg',
-                                    width: 14,
-                                    height: 14,
-                                    colorFilter: const ColorFilter.mode(
-                                      Colors.white,
-                                      BlendMode.srcIn,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    '${_formatSparks(isMyProfile ? (authUser?.sparks ?? user?.sparks ?? 0) : (user?.sparks ?? 0))} Sparks',
-                                    style: const TextStyle(
-                                      fontFamily: AppTheme.fontDisplay,
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600,
-                                      color: Colors.white,
-                                      letterSpacing: -0.2,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
+                        // Sparks balance pill with 1:1 slot-dispense 3D card animation
+                        SparksBalancePill(
+                          sparks: isMyProfile
+                              ? (authUser?.sparks ?? user?.sparks ?? 0)
+                              : (user?.sparks ?? 0),
+                          holderName: displayName,
+                          walletAddress: isMyProfile
+                              ? (authUser?.walletAddress ?? user?.walletAddress ?? '')
+                              : (user?.walletAddress ?? ''),
+                          isOwnProfile: isMyProfile,
+                          holderUserId: user?.id ?? chat.participantId ?? chat.id,
+                          holderUsername: user?.username ?? chat.username ?? '',
+                          holderAvatar: avatarUrl,
+                          holderVerification: _userProfile?.effectiveVerification ?? chat.effectiveVerification,
                         ),
                       ],
                     ],

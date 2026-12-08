@@ -1,7 +1,10 @@
 import 'dart:io';
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../providers/auth_provider.dart';
 import '../../services/api_service.dart';
+import '../../services/story_cache_service.dart';
 import '../theme.dart';
 
 class StoryComposerScreen extends StatefulWidget {
@@ -32,6 +35,11 @@ class _StoryComposerScreenState extends State<StoryComposerScreen> {
         imageFile: widget.imageFile,
         caption: _captionController.text.trim(),
       );
+      if (!mounted) return;
+      final uid = context.read<AuthProvider>().currentUser?.id;
+      if (uid != null && uid > 0) {
+        await StoryCacheService.instance.ensureLoaded(uid, force: true);
+      }
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } catch (e) {
@@ -220,3 +228,4 @@ class _StoryComposerScreenState extends State<StoryComposerScreen> {
     );
   }
 }
+
