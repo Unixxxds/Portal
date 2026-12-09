@@ -14,6 +14,7 @@ import '../../models/user_gift.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/chat_provider.dart';
 import '../../services/api_service.dart';
+import '../../services/call_service.dart';
 import '../../services/story_cache_service.dart';
 import '../theme.dart';
 import '../widgets/avatar_widget.dart';
@@ -24,6 +25,7 @@ import '../widgets/profile_gift_bubbles_avatar.dart';
 import '../widgets/send_gift_modal.dart';
 import '../widgets/sparks_balance_card.dart';
 import '../widgets/telegram_chat_route.dart';
+import 'call_screen.dart';
 import 'chat_screen.dart';
 import '../../models/profile_color_theme.dart';
 import 'edit_profile_screen.dart';
@@ -1012,14 +1014,34 @@ class _UserProfileScreenState extends State<UserProfileScreen> with SingleTicker
                                 icon: Icons.phone_rounded,
                                 label: 'звонок',
                                 backgroundColor: profileTheme.buttonColor,
-                                onTap: () {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text('Аудиозвонок...'),
-                                      duration: Duration(seconds: 1),
-                                      behavior: SnackBarBehavior.floating,
+                                onTap: () async {
+                                  final targetId = user?.id ?? chat.participantId ?? chat.id;
+                                  if (targetId <= 0) return;
+                                  HapticFeedback.lightImpact();
+                                  final navigator = Navigator.of(context, rootNavigator: true);
+                                  final messenger = ScaffoldMessenger.of(context);
+                                  final started = await CallService.instance.startOutgoingCall(
+                                    CallPeerInfo(
+                                      userId: targetId,
+                                      name: displayName,
+                                      avatar: avatarUrl,
+                                      verification: _userProfile?.effectiveVerification ??
+                                          chat.effectiveVerification,
                                     ),
                                   );
+                                  if (!mounted) return;
+                                  if (started) {
+                                    navigator.push(
+                                      TelegramCallRoute(builder: (_) => const CallScreen()),
+                                    );
+                                  } else {
+                                    messenger.showSnackBar(
+                                      const SnackBar(
+                                        content: Text('Разрешите доступ к микрофону для звонков'),
+                                        behavior: SnackBarBehavior.floating,
+                                      ),
+                                    );
+                                  }
                                 },
                               ),
                               const SizedBox(width: 20),

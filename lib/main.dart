@@ -11,10 +11,12 @@ import 'models/chat.dart';
 import 'providers/auth_provider.dart';
 import 'providers/chat_provider.dart';
 import 'services/api_service.dart';
+import 'services/call_service.dart';
 import 'services/media_cache_service.dart';
 import 'services/optimization_service.dart';
 import 'services/push_notification_service.dart';
 import 'ui/theme.dart';
+import 'ui/screens/call_screen.dart';
 import 'ui/screens/chat_screen.dart';
 import 'ui/screens/login_screen.dart';
 import 'ui/screens/main_screen.dart';
@@ -35,6 +37,14 @@ void main() async {
 
   // Initialize push notification system
   await PushNotificationService.instance.init(navKey: rootNavigatorKey);
+
+  // Initialize WebRTC call listener for incoming calls
+  CallService.instance.init();
+  CallService.instance.onIncomingCall = (_, __) {
+    rootNavigatorKey.currentState?.push(
+      TelegramCallRoute(builder: (_) => const CallScreen()),
+    );
+  };
 
   runApp(
     MultiProvider(

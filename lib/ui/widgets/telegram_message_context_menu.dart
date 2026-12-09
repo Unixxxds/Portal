@@ -245,7 +245,6 @@ class _TelegramMessageContextMenuState extends State<TelegramMessageContextMenu>
 
     // Calculate vertical fit
     final double rawBubbleTop = safeBubbleRect.top;
-    final double rawBubbleBottom = safeBubbleRect.bottom;
     final double bubbleHeight = safeBubbleRect.height;
 
     // Height of menu
@@ -256,10 +255,18 @@ class _TelegramMessageContextMenuState extends State<TelegramMessageContextMenu>
     final double topLimit = padding.top + 60.0;
     final double bottomLimit = screenSize.height - padding.bottom - 20.0;
 
+    final double availableHeight = bottomLimit - topLimit;
+    final double chromeHeight =
+        reactionBarHeight + 16.0 + (widget.showActionsMenu ? (menuHeight + 8.0) : 0.0);
+    final double maxBubbleHeight = math.max(120.0, availableHeight - chromeHeight);
+    final double displayBubbleHeight = math.min(bubbleHeight, maxBubbleHeight);
+    final bool isBubbleScrollable = bubbleHeight > maxBubbleHeight;
+
     double dyOffset = 0.0;
+    final double menuSpace = widget.showActionsMenu ? (8.0 + menuHeight) : 0.0;
     // Check if bottom menu fits below bubble
-    if (rawBubbleBottom + 12.0 + menuHeight > bottomLimit) {
-      final double excess = (rawBubbleBottom + 12.0 + menuHeight) - bottomLimit;
+    if (rawBubbleTop + displayBubbleHeight + menuSpace > bottomLimit) {
+      final double excess = (rawBubbleTop + displayBubbleHeight + menuSpace) - bottomLimit;
       dyOffset = -excess;
 
       if (rawBubbleTop + dyOffset - reactionBarHeight - 16.0 < topLimit) {
@@ -270,7 +277,7 @@ class _TelegramMessageContextMenuState extends State<TelegramMessageContextMenu>
     }
 
     final double effectiveBubbleTop = rawBubbleTop + dyOffset;
-    final double effectiveBubbleBottom = effectiveBubbleTop + bubbleHeight;
+    final double effectiveBubbleBottom = effectiveBubbleTop + displayBubbleHeight;
 
     // Reactions bar positioning
     final double reactionBarTop = effectiveBubbleTop - reactionBarHeight - 16.0;
@@ -345,12 +352,20 @@ class _TelegramMessageContextMenuState extends State<TelegramMessageContextMenu>
                   left: safeBubbleRect.left,
                   top: effectiveBubbleTop,
                   width: safeBubbleRect.width,
-                  height: safeBubbleRect.height,
+                  height: displayBubbleHeight,
                   child: IgnorePointer(
-                    ignoring: true,
+                    ignoring: !isBubbleScrollable,
                     child: FadeTransition(
                       opacity: _isolatedBubbleFade,
-                      child: widget.bubbleWidget,
+                      child: isBubbleScrollable
+                          ? ClipRRect(
+                              borderRadius: BorderRadius.circular(18),
+                              child: SingleChildScrollView(
+                                physics: const BouncingScrollPhysics(),
+                                child: widget.bubbleWidget,
+                              ),
+                            )
+                          : widget.bubbleWidget,
                     ),
                   ),
                 ),
