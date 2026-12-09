@@ -67,6 +67,34 @@ class PortalApp extends StatelessWidget {
       title: 'Portal',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.darkTheme,
+      builder: (context, child) {
+        return ListenableBuilder(
+          listenable: CallService.instance,
+          builder: (context, _) {
+            final call = CallService.instance;
+            final showBanner = call.isMinimized &&
+                call.peer != null &&
+                call.state != CallState.idle &&
+                call.state != CallState.ended;
+
+            return Column(
+              children: [
+                if (showBanner) const _ActiveCallTopBanner(),
+                if (child != null)
+                  Expanded(
+                    child: showBanner
+                        ? MediaQuery.removePadding(
+                            context: context,
+                            removeTop: true,
+                            child: child,
+                          )
+                        : child,
+                  ),
+              ],
+            );
+          },
+        );
+      },
       home: const AuthGate(),
     );
   }
@@ -280,4 +308,146 @@ class _AuthGateState extends State<AuthGate> {
         return const LoginScreen();
     }
   }
+}
+
+class _ActiveCallTopBanner extends StatelessWidget {
+  const _ActiveCallTopBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    final call = CallService.instance;
+    final peer = call.peer;
+    if (peer == null) return const SizedBox.shrink();
+
+    final topPad = MediaQuery.of(context).padding.top;
+    final isConnected = call.state == CallState.connected;
+    final statusText = isConnected
+        ? call.formattedDuration
+        : (call.state == CallState.connecting ? 'Соединение' : 'звонок');
+
+    return Material(
+      color: Colors.transparent,
+      child: GestureDetector(
+        onTap: () {
+          HapticFeedback.lightImpact();
+          call.expandCall();
+          rootNavigatorKey.currentState?.push(
+            TelegramCallRoute(
+              builder: (_) => const CallScreen(),
+              fromTopBanner: true,
+            ),
+          );
+        },
+        child: Container(
+          width: double.infinity,
+          height: topPad + 26,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: isConnected
+                  ? const [
+                      Color(0xFF154E37),
+                      Color(0xFF238659),
+                      Color(0xFF186443),
+                    ]
+                  : const [
+                      Color(0xFF18365A),
+                      Color(0xFF24578C),
+                      Color(0xFF19416B),
+                    ],
+            ),
+          ),
+          child: Stack(
+            children: [
+              // Subtle flowing wave glow along the bottom edge
+              Positioned.fill(
+                child: CustomPaint(
+                  painter: _TopCallWavePainter(
+                    color: isConnected
+                        ? const Color(0x3858F0A5)
+                        : const Color(0x3866B2FF),
+                  ),
+                ),
+              ),
+              Align(
+                alignment: Alignment.bottomCenter,
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 6, left: 16, right: 16),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          peer.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontFamily: AppTheme.fontDisplay,
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                            letterSpacing: -0.1,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        statusText,
+                        style: const TextStyle(
+                          fontFamily: AppTheme.fontText,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w500,
+                          color: Color(0xCCFFFFFF),
+                          fontFeatures: [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TopCallWavePainter extends CustomPainter {
+  final Color color;
+  _TopCallWavePainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()
+      ..moveTo(0, size.height * 0.72)
+      ..quadraticBezierTo(
+        size.width * 0.28,
+        size.height * 0.96,
+        size.width * 0.54,
+        size.height * 0.76,
+      )
+      ..quadraticBezierTo(
+        size.width * 0.80,
+        size.height * 0.58,
+        size.width,
+        size.height * 0.82,
+      )
+      ..lineTo(size.width, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.fill,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _TopCallWavePainter oldDelegate) =>
+      oldDelegate.color != color;
 }

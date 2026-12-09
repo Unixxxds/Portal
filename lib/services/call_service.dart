@@ -46,8 +46,17 @@ class CallService extends ChangeNotifier {
   bool _isMuted = false;
   bool get isMuted => _isMuted;
 
+  bool _isPeerMuted = false;
+  bool get isPeerMuted => _isPeerMuted;
+
   bool _isSpeakerOn = false;
   bool get isSpeakerOn => _isSpeakerOn;
+
+  bool _isMinimized = false;
+  bool get isMinimized => _isMinimized;
+
+  double _audioLevel = 0.0;
+  double get audioLevel => _audioLevel;
 
   String _endReasonText = 'Звонок завершён';
   String get endReasonText => _endReasonText;
@@ -55,6 +64,7 @@ class CallService extends ChangeNotifier {
   int _durationSeconds = 0;
   int get durationSeconds => _durationSeconds;
   Timer? _durationTimer;
+  Timer? _statsTimer;
 
   RTCPeerConnection? _peerConnection;
   MediaStream? _localStream;
@@ -110,7 +120,10 @@ class CallService extends ChangeNotifier {
     _callId = id;
     _peer = target;
     _isMuted = false;
+    _isPeerMuted = false;
     _isSpeakerOn = false;
+    _isMinimized = false;
+    _audioLevel = 0.0;
     _durationSeconds = 0;
     _endReasonText = 'Звонок завершён';
     _state = CallState.ringing;
@@ -159,6 +172,21 @@ class CallService extends ChangeNotifier {
     _finishCall('Отклонён');
   }
 
+  void minimizeCall() {
+    if (_state == CallState.idle || _state == CallState.ended) return;
+    if (!_isMinimized) {
+      _isMinimized = true;
+      notifyListeners();
+    }
+  }
+
+  void expandCall() {
+    if (_isMinimized) {
+      _isMinimized = false;
+      notifyListeners();
+    }
+  }
+
   void endCall() {
     if (_state == CallState.idle || _state == CallState.ended) return;
     if (_state == CallState.incoming) {
@@ -182,6 +210,17 @@ class CallService extends ChangeNotifier {
       for (final track in _localStream!.getAudioTracks()) {
         track.enabled = !_isMuted;
       }
+    }
+    if (_callId != null && _peer != null) {
+      WebSocketService.instance.send({
+        'type': 'call_signal',
+        'targetUserId': _peer!.userId,
+        'callId': _callId,
+        'signal': {
+          'type': 'mute_state',
+          'muted': _isMuted,
+        },
+      });
     }
     notifyListeners();
   }
@@ -284,7 +323,40 @@ class CallService extends ChangeNotifier {
         notifyListeners();
       }
     });
+    _startAudioLevelPolling();
     notifyListeners();
+  }
+
+  void _startAudioLevelPolling() {
+    _statsTimer?.cancel();
+    _statsTimer = Timer.periodic(const Duration(milliseconds: 110), (_) async {
+      final pc = _peerConnection;
+      if (pc == null || _state != CallState.connected) return;
+      try {
+        final reports = await pc.getStats();
+        double maxLevel = 0.0;
+        for (final report in reports) {
+          final values = report.values;
+          if (report.type == 'inbound-rtp' ||
+              report.type == 'media-source' ||
+              report.type == 'track') {
+            final kind = values['kind'] ?? values['mediaType'];
+            if (kind != null && kind != 'audio') continue;
+            final raw = values['audioLevel'];
+            if (raw is num) {
+              final lvl = raw.toDouble().clamp(0.0, 1.0);
+              if (lvl > maxLevel) maxLevel = lvl;
+            }
+          }
+        }
+        // Normalize typical speech audioLevel (0.01..0.35 -> 0..1)
+        final normalized = (maxLevel * 3.2).clamp(0.0, 1.0);
+        if ((normalized - _audioLevel).abs() > 0.015) {
+          _audioLevel = normalized;
+          notifyListeners();
+        }
+      } catch (_) {}
+    });
   }
 
   void _handleWsEvent(Map<String, dynamic> event) async {
@@ -327,6 +399,7 @@ class CallService extends ChangeNotifier {
       _callId = incomingCallId;
       _peer = peerInfo;
       _isMuted = false;
+      _isPeerMuted = false;
       _isSpeakerOn = false;
       _durationSeconds = 0;
       _state = CallState.incoming;
@@ -404,6 +477,9 @@ class CallService extends ChangeNotifier {
         await pc.setRemoteDescription(RTCSessionDescription(sdp, 'answer'));
         _remoteDescriptionSet = true;
         await _flushPendingCandidates();
+      } else if (sigType == 'mute_state') {
+        _isPeerMuted = signal['muted'] == true;
+        notifyListeners();
       } else if (sigType == 'candidate') {
         final candStr = signal['candidate']?.toString() ?? '';
         final sdpMid = signal['sdpMid']?.toString();
@@ -451,6 +527,10 @@ class CallService extends ChangeNotifier {
   void _finishCall(String reasonText) {
     _durationTimer?.cancel();
     _durationTimer = null;
+    _statsTimer?.cancel();
+    _statsTimer = null;
+    _audioLevel = 0.0;
+    _isMinimized = false;
     _endReasonText = reasonText;
     _state = CallState.ended;
     _disposeMedia();
@@ -460,12 +540,17 @@ class CallService extends ChangeNotifier {
   void resetToIdle() {
     _durationTimer?.cancel();
     _durationTimer = null;
+    _statsTimer?.cancel();
+    _statsTimer = null;
     _disposeMedia();
     _state = CallState.idle;
     _callId = null;
     _peer = null;
     _durationSeconds = 0;
+    _audioLevel = 0.0;
+    _isMinimized = false;
     _isMuted = false;
+    _isPeerMuted = false;
     _isSpeakerOn = false;
     notifyListeners();
   }
