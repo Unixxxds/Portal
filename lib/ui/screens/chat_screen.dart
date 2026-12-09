@@ -19,11 +19,13 @@ import '../../providers/chat_provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../services/media_cache_service.dart';
 import '../../services/api_service.dart';
+import '../../services/call_service.dart';
 import '../../services/gallery_service.dart';
 import '../../services/websocket_service.dart';
 import '../theme.dart';
 import '../widgets/avatar_widget.dart';
 import '../widgets/badges.dart';
+import '../widgets/call_log_bubble.dart';
 import '../widgets/formatted_message_text.dart';
 import '../widgets/gift_detail_modal.dart';
 import '../widgets/gift_visuals.dart';
@@ -47,6 +49,7 @@ import '../widgets/voice_message_bubble.dart';
 import '../widgets/fullscreen_gallery_viewer.dart';
 import 'user_profile_screen.dart';
 import 'channel_profile_screen.dart';
+import 'call_screen.dart';
 import 'post_comments_screen.dart';
 import 'package:record/record.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -1198,6 +1201,63 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
         (t.startsWith('{') && t.contains('"type":"sparks_transfer"'));
   }
 
+  bool _isCallLogMessage(String text) {
+    final t = text.trim();
+    return t.startsWith('[PORTAL_CALL]:') ||
+        t.contains('[PORTAL_CALL]:') ||
+        (t.startsWith('{') && t.contains('"type":"call_log"'));
+  }
+
+  Widget _buildPortalCallBubble(Message msg, bool isMe) {
+    Map<String, dynamic> data = {};
+    try {
+      final raw = msg.text.trim();
+      const prefix = '[PORTAL_CALL]:';
+      final idx = raw.indexOf(prefix);
+      final jsonStr = idx != -1 ? raw.substring(idx + prefix.length).trim() : raw;
+      data = jsonDecode(jsonStr) as Map<String, dynamic>;
+    } catch (_) {}
+
+    final status = data['status']?.toString() ?? 'completed';
+    final duration = data['duration'] is int
+        ? data['duration'] as int
+        : int.tryParse(data['duration']?.toString() ?? '0') ?? 0;
+
+    return Align(
+      alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+        child: CallLogBubble(
+          isMe: isMe,
+          status: status,
+          durationSeconds: duration,
+          timeStr: _formatMessageTime(msg.createdAt),
+          onCallBack: () async {
+            final targetId = widget.chat.participantId ?? widget.chat.id;
+            if (targetId <= 0 || widget.chat.isGroup || widget.chat.isChannel || widget.chat.isBot) {
+              return;
+            }
+            HapticFeedback.lightImpact();
+            final navigator = Navigator.of(context, rootNavigator: true);
+            final started = await CallService.instance.startOutgoingCall(
+              CallPeerInfo(
+                userId: targetId,
+                name: widget.chat.title,
+                avatar: widget.chat.avatar,
+                verification: widget.chat.effectiveVerification,
+              ),
+            );
+            if (started && mounted) {
+              navigator.push(
+                TelegramCallRoute(builder: (_) => const CallScreen()),
+              );
+            }
+          },
+        ),
+      ),
+    );
+  }
+
   Widget _buildPortalSparksTransferBubble(Message msg, bool isMe) {
     Map<String, dynamic> data = {};
     try {
@@ -1484,7 +1544,9 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
   // ===========================================================================
   Widget _buildPinnedMessageBar(Message pinned) {
     String textPreview = pinned.text;
-    if (_isSparksTransferMessage(textPreview)) {
+    if (_isCallLogMessage(textPreview)) {
+      textPreview = '📞 Звонок';
+    } else if (_isSparksTransferMessage(textPreview)) {
       textPreview = '💎 Перевод SPARKS';
     } else if (_isGiftMessage(textPreview)) {
       textPreview = '🎁 Подарок';
@@ -2490,7 +2552,9 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
            (widget.chat.ownerId != null && widget.chat.ownerId == currentUserId))));
 
     String cleanText = msg.text;
-    if (_isSparksTransferMessage(cleanText)) {
+    if (_isCallLogMessage(cleanText)) {
+      cleanText = 'Звонок';
+    } else if (_isSparksTransferMessage(cleanText)) {
       cleanText = 'Перевод SPARKS';
     } else if (_isGiftMessage(cleanText)) {
       cleanText = 'Подарок';
@@ -3114,6 +3178,9 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
     final fwd = _parseForwardedInfo(msg.text);
     final effectiveMsg = fwd != null ? msg.copyWith(text: fwd.cleanText) : msg;
 
+    if (_isCallLogMessage(effectiveMsg.text)) {
+      return _buildPortalCallBubble(effectiveMsg, isMe);
+    }
     if (_isSparksTransferMessage(effectiveMsg.text)) {
       return _buildPortalSparksTransferBubble(effectiveMsg, isMe);
     }
@@ -3810,7 +3877,9 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
     final fwd = _parseForwardedInfo(rawText);
     String previewText = fwd != null ? fwd.cleanText : rawText;
 
-    if (_isSparksTransferMessage(previewText)) {
+    if (_isCallLogMessage(previewText)) {
+      previewText = '📞 Звонок';
+    } else if (_isSparksTransferMessage(previewText)) {
       try {
         const prefix = '[PORTAL_SPARKS_TRANSFER]:';
         final idx = previewText.indexOf(prefix);
@@ -3946,7 +4015,9 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
     final bool isGift = _isGiftMessage(msg.text);
     String cleanText = msg.text;
     String? copyText;
-    if (_isSparksTransferMessage(cleanText)) {
+    if (_isCallLogMessage(cleanText)) {
+      cleanText = 'Звонок';
+    } else if (_isSparksTransferMessage(cleanText)) {
       cleanText = 'Перевод SPARKS';
     } else if (isGift) {
       Map<String, dynamic> giftData = {};
@@ -5584,7 +5655,9 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
     if (_editingMessage == null) return const SizedBox.shrink();
 
     String previewText = _editingMessage!.text;
-    if (_isSparksTransferMessage(previewText)) {
+    if (_isCallLogMessage(previewText)) {
+      previewText = '📞 Звонок';
+    } else if (_isSparksTransferMessage(previewText)) {
       previewText = '💎 Перевод SPARKS';
     } else if (_isGiftMessage(previewText)) {
       previewText = '🎁 Подарок';

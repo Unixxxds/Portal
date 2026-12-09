@@ -147,6 +147,10 @@ class Chat {
     if (text.startsWith('[PORTAL_GIVEAWAY]:') || text.contains('[PORTAL_GIVEAWAY]:')) {
       return '🎁 Розыгрыш призов';
     }
+    if (text.startsWith('[PORTAL_CALL]:') ||
+        text.contains('[PORTAL_CALL]:')) {
+      return '📞 Звонок';
+    }
     if (text.startsWith('[PORTAL_SPARKS_TRANSFER]:') ||
         text.contains('[PORTAL_SPARKS_TRANSFER]:')) {
       return '💎 Перевод SPARKS';
