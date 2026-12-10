@@ -187,7 +187,27 @@ class _AvatarWidgetState extends State<AvatarWidget> {
       );
     }
 
-    // 2. Portal Official channel special avatar
+    // 2. Portal Official service avatar (local asset)
+    if (widget.avatarUrl == 'asset:lib/assets/portal.png') {
+      return Container(
+        width: circleSize,
+        height: circleSize,
+        decoration: const BoxDecoration(
+          color: Color(0xFF191919),
+          shape: BoxShape.circle,
+        ),
+        child: ClipOval(
+          child: Image.asset(
+            'lib/assets/portal.png',
+            width: circleSize,
+            height: circleSize,
+            fit: BoxFit.cover,
+          ),
+        ),
+      );
+    }
+
+    // 2.1 Portal Official channel special avatar
     final fullUrl = AppConstants.formatMediaUrl(widget.avatarUrl);
     final hasValidUrl = fullUrl.isNotEmpty;
     if (!hasValidUrl && widget.title.toLowerCase().contains('portal')) {

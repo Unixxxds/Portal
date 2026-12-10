@@ -646,7 +646,8 @@ class _UserProfileScreenState extends State<UserProfileScreen> with SingleTicker
             ? (user?.isOnline ?? chat.isOnline)
             : (!isActivityHidden && (user?.isOnline ?? chat.isOnline)));
 
-    final canSeeSparks = !isBot && (isMyProfile ||
+    final isPortalService = chat.isPortalService || (user?.isPortalService ?? false);
+    final canSeeSparks = !isBot && !isPortalService && (isMyProfile ||
         ((user?.privacySparks ?? chat.privacySparks) != 'nobody' &&
             user?.hideSparks != true &&
             chat.hideSparks != true));
@@ -951,18 +952,20 @@ class _UserProfileScreenState extends State<UserProfileScreen> with SingleTicker
                             ),
                           ],
                           Text(
-                            UserActivityHelper.formatActivity(
-                              isOnline: isOnline,
-                              lastSeen: isActivityHidden ? null : (user?.lastSeen ?? chat.lastSeen),
-                              isChannel: chat.isChannel,
-                              isBot: isBot,
-                              isActivityHidden: isActivityHidden,
-                              isLongTimeAgo: isLongTimeAgo,
-                            ),
+                            isPortalService
+                                ? 'служебные уведомления'
+                                : UserActivityHelper.formatActivity(
+                                    isOnline: isOnline,
+                                    lastSeen: isActivityHidden ? null : (user?.lastSeen ?? chat.lastSeen),
+                                    isChannel: chat.isChannel,
+                                    isBot: isBot,
+                                    isActivityHidden: isActivityHidden,
+                                    isLongTimeAgo: isLongTimeAgo,
+                                  ),
                             style: TextStyle(
                               fontFamily: AppTheme.fontText,
                               fontSize: 13.5,
-                              color: isOnline
+                              color: (!isPortalService && isOnline)
                                   ? AppTheme.statusOnline
                                   : AppTheme.textSecondary,
                               fontWeight: FontWeight.w500,
@@ -1009,7 +1012,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> with SingleTicker
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            if (!isBot) ...[
+                            if (!isBot && !isPortalService) ...[
                               _buildRoundActionButton(
                                 icon: Icons.phone_rounded,
                                 label: 'звонок',
@@ -1221,29 +1224,35 @@ class _UserProfileScreenState extends State<UserProfileScreen> with SingleTicker
                 ),
                 child: Column(
                   children: [
-                    // о себе
-                    _buildInfoRow(
-                      label: 'о себе',
-                      value: description,
-                    ),
-                    const Divider(color: Color(0x14FFFFFF), height: 1, indent: 16, endIndent: 16),
+                    if (!isPortalService) ...[
+                      // о себе
+                      _buildInfoRow(
+                        label: 'о себе',
+                        value: description,
+                      ),
+                      const Divider(color: Color(0x14FFFFFF), height: 1, indent: 16, endIndent: 16),
 
-                    // имя пользователя & доп юзернеймы
-                    _buildUsernameRow(
-                      username: username,
-                      secondaryUsernames: secondaryUsernames,
-                      verification: verification,
-                      isVerified: isVerified,
-                    ),
+                      // имя пользователя & доп юзернеймы
+                      _buildUsernameRow(
+                        username: username,
+                        secondaryUsernames: secondaryUsernames,
+                        verification: verification,
+                        isVerified: isVerified,
+                      ),
+                    ],
 
                     // номер телефона (скрыт для ботов)
-                    if (!isBot && phone.isNotEmpty) ...[
-                      const Divider(color: Color(0x14FFFFFF), height: 1, indent: 16, endIndent: 16),
+                    if (!isBot && (isPortalService || phone.isNotEmpty)) ...[
+                      if (!isPortalService)
+                        const Divider(color: Color(0x14FFFFFF), height: 1, indent: 16, endIndent: 16),
                       _buildInfoRow(
                         label: 'номер телефона',
-                        value: phone,
+                        value: isPortalService ? '+811 111' : phone,
                         isInteractive: true,
-                        onTap: () => _copyToClipboard(phone, 'Номер телефона'),
+                        onTap: () => _copyToClipboard(
+                          isPortalService ? '+811 111' : phone,
+                          'Номер телефона',
+                        ),
                       ),
                     ],
                   ],

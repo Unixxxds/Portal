@@ -678,10 +678,14 @@ class ChatProvider with ChangeNotifier {
     await DatabaseHelper.instance.deleteMessage(messageId);
   }
 
-  Future<void> sendMessage(int chatId, String text, {int? replyToMessageId}) async {
-    if (text.trim().isEmpty) return;
+  final Map<int, int> _reconciledMsgIds = {};
 
-    final currentUserId = await SecureStorageService.instance.getCurrentUserId() ?? 0;
+  int resolveMessageId(int id) => _reconciledMsgIds[id] ?? id;
+
+  Future<int?> sendMessage(int chatId, String text, {int? replyToMessageId, int? knownUserId}) async {
+    if (text.trim().isEmpty) return null;
+
+    final currentUserId = knownUserId ?? await SecureStorageService.instance.getCurrentUserId() ?? 0;
     final tempId = -DateTime.now().millisecondsSinceEpoch; // отрицательный ID для pending
     final nowIso = DateTime.now().toIso8601String();
 
@@ -711,6 +715,7 @@ class ChatProvider with ChangeNotifier {
       final res = await ApiService.instance.sendMessage(chatId, text.trim(), replyToMessageId: replyToMessageId);
       if (res['success'] == true && res['message'] != null) {
         final serverMsg = Message.fromJson(res['message'] as Map<String, dynamic>, fallbackChatId: chatId);
+        _reconciledMsgIds[tempId] = serverMsg.id;
         _reconcileServerMessage(chatId, tempId, serverMsg);
         await DatabaseHelper.instance.insertMessage(serverMsg);
       }
@@ -727,6 +732,7 @@ class ChatProvider with ChangeNotifier {
     }
 
     notifyListeners();
+    return tempId;
   }
 
   void _deduplicateMessages(List<Message> list) {

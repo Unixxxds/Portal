@@ -75,7 +75,15 @@ class Chat {
     this.isLongTimeAgo = false,
   });
 
+  bool get isPortalService =>
+      !isGroup &&
+      !isChannel &&
+      (username?.toLowerCase().trim() == 'portal_service' ||
+          phone?.trim() == '+811 111' ||
+          avatar == 'asset:lib/assets/portal.png');
+
   String get effectiveVerification {
+    if (isPortalService) return 'verified';
     if (verification != null) {
       final v = verification!.trim().toLowerCase();
       if (v.isNotEmpty &&

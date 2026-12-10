@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:lottie/lottie.dart';
@@ -42,6 +43,7 @@ import '../widgets/voice_record_composer.dart';
 import '../widgets/telegram_message_context_menu.dart';
 import '../widgets/telegram_message_entrance.dart';
 import '../widgets/telegram_profile_route.dart';
+import '../widgets/telegram_send_flight.dart';
 import '../widgets/telegram_swipe_to_reply.dart';
 import '../widgets/telegram_text_selection_toolbar.dart';
 import '../widgets/telegram_typing_indicator.dart';
@@ -174,6 +176,17 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
   final Set<int> _seenGiftConfettiIds = {};
   bool _showConfetti = false;
   int _confettiKey = 0;
+
+  // 1:1 Telegram iOS flying send animation & chat push-up spring
+  final GlobalKey _composerBarKey = GlobalKey();
+  final Map<int, GlobalKey> _bubbleKeys = {};
+  final Set<String> _pendingFlightTexts = {};
+  final List<FlyingMessageState> _activeFlights = [];
+  final SpringChannel _chatPushSpring = SpringChannel(0.0, 0.0);
+  bool _chatPushActive = false;
+  Ticker? _flightTicker;
+  Duration _lastFlightTick = Duration.zero;
+  final ValueNotifier<int> _flightTickNotifier = ValueNotifier<int>(0);
 
   void _triggerGiftConfetti() {
     if (!mounted) return;
@@ -428,6 +441,8 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
     _sendBtnAnimController.dispose();
     _headerBounceController.dispose();
     _pickerProgress.dispose();
+    _flightTicker?.dispose();
+    _flightTickNotifier.dispose();
     super.dispose();
   }
 
@@ -512,11 +527,192 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
       setState(() {
         _replyingToMessage = null;
       });
+
       final provider = context.read<ChatProvider>();
-      await provider.sendMessage(widget.chat.id, text, replyToMessageId: replyId);
-      _scrollToBottom();
+      final currentUserId = context.read<AuthProvider>().currentUser?.id ?? 0;
+      final canFly = !text.startsWith('[PORTAL_') && !widget.chat.isChannel;
+
+      Rect? originPillRect;
+      Offset? originTextPos;
+      if (canFly) {
+        if (_scrollController.hasClients) {
+          final maxBefore = _scrollController.position.maxScrollExtent;
+          if (_scrollController.offset < maxBefore - 200) {
+            _scrollController.jumpTo(maxBefore);
+          }
+        }
+        final box = _composerBarKey.currentContext?.findRenderObject() as RenderBox?;
+        if (box != null && box.hasSize) {
+          final topLeft = box.localToGlobal(Offset.zero);
+          originPillRect = Rect.fromLTWH(
+            topLeft.dx + 44.0,
+            topLeft.dy,
+            math.max(120.0, box.size.width - 96.0),
+            box.size.height.clamp(36.0, 48.0),
+          );
+          originTextPos = Offset(originPillRect.left + 14.0, originPillRect.top + 9.0);
+          _pendingFlightTexts.add(text);
+        }
+      }
+
+      final sendFuture = provider.sendMessage(
+        widget.chat.id,
+        text,
+        replyToMessageId: replyId,
+        knownUserId: currentUserId > 0 ? currentUserId : null,
+      );
+
+      if (originPillRect != null && originTextPos != null) {
+        final pill = originPillRect;
+        final textPos = originTextPos;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          _startMeasuredSendFlight(text, pill, textPos);
+        });
+      }
+
+      await sendFuture;
+      if (!canFly) {
+        _scrollToBottom();
+      }
     } finally {
       _isSending = false;
+    }
+  }
+
+  void _startMeasuredSendFlight(
+    String text,
+    Rect originPillRect,
+    Offset originTextPos,
+  ) {
+    _pendingFlightTexts.remove(text);
+    final chatProvider = context.read<ChatProvider>();
+    final msgs = chatProvider.getMessagesForChat(
+      widget.chat.id,
+      participantId: widget.chat.participantId,
+    );
+    if (msgs.isEmpty) return;
+
+    Message? targetMsg;
+    for (int i = msgs.length - 1; i >= 0; i--) {
+      final m = msgs[i];
+      if (m.text.trim() == text &&
+          !_activeFlights.any((f) =>
+              f.boundMsgId == m.id ||
+              (f.boundMsgId != null && chatProvider.resolveMessageId(f.boundMsgId!) == m.id))) {
+        targetMsg = m;
+        break;
+      }
+    }
+    if (targetMsg == null) return;
+
+    final bKey = _bubbleKeys[targetMsg.id];
+    final bBox = bKey?.currentContext?.findRenderObject() as RenderBox?;
+    if (bBox == null || !bBox.hasSize) {
+      if (_scrollController.hasClients) {
+        _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
+      }
+      setState(() {});
+      return;
+    }
+
+    // 1. Read raw bubble coordinates BEFORE scrollController.jumpTo
+    //    (includes current Transform.translate offset = pushBeforeJump).
+    final double pushBeforeJump = _chatPushSpring.val;
+    final Rect rawBubbleRect = bBox.localToGlobal(Offset.zero) & bBox.size;
+
+    // 2. Jump scroll to new maxScrollExtent and compute exact scrollDelta in the SAME tick!
+    double scrollDelta = 0.0;
+    if (_scrollController.hasClients) {
+      final double oldOffset = _scrollController.offset;
+      final double newMax = _scrollController.position.maxScrollExtent;
+      if (newMax > oldOffset) {
+        _scrollController.jumpTo(newMax);
+        scrollDelta = _scrollController.offset - oldOffset;
+      }
+    }
+
+    // 3. Exact settled target rect when scroll == newMax and _chatPushSpring.val == 0:
+    final Rect settledBubbleRect = rawBubbleRect.shift(
+      Offset(0, -scrollDelta - pushBeforeJump),
+    );
+
+    // 4. Shift any already-flying bubbles up by scrollDelta and compensate ListView
+    //    by +scrollDelta in the exact same frame so net visual list jump at t=0 is 0.0 px!
+    if (scrollDelta > 0) {
+      for (final existing in _activeFlights) {
+        existing.shiftTargetUp(scrollDelta);
+      }
+      _chatPushSpring.val = pushBeforeJump + scrollDelta;
+      _chatPushActive = true;
+    }
+
+    final flight = FlyingMessageState(
+      flightId: 'flight_${targetMsg.id}_${DateTime.now().microsecondsSinceEpoch}',
+      text: text,
+      timeStr: _formatMessageTime(targetMsg.createdAt),
+      originPillRect: originPillRect,
+      originTextPos: originTextPos,
+      textStyle: const TextStyle(
+        fontFamily: AppTheme.fontText,
+        color: Colors.white,
+        fontSize: 15.5,
+        height: 1.3,
+      ),
+      settledBubbleRect: settledBubbleRect,
+    )..boundMsgId = targetMsg.id;
+
+    _activeFlights.add(flight);
+
+    _flightTicker ??= createTicker(_onFlightTick);
+    if (!_flightTicker!.isActive) {
+      _lastFlightTick = Duration.zero;
+      _flightTicker!.start();
+    }
+    _flightTickNotifier.value++;
+  }
+
+  void _onFlightTick(Duration elapsed) {
+    final dt = _lastFlightTick == Duration.zero
+        ? 0.016
+        : ((elapsed - _lastFlightTick).inMicroseconds / 1000000.0).clamp(0.001, 0.05);
+    _lastFlightTick = elapsed;
+
+    // 1. Step chat push-up spring
+    if (_chatPushActive) {
+      _chatPushSpring.step(
+        0.0,
+        TelegramSpringConstants.chatK,
+        TelegramSpringConstants.chatC,
+        dt,
+      );
+      if (_chatPushSpring.val.abs() < 0.08 && _chatPushSpring.vel.abs() < 0.4) {
+        _chatPushSpring.val = 0.0;
+        _chatPushSpring.vel = 0.0;
+        _chatPushActive = false;
+      }
+    }
+
+    // 2. Step every active flying message (pure math, zero RenderBox reads!)
+    bool settledAny = false;
+    for (int i = _activeFlights.length - 1; i >= 0; i--) {
+      final f = _activeFlights[i];
+      f.step(dt);
+      if (f.isSettled(_chatPushActive)) {
+        _activeFlights.removeAt(i);
+        settledAny = true;
+      }
+    }
+
+    if (!_chatPushActive && _activeFlights.isEmpty) {
+      _flightTicker?.stop();
+    }
+
+    _flightTickNotifier.value++;
+
+    // Only rebuild ChatScreen once when a flight finishes to reveal the real bubble
+    if (settledAny && mounted) {
+      setState(() {});
     }
   }
 
@@ -952,12 +1148,14 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
         final wasInitial = !_hasInitiallyScrolled;
         _hasInitiallyScrolled = true;
         _lastRenderedMessageCount = messages.length;
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          _jumpToBottomFast();
-          if (wasInitial) {
-            Future.delayed(const Duration(milliseconds: 120), _jumpToBottomFast);
-          }
-        });
+        if (wasInitial || (_pendingFlightTexts.isEmpty && _activeFlights.isEmpty)) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            _jumpToBottomFast();
+            if (wasInitial) {
+              Future.delayed(const Duration(milliseconds: 120), _jumpToBottomFast);
+            }
+          });
+        }
       }
     }
 
@@ -1032,8 +1230,17 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                             }
                             return false;
                           },
-                          child: ListView.builder(
+                          child: ValueListenableBuilder<int>(
+                            valueListenable: _flightTickNotifier,
+                            builder: (context, _, listChild) {
+                              return Transform.translate(
+                                offset: Offset(0, _chatPushSpring.val),
+                                child: listChild,
+                              );
+                            },
+                            child: ListView.builder(
                             controller: _scrollController,
+                            cacheExtent: 600,
                             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                             padding: EdgeInsets.only(
                               top: contentTopPadding,
@@ -1077,7 +1284,28 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                                 cardWidget = _buildMessageBubble(msg, isMe);
                               }
 
-                              final shouldAnimate = _isInitialMessagesRecorded && !_seenMessageIds.contains(msg.id);
+                              final itemKey = _messageKeys.putIfAbsent(msg.id, () => GlobalKey());
+
+                              FlyingMessageState? matchedFlight;
+                              for (final f in _activeFlights) {
+                                if (f.boundMsgId == msg.id ||
+                                    (f.boundMsgId != null &&
+                                        chatProvider.resolveMessageId(f.boundMsgId!) == msg.id)) {
+                                  matchedFlight = f;
+                                  break;
+                                }
+                              }
+                              final bool isPendingFlight = isMe &&
+                                  msg.isPending &&
+                                  _pendingFlightTexts.contains(msg.text.trim());
+                              final bool isFlying = matchedFlight != null || isPendingFlight;
+
+                              final shouldAnimate = !isFlying &&
+                                  _isInitialMessagesRecorded &&
+                                  !_seenMessageIds.contains(msg.id);
+                              if (isFlying) {
+                                _seenMessageIds.add(msg.id);
+                              }
                               if (shouldAnimate) {
                                 _seenMessageIds.add(msg.id);
                                 if ((_isGiftMessage(msg.text) || msg.text.contains('[PORTAL_GIFT]:')) &&
@@ -1095,6 +1323,16 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                                 );
                               }
 
+                              if (isFlying) {
+                                cardWidget = Visibility(
+                                  visible: false,
+                                  maintainSize: true,
+                                  maintainAnimation: true,
+                                  maintainState: true,
+                                  child: cardWidget,
+                                );
+                              }
+
                               final canReply = !currentChat.isChannel || isChannelOwner;
                               cardWidget = TelegramSwipeToReply(
                                 key: ValueKey('swipe_${msg.id}'),
@@ -1103,7 +1341,6 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                                 child: cardWidget,
                               );
 
-                              final itemKey = _messageKeys.putIfAbsent(msg.id, () => GlobalKey());
                               final isHighlighted = _highlightedMessageId == msg.id;
 
                               final highlightedCard = AnimatedContainer(
@@ -1150,10 +1387,37 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                             },
                           ),
                         ),
+                      ),
                 ),
 
-                // Floating Input Bar, Channel Subscribe Bar, or Bot Start Button
-                if (currentChat.isChannel && !isChannelOwner)
+                // Floating Input Bar, Channel Subscribe Bar, Portal Service Bar, or Bot Start Button
+                if (currentChat.isPortalService)
+                  Container(
+                    width: double.infinity,
+                    padding: EdgeInsets.fromLTRB(
+                      16,
+                      12,
+                      16,
+                      MediaQuery.of(context).padding.bottom > 0
+                          ? MediaQuery.of(context).padding.bottom + 6
+                          : 14,
+                    ),
+                    decoration: const BoxDecoration(
+                      color: Color(0xE6141416),
+                      border: Border(top: BorderSide(color: Color(0x14FFFFFF))),
+                    ),
+                    child: const Text(
+                      'Служебные уведомления Portal',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontFamily: AppTheme.fontText,
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w500,
+                        color: Color(0xFF8E929B),
+                      ),
+                    ),
+                  )
+                else if (currentChat.isChannel && !isChannelOwner)
                   _buildChannelSubscribeBar()
                 else if (_isCurrentChatBot && !_botStarted && !messages.any((m) => m.senderId == currentUserId))
                   _buildBotStartBar()
@@ -1170,6 +1434,13 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                 right: 14,
                 child: _buildPinnedMessageBar(pinnedMessage),
               ),
+
+            Positioned.fill(
+              child: TelegramFlyingMessagesLayer(
+                flights: _activeFlights,
+                tickListenable: _flightTickNotifier,
+              ),
+            ),
 
             if (_showConfetti)
               Positioned.fill(
@@ -1655,26 +1926,30 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
     final isLongTimeAgo = chat.isLongTimeAgo || chat.isBlockedBy;
     final isActivityHidden = chat.privacyLastSeen == 'nobody' || chat.isActivityHidden || isLongTimeAgo;
     final effectiveOnline = !isBot && !isActivityHidden && !isLongTimeAgo && isOnline;
-    final statusText = isTyping
-        ? 'печатает...'
-        : (chat.isChannel
-            ? UserActivityHelper.formatSubscribers(_subscribersCount)
-            : (chat.isGroup
-                ? UserActivityHelper.formatMembers(
-                    _membersCount > 0 ? _membersCount : (chat.membersCount > 0 ? chat.membersCount : 1),
-                    onlineCount: _onlineMembersCount > 0 ? _onlineMembersCount : null,
-                  )
-                : UserActivityHelper.formatActivity(
-                    isOnline: effectiveOnline,
-                    lastSeen: isActivityHidden ? null : chat.lastSeen,
-                    isChannel: chat.isChannel,
-                    isBot: isBot,
-                    isActivityHidden: isActivityHidden,
-                    isLongTimeAgo: isLongTimeAgo,
-                  )));
-    final statusColor = isTyping
-        ? Colors.white
-        : (isBot ? const Color(0xFF929292) : (effectiveOnline ? AppTheme.statusOnline : const Color(0xFF929292)));
+    final statusText = chat.isPortalService
+        ? 'служебные уведомления'
+        : (isTyping
+            ? 'печатает...'
+            : (chat.isChannel
+                ? UserActivityHelper.formatSubscribers(_subscribersCount)
+                : (chat.isGroup
+                    ? UserActivityHelper.formatMembers(
+                        _membersCount > 0 ? _membersCount : (chat.membersCount > 0 ? chat.membersCount : 1),
+                        onlineCount: _onlineMembersCount > 0 ? _onlineMembersCount : null,
+                      )
+                    : UserActivityHelper.formatActivity(
+                        isOnline: effectiveOnline,
+                        lastSeen: isActivityHidden ? null : chat.lastSeen,
+                        isChannel: chat.isChannel,
+                        isBot: isBot,
+                        isActivityHidden: isActivityHidden,
+                        isLongTimeAgo: isLongTimeAgo,
+                      ))));
+    final statusColor = chat.isPortalService
+        ? const Color(0xFF929292)
+        : (isTyping
+            ? Colors.white
+            : (isBot ? const Color(0xFF929292) : (effectiveOnline ? AppTheme.statusOnline : const Color(0xFF929292))));
 
     final headerTitle = (chat.isChannel && _liveTitle != null && _liveTitle!.isNotEmpty)
         ? _liveTitle!
@@ -3359,6 +3634,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
     final effectiveMsg = forwardedInfo != null ? msg.copyWith(text: forwardedInfo.cleanText) : msg;
 
     return TelegramBubble(
+      key: isMe ? _bubbleKeys.putIfAbsent(msg.id, () => GlobalKey()) : null,
       isMe: isMe,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -3715,21 +3991,26 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
         ),
         if (isMe) ...[
           const SizedBox(width: 3.5),
-          if (msg.isPending)
-            SizedBox(
-              width: 10,
-              height: 10,
-              child: CircularProgressIndicator(
-                strokeWidth: 1.4,
-                color: timeColor,
-              ),
-            )
-          else
-            Icon(
-              msg.isRead ? Icons.done_all_rounded : Icons.check_rounded,
-              size: 14.5,
-              color: timeColor,
+          SizedBox(
+            width: 15,
+            height: 15,
+            child: Center(
+              child: msg.isPending
+                  ? SizedBox(
+                      width: 10,
+                      height: 10,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 1.4,
+                        color: timeColor,
+                      ),
+                    )
+                  : Icon(
+                      msg.isRead ? Icons.done_all_rounded : Icons.check_rounded,
+                      size: 14.5,
+                      color: timeColor,
+                    ),
             ),
+          ),
         ],
       ],
     );
@@ -4089,6 +4370,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                 child: _buildBubbleBody(msg, me, maxBubbleWidth),
               ));
 
+    final bool isPortalServiceChat = widget.chat.isPortalService;
     TelegramMessageContextMenu.show(
       context: context,
       message: msg,
@@ -4098,12 +4380,14 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
       isCurrentlyPinned: isCurrentlyPinned,
       reactions: chatProvider.getMessageReactions(msg.id),
       currentUserId: currentUserId,
-      onReply: () {
-        setState(() {
-          _replyingToMessage = msg;
-          _editingMessage = null;
-        });
-      },
+      onReply: isPortalServiceChat
+          ? null
+          : () {
+              setState(() {
+                _replyingToMessage = msg;
+                _editingMessage = null;
+              });
+            },
       onCopy: () {
         Clipboard.setData(ClipboardData(text: copyText ?? cleanText));
         ScaffoldMessenger.of(context).showSnackBar(
@@ -4121,7 +4405,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
       onForward: () {
         _showForwardMessageSheet(msg);
       },
-      onEdit: (me && !isGift)
+      onEdit: (!isPortalServiceChat && me && !isGift)
           ? () {
               setState(() {
                 _editingMessage = msg;
@@ -4133,9 +4417,11 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
               });
             }
           : null,
-      onDelete: () {
-        chatProvider.deleteMessage(widget.chat.id, msg.id);
-      },
+      onDelete: isPortalServiceChat
+          ? null
+          : () {
+              chatProvider.deleteMessage(widget.chat.id, msg.id);
+            },
       onSelect: () {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -5947,6 +6233,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
         else if (_replyingToMessage != null)
           _buildReplyBar(),
         Padding(
+          key: _composerBarKey,
           padding: EdgeInsets.fromLTRB(10, 6, 10, _showEmojiPicker ? 6.0 : bottomPadding),
           child: VoiceRecordComposer(
             textController: _textController,

@@ -1750,23 +1750,25 @@ class _ChatsTabState extends State<ChatsTab> with SingleTickerProviderStateMixin
                     },
                   ),
 
-                  // Divider
-                  Container(
-                    height: 1,
-                    color: const Color(0x14FFFFFF),
-                    margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-                  ),
+                  if (!chat.isPortalService) ...[
+                    // Divider
+                    Container(
+                      height: 1,
+                      color: const Color(0x14FFFFFF),
+                      margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                    ),
 
-                  // 2. Удалить
-                  _buildContextMenuItem(
-                    icon: Icons.delete_outline_rounded,
-                    title: 'Удалить',
-                    isDestructive: true,
-                    onTap: () {
-                      Navigator.pop(dialogContext);
-                      _showDeleteConfirmationDialog(context, chat);
-                    },
-                  ),
+                    // 2. Удалить
+                    _buildContextMenuItem(
+                      icon: Icons.delete_outline_rounded,
+                      title: 'Удалить',
+                      isDestructive: true,
+                      onTap: () {
+                        Navigator.pop(dialogContext);
+                        _showDeleteConfirmationDialog(context, chat);
+                      },
+                    ),
+                  ],
                 ],
               ),
             ),

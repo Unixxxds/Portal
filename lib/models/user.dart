@@ -75,7 +75,13 @@ class User {
 
   String get displayName => fullName.isNotEmpty ? fullName : (username.isNotEmpty ? '@$username' : 'Пользователь');
 
+  bool get isPortalService =>
+      username.toLowerCase().trim() == 'portal_service' ||
+      phone?.trim() == '+811 111' ||
+      avatar == 'asset:lib/assets/portal.png';
+
   String get effectiveVerification {
+    if (isPortalService) return 'verified';
     final v = verification.trim().toLowerCase();
     if (v.isNotEmpty && v != 'none' && v != 'null' && v != 'false' && v != '0') {
       return v;
