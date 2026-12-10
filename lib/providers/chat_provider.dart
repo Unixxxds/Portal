@@ -751,11 +751,14 @@ class ChatProvider with ChangeNotifier {
           final jsonStr = trimmed.substring('[PORTAL_GIFT]:'.length).trim();
           final map = jsonDecode(jsonStr);
           if (map is Map && map['giftDbId'] != null) {
-            final gId = map['giftDbId'];
-            if (seenGiftDbIds.contains(gId)) {
-              return true;
+            final isTransfer = map['isTransfer'] == true;
+            if (!isTransfer) {
+              final gId = map['giftDbId'];
+              if (seenGiftDbIds.contains(gId)) {
+                return true;
+              }
+              seenGiftDbIds.add(gId);
             }
-            seenGiftDbIds.add(gId);
           }
         } catch (_) {}
       }

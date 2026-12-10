@@ -5633,9 +5633,14 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
     final recipientFirst = recipientParts.isNotEmpty ? recipientParts.first : '';
     final recipientLast = recipientParts.length > 1 ? recipientParts.skip(1).join(' ') : '';
 
-    final topPillText1 = isMe
-        ? 'Вы отправили $recipientName подарок стоимостью'
-        : '$senderName отправил(а) вам подарок стоимостью';
+    final isTransfer = giftData['isTransfer'] == true;
+    final topPillText1 = isTransfer
+        ? (isMe
+            ? 'Вы передали $recipientName подарок!'
+            : '$senderName передал(а) Вам подарок!')
+        : (isMe
+            ? 'Вы отправили $recipientName подарок стоимостью'
+            : '$senderName отправил(а) вам подарок стоимостью');
     final topPillText2 = '$price Sparks';
 
     final userGift = UserGift(
@@ -5723,22 +5728,269 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                       color: Color(0xFFE5E5EA),
                     ),
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    topPillText2,
-                    style: const TextStyle(
-                      fontFamily: AppTheme.fontDisplay,
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
+                  if (!isTransfer) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      topPillText2,
+                      style: const TextStyle(
+                        fontFamily: AppTheme.fontDisplay,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),
 
             const SizedBox(height: 10),
 
+            // 2. Ultra-rounded Card (Transferred NFT or Frosted Gift Card)
+            if (isTransfer)
+              ClipRRect(
+                borderRadius: BorderRadius.circular(28),
+                child: Container(
+                  width: 256,
+                  decoration: GiftVisuals.getBackdropDecoration(
+                    backdropName: userGift.backdropName,
+                    backdropGradient: userGift.backdropGradient,
+                    giftName: userGift.giftName,
+                    giftId: userGift.giftId,
+                    borderRadius: BorderRadius.circular(28),
+                  ),
+                  child: Stack(
+                    children: [
+                      // Corner ribbon "подарок" (frosted blur matching backdrop)
+                      Positioned(
+                        top: 14,
+                        right: -28,
+                        child: Transform.rotate(
+                          angle: 0.785398,
+                          child: ClipRect(
+                            child: BackdropFilter(
+                              filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                              child: Container(
+                                width: 100,
+                                padding: const EdgeInsets.symmetric(vertical: 3.5),
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withOpacity(0.24),
+                                  border: Border.symmetric(
+                                    horizontal: BorderSide(
+                                      color: Colors.white.withOpacity(0.26),
+                                      width: 0.8,
+                                    ),
+                                  ),
+                                ),
+                                alignment: Alignment.center,
+                                child: const Text(
+                                  'подарок',
+                                  style: TextStyle(
+                                    fontFamily: AppTheme.fontText,
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(18, 20, 18, 16),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            SizedBox(
+                              height: 105,
+                              child: Stack(
+                                alignment: Alignment.center,
+                                children: [
+                                  Container(
+                                    width: 80,
+                                    height: 80,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: GiftVisuals.getAmbientGlowColor(
+                                            userGift.backdropName,
+                                            userGift.giftName,
+                                            userGift.backdropGradient,
+                                          ),
+                                          blurRadius: 40,
+                                          spreadRadius: 8,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  if (isImage)
+                                    Image.asset(
+                                      userGift.assetPath,
+                                      height: 98,
+                                      fit: BoxFit.contain,
+                                      errorBuilder: (_, __, ___) => const Icon(
+                                        Icons.card_giftcard_rounded,
+                                        size: 60,
+                                        color: Colors.white70,
+                                      ),
+                                    )
+                                  else
+                                    Lottie.asset(
+                                      userGift.assetPath,
+                                      height: 98,
+                                      fit: BoxFit.contain,
+                                      errorBuilder: (_, __, ___) => const Icon(
+                                        Icons.card_giftcard_rounded,
+                                        size: 60,
+                                        color: Colors.white70,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              'Подарок от $senderName',
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                fontFamily: AppTheme.fontDisplay,
+                                fontSize: 17,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                                letterSpacing: -0.2,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              '${userGift.giftName} #${userGift.nftNumber > 0 ? userGift.nftNumber : userGift.id}',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontFamily: AppTheme.fontText,
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w500,
+                                color: Colors.white.withOpacity(0.82),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 12),
+                              child: Column(
+                                children: [
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Text(
+                                        'Модель',
+                                        style: TextStyle(
+                                          fontFamily: AppTheme.fontText,
+                                          fontSize: 13.5,
+                                          color: Colors.white.withOpacity(0.76),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Flexible(
+                                        child: Text(
+                                          userGift.modelName.isNotEmpty
+                                              ? userGift.modelName
+                                              : userGift.giftName,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontFamily: AppTheme.fontText,
+                                            fontSize: 13.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Text(
+                                        'Фон',
+                                        style: TextStyle(
+                                          fontFamily: AppTheme.fontText,
+                                          fontSize: 13.5,
+                                          color: Colors.white.withOpacity(0.76),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Flexible(
+                                        child: Text(
+                                          userGift.backdropName.isNotEmpty
+                                              ? userGift.backdropName
+                                              : 'Original',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontFamily: AppTheme.fontText,
+                                            fontSize: 13.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            Center(
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(999),
+                                child: Material(
+                                  color: Colors.white.withOpacity(0.18),
+                                  child: InkWell(
+                                    onTap: () {
+                                      GiftDetailModal.show(
+                                        context,
+                                        gift: userGift,
+                                        ownerName: recipientName,
+                                        ownerAvatar: recipientAvatar,
+                                      );
+                                    },
+                                    borderRadius: BorderRadius.circular(999),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 24,
+                                        vertical: 9,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(999),
+                                        border: Border.all(
+                                          color: Colors.white.withOpacity(0.22),
+                                          width: 1,
+                                        ),
+                                      ),
+                                      child: const Text(
+                                        'Посмотреть',
+                                        style: TextStyle(
+                                          fontFamily: AppTheme.fontDisplay,
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w700,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            else
             // 2. Ultra-rounded Frosted Glass Card with blurred background
             ClipRRect(
               borderRadius: BorderRadius.circular(30),

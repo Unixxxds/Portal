@@ -61,6 +61,16 @@ class UserGift {
     return id == 'bear' || id == 'heart' || file.contains('standart/');
   }
 
+  String get collectionDisplayName {
+    final id = giftId.toLowerCase().trim();
+    final file = modelFile.toLowerCase();
+    if (id == 'theel' || file.contains('/theel/')) return 'Theel';
+    if (id == 'gargona' || file.contains('/gargona/')) return 'Gargona';
+    if (id == 'girl' || file.contains('/girl/')) return 'Girl';
+    if (id == 'cars' || file.contains('/cars/')) return 'Cars';
+    return giftName.isNotEmpty ? giftName : 'Подарок';
+  }
+
   String get senderDisplayName {
     if (senderFirstName.isNotEmpty) {
       return '$senderFirstName $senderLastName'.trim();

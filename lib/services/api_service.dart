@@ -538,6 +538,35 @@ class ApiService {
     }
   }
 
+  // 10.2 Передача NFT подарка другому пользователю
+  Future<Map<String, dynamic>> transferGift({
+    required int giftRecordId,
+    required int recipientId,
+  }) async {
+    try {
+      final res = await _dio.post(
+        '/api/gifts/transfer',
+        data: {
+          'giftRecordId': giftRecordId,
+          'recipientId': recipientId,
+        },
+      );
+      if (res.data is Map) {
+        return Map<String, dynamic>.from(res.data);
+      }
+      return {'success': false, 'error': 'Некорректный ответ сервера'};
+    } on DioException catch (e) {
+      final msg = e.response?.data is Map
+          ? (e.response!.data['error'] ?? e.response!.data['message'] ?? e.message)
+          : e.message;
+      debugPrint('Error transferring gift: $msg');
+      return {'success': false, 'error': msg?.toString() ?? 'Ошибка передачи подарка'};
+    } catch (e) {
+      debugPrint('Error transferring gift: $e');
+      return {'success': false, 'error': 'Ошибка передачи подарка'};
+    }
+  }
+
   // 11. Создание или получение прямого диалога
   Future<Map<String, dynamic>> createDirectChat(int targetUserId) async {
     try {

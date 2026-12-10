@@ -1048,6 +1048,11 @@ class _ProfileTabState extends State<ProfileTab> {
                                   }
                                 });
                               },
+                              onGiftTransferred: (transferredId) {
+                                setState(() {
+                                  _userGifts.removeWhere((g) => g.id == transferredId);
+                                });
+                              },
                             );
                           },
                           child: Stack(
@@ -1171,6 +1176,11 @@ class _ProfileTabState extends State<ProfileTab> {
                           if (idx != -1) {
                             _userGifts[idx] = upgraded;
                           }
+                        });
+                      },
+                      onGiftTransferred: (transferredId) {
+                        setState(() {
+                          _userGifts.removeWhere((g) => g.id == transferredId);
                         });
                       },
                     );
@@ -1804,6 +1814,11 @@ class _ProfileTabState extends State<ProfileTab> {
               if (idx != -1) {
                 _userGifts[idx] = upgraded;
               }
+            });
+          },
+          onGiftTransferred: (transferredId) {
+            setState(() {
+              _userGifts.removeWhere((g) => g.id == transferredId);
             });
           },
         );

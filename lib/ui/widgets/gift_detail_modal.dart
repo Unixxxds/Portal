@@ -4,19 +4,24 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:lottie/lottie.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants.dart';
+import '../../models/chat.dart';
 import '../../models/user_gift.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/api_service.dart';
 import '../../data/database_helper.dart';
+import '../screens/chat_screen.dart';
+import '../screens/select_gift_recipient_screen.dart';
 import '../theme.dart';
 import 'gift_visuals.dart';
 import 'badges.dart';
+import 'telegram_chat_route.dart';
 
 class GiftDetailModal extends StatefulWidget {
   final UserGift gift;
   final VoidCallback? onSenderTap;
   final VoidCallback? onOwnerTap;
   final ValueChanged<UserGift>? onGiftUpgraded;
+  final ValueChanged<int>? onGiftTransferred;
   final String? ownerName;
   final String? ownerAvatar;
 
@@ -26,6 +31,7 @@ class GiftDetailModal extends StatefulWidget {
     this.onSenderTap,
     this.onOwnerTap,
     this.onGiftUpgraded,
+    this.onGiftTransferred,
     this.ownerName,
     this.ownerAvatar,
   });
@@ -36,6 +42,7 @@ class GiftDetailModal extends StatefulWidget {
     VoidCallback? onSenderTap,
     VoidCallback? onOwnerTap,
     ValueChanged<UserGift>? onGiftUpgraded,
+    ValueChanged<int>? onGiftTransferred,
     String? ownerName,
     String? ownerAvatar,
   }) {
@@ -48,6 +55,7 @@ class GiftDetailModal extends StatefulWidget {
         onSenderTap: onSenderTap,
         onOwnerTap: onOwnerTap,
         onGiftUpgraded: onGiftUpgraded,
+        onGiftTransferred: onGiftTransferred,
         ownerName: ownerName,
         ownerAvatar: ownerAvatar,
       ),
@@ -329,8 +337,36 @@ class _GiftDetailModalState extends State<GiftDetailModal> with TickerProviderSt
     return 'none';
   }
 
+  Future<void> _openTransferScreen() async {
+    final rootNav = Navigator.of(context, rootNavigator: true);
+    final selectedChat = await rootNav.push<Chat>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => SelectGiftRecipientScreen(gift: _currentGift),
+      ),
+    );
+    if (selectedChat != null && mounted) {
+      widget.onGiftTransferred?.call(_currentGift.id);
+      Navigator.of(context).pop();
+      rootNav.push(
+        TelegramChatRoute(
+          builder: (_) => ChatScreen(
+            chat: selectedChat,
+            showGiftConfetti: true,
+          ),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final currentUserId = context.watch<AuthProvider>().currentUser?.id ?? 0;
+    final isOwnedByMe = currentUserId > 0 &&
+        (currentUserId == _currentGift.userId ||
+            currentUserId == _currentGift.recipientId);
+    final canTransferNft =
+        isOwnedByMe && _currentGift.isUpgraded && !_currentGift.isStandardGift;
     final screenHeight = MediaQuery.of(context).size.height;
     final screenWidth = MediaQuery.of(context).size.width;
 
@@ -390,7 +426,7 @@ class _GiftDetailModalState extends State<GiftDetailModal> with TickerProviderSt
         maxHeight: screenHeight * 0.85,
       ),
       decoration: const BoxDecoration(
-        color: Color(0xFF0C0D10),
+        color: Colors.black,
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       clipBehavior: Clip.antiAlias,
@@ -447,38 +483,11 @@ class _GiftDetailModalState extends State<GiftDetailModal> with TickerProviderSt
                       ),
                     ),
 
-                  // Number Badge (#6) top-left
-                  if (_currentGift.nftNumber > 0 || _currentGift.isUpgraded)
-                    Positioned(
-                      top: 16,
-                      left: 16,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withOpacity(0.55),
-                          borderRadius: BorderRadius.circular(100),
-                          border: Border.all(
-                            color: Colors.white.withOpacity(0.2),
-                            width: 1,
-                          ),
-                        ),
-                        child: Text(
-                          '#${_currentGift.nftNumber > 0 ? _currentGift.nftNumber : _currentGift.id}',
-                          style: const TextStyle(
-                            fontFamily: AppTheme.fontDisplay,
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w800,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                    ),
-
-                  // Close (X) button top-right (hidden briefly at finale like in video)
+                  // Close (X) button top-left
                   if (!(_isSpinning && elapsedMs > 4800))
                     Positioned(
                       top: 16,
-                      right: 16,
+                      left: 16,
                       child: GestureDetector(
                         onTap: () => Navigator.pop(context),
                         child: Container(
@@ -498,6 +507,74 @@ class _GiftDetailModalState extends State<GiftDetailModal> with TickerProviderSt
                         ),
                       ),
                     ),
+
+                  // 3-dots menu button top-right for owned NFT gifts
+                  if (canTransferNft && !_isSpinning)
+                    Positioned(
+                      top: 16,
+                      right: 16,
+                      child: PopupMenuButton<String>(
+                        onSelected: (value) {
+                          if (value == 'transfer') {
+                            _openTransferScreen();
+                          }
+                        },
+                        offset: const Offset(0, 38),
+                        color: const Color(0xFF1C1E26),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          side: BorderSide(
+                            color: Colors.white.withOpacity(0.12),
+                            width: 1,
+                          ),
+                        ),
+                        itemBuilder: (_) => [
+                          const PopupMenuItem<String>(
+                            value: 'transfer',
+                            height: 44,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.send_rounded,
+                                  size: 18,
+                                  color: Colors.white,
+                                ),
+                                SizedBox(width: 10),
+                                Text(
+                                  'Передать NFT',
+                                  style: TextStyle(
+                                    fontFamily: AppTheme.fontText,
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                        child: Container(
+                          width: 32,
+                          height: 32,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Colors.black.withOpacity(0.5),
+                            border: Border.all(
+                              color: Colors.white.withOpacity(0.18),
+                              width: 1,
+                            ),
+                          ),
+                          child: const Center(
+                            child: Icon(
+                              Icons.more_horiz_rounded,
+                              size: 18,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                 ],
               ),
 
@@ -510,33 +587,95 @@ class _GiftDetailModalState extends State<GiftDetailModal> with TickerProviderSt
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(
-                        _isSpinning ? currentModelName : (_currentGift.modelName.isNotEmpty ? _currentGift.modelName : _currentGift.giftName),
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontFamily: AppTheme.fontDisplay,
-                          fontSize: 22,
-                          fontWeight: FontWeight.w800,
-                          color: Colors.white,
-                          letterSpacing: -0.3,
-                        ),
-                      ),
-                      const SizedBox(height: 5),
-                      Text(
-                        _isSpinning
-                            ? 'Улучшение подарка...'
-                            : (_currentGift.isUpgraded
-                                ? 'Уникальный коллекционный подарок'
-                                : 'Обычный подарок'),
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontFamily: AppTheme.fontText,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: (_currentGift.isUpgraded || _isFinished)
-                              ? const Color(0xFF30D158)
-                              : (_isSpinning ? const Color(0xFF3390EC) : const Color(0xFF8E8E93)),
-                        ),
+                      Builder(
+                        builder: (_) {
+                          final hasNumber =
+                              _currentGift.nftNumber > 0 || _currentGift.isUpgraded;
+                          final numStr = hasNumber
+                              ? ' #${_currentGift.nftNumber > 0 ? _currentGift.nftNumber : _currentGift.id}'
+                              : '';
+                          final titleText = _isSpinning
+                              ? currentModelName
+                              : (_currentGift.isUpgraded
+                                  ? _currentGift.collectionDisplayName
+                                  : (_currentGift.modelName.isNotEmpty
+                                      ? _currentGift.modelName
+                                      : _currentGift.giftName));
+                          final modelSubtitle = _currentGift.modelName.isNotEmpty
+                              ? _currentGift.modelName
+                              : _currentGift.giftName;
+
+                          return Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text.rich(
+                                TextSpan(
+                                  children: [
+                                    TextSpan(
+                                      text: titleText,
+                                      style: const TextStyle(
+                                        fontFamily: AppTheme.fontDisplay,
+                                        fontSize: 22,
+                                        fontWeight: FontWeight.w800,
+                                        color: Colors.white,
+                                        letterSpacing: -0.3,
+                                      ),
+                                    ),
+                                    if (!_isSpinning && numStr.isNotEmpty)
+                                      TextSpan(
+                                        text: numStr,
+                                        style: TextStyle(
+                                          fontFamily: AppTheme.fontDisplay,
+                                          fontSize: 22,
+                                          fontWeight: FontWeight.w700,
+                                          color: Colors.white.withOpacity(0.45),
+                                          letterSpacing: -0.3,
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+                              if (_isSpinning) ...[
+                                const SizedBox(height: 5),
+                                const Text(
+                                  'Улучшение подарка...',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontFamily: AppTheme.fontText,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: Color(0xFF3390EC),
+                                  ),
+                                ),
+                              ] else if (_currentGift.isUpgraded) ...[
+                                const SizedBox(height: 4),
+                                Text(
+                                  modelSubtitle,
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontFamily: AppTheme.fontText,
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w500,
+                                    color: Colors.white.withOpacity(0.55),
+                                  ),
+                                ),
+                              ] else ...[
+                                const SizedBox(height: 5),
+                                const Text(
+                                  'Обычный подарок',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontFamily: AppTheme.fontText,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: Color(0xFF8E8E93),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          );
+                        },
                       ),
 
                       // Optional Comment (before upgrade)
@@ -569,9 +708,9 @@ class _GiftDetailModalState extends State<GiftDetailModal> with TickerProviderSt
                       // ===========================================================
                       Container(
                         decoration: BoxDecoration(
-                          color: const Color(0xFF16181F),
+                          color: const Color(0xFF1C1C1E),
                           borderRadius: BorderRadius.circular(18),
-                          border: Border.all(color: const Color(0xFF262933), width: 1),
+                          border: Border.all(color: const Color(0xFF2C2C2E), width: 1),
                         ),
                         child: Column(
                           children: [
@@ -657,7 +796,7 @@ class _GiftDetailModalState extends State<GiftDetailModal> with TickerProviderSt
                               firstChild: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Divider(color: Color(0xFF262933), height: 1, indent: 16, endIndent: 16),
+                                  const Divider(color: Color(0xFF2C2C2E), height: 1, indent: 16, endIndent: 16),
                                   // ROW 2: Дата
                                   Padding(
                                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -690,7 +829,7 @@ class _GiftDetailModalState extends State<GiftDetailModal> with TickerProviderSt
                               secondChild: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Divider(color: Color(0xFF262933), height: 1, indent: 16, endIndent: 16),
+                                  const Divider(color: Color(0xFF2C2C2E), height: 1, indent: 16, endIndent: 16),
                                   // ROW 2: Модель
                                   Padding(
                                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -740,7 +879,7 @@ class _GiftDetailModalState extends State<GiftDetailModal> with TickerProviderSt
                                       ],
                                     ),
                                   ),
-                                  const Divider(color: Color(0xFF262933), height: 1, indent: 16, endIndent: 16),
+                                  const Divider(color: Color(0xFF2C2C2E), height: 1, indent: 16, endIndent: 16),
                                   // ROW 3: Фон
                                   Padding(
                                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
