@@ -12,6 +12,8 @@ import '../../widgets/add_account_modal.dart';
 import '../../widgets/avatar_widget.dart';
 import '../../widgets/badges.dart';
 import '../../widgets/portal_premium_sheet.dart';
+import '../appearance_screen.dart';
+import '../cloud_password_screen.dart';
 import '../data_and_storage_screen.dart';
 import '../language_screen.dart';
 import '../notifications_and_sounds_screen.dart';
@@ -134,10 +136,9 @@ class SettingsTab extends StatelessWidget {
             if (user != null)
               _buildAccountSwitcherCard(context, auth, user),
 
-            const SizedBox(height: 24),
+            const SizedBox(height: 18),
 
             // Section 1: Portal Premium
-            _buildSectionHeader('ПОДПИСКА'),
             _buildGroupedCard([
               _buildSettingTile(
                 leadingWidget: SizedBox(
@@ -162,24 +163,46 @@ class SettingsTab extends StatelessWidget {
                 },
               ),
             ]),
-            const SizedBox(height: 24),
+            const SizedBox(height: 16),
 
             // Section 2: Security & Account
-            _buildSectionHeader('БЕЗОПАСНОСТЬ'),
             _buildGroupedCard([
               _buildSettingTile(
                 icon: Icons.lock_rounded,
                 iconBg: const Color(0xFF007AFF), // iOS System Blue
                 title: 'Облачный пароль (2FA)',
-                subtitle: 'Двухэтапная аутентификация',
-                onTap: () {},
+                subtitle: (user?.hasCloudPassword ?? false)
+                    ? 'Установлен'
+                    : 'Двухэтапная аутентификация',
+                onTap: () {
+                  HapticFeedback.lightImpact();
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const CloudPasswordScreen(),
+                    ),
+                  );
+                },
               ),
             ]),
-            const SizedBox(height: 24),
+            const SizedBox(height: 16),
 
-            // Section 2: General Preferences
-            _buildSectionHeader('ОСНОВНЫЕ'),
+            // Section 3: General Preferences
             _buildGroupedCard([
+              _buildSettingTile(
+                icon: Icons.palette_rounded,
+                iconBg: const Color(0xFF5856D6), // iOS System Indigo
+                title: 'Оформление',
+                onTap: () {
+                  HapticFeedback.lightImpact();
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const AppearanceScreen(),
+                    ),
+                  );
+                },
+              ),
               _buildSettingTile(
                 icon: Icons.notifications_rounded,
                 iconBg: const Color(0xFFFF3B30), // iOS System Red
@@ -235,10 +258,9 @@ class SettingsTab extends StatelessWidget {
                 },
               ),
             ]),
-            const SizedBox(height: 24),
+            const SizedBox(height: 16),
 
-            // Section 3: About
-            _buildSectionHeader('О ПРИЛОЖЕНИИ'),
+            // Section 4: About
             _buildGroupedCard([
               _buildSettingTile(
                 icon: Icons.info_rounded,
@@ -289,10 +311,10 @@ class SettingsTab extends StatelessWidget {
 
         return Container(
           margin: const EdgeInsets.symmetric(horizontal: 16),
+          clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
             color: const Color(0xFF1C1C1E),
             borderRadius: BorderRadius.circular(26),
-            border: Border.all(color: const Color(0x1AFFFFFF), width: 0.8),
           ),
           child: Column(
             children: [
@@ -489,29 +511,13 @@ class SettingsTab extends StatelessWidget {
     );
   }
 
-  Widget _buildSectionHeader(String title) {
-    return Padding(
-      padding: const EdgeInsets.only(left: 32, bottom: 8),
-      child: Text(
-        title,
-        style: const TextStyle(
-          fontFamily: AppTheme.fontDisplay,
-          fontSize: 11.5,
-          fontWeight: FontWeight.w600,
-          color: Color(0xFF8E8E93),
-          letterSpacing: 0.5,
-        ),
-      ),
-    );
-  }
-
   Widget _buildGroupedCard(List<Widget> children) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: const Color(0xFF1C1C1E),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0x1AFFFFFF), width: 0.8),
+        borderRadius: BorderRadius.circular(26),
       ),
       child: Column(
         children: List.generate(children.length, (index) {
@@ -543,7 +549,7 @@ class SettingsTab extends StatelessWidget {
   }) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(26),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
         child: Row(

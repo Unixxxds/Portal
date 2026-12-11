@@ -1053,6 +1053,11 @@ class _ProfileTabState extends State<ProfileTab> {
                                   _userGifts.removeWhere((g) => g.id == transferredId);
                                 });
                               },
+                              onGiftSold: (soldId) {
+                                setState(() {
+                                  _userGifts.removeWhere((g) => g.id == soldId);
+                                });
+                              },
                             );
                           },
                           child: Stack(
@@ -1181,6 +1186,11 @@ class _ProfileTabState extends State<ProfileTab> {
                       onGiftTransferred: (transferredId) {
                         setState(() {
                           _userGifts.removeWhere((g) => g.id == transferredId);
+                        });
+                      },
+                      onGiftSold: (soldId) {
+                        setState(() {
+                          _userGifts.removeWhere((g) => g.id == soldId);
                         });
                       },
                     );
@@ -1819,6 +1829,11 @@ class _ProfileTabState extends State<ProfileTab> {
           onGiftTransferred: (transferredId) {
             setState(() {
               _userGifts.removeWhere((g) => g.id == transferredId);
+            });
+          },
+          onGiftSold: (soldId) {
+            setState(() {
+              _userGifts.removeWhere((g) => g.id == soldId);
             });
           },
         );

@@ -5673,6 +5673,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
       createdAt: giftData['createdAt']?.toString() ?? msg.createdAt,
       isUpgraded: giftData['isUpgraded'] == true,
       comment: comment.isNotEmpty ? comment : null,
+      price: price,
     );
 
     final isImage = userGift.isImage ||

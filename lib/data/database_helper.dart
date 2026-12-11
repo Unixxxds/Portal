@@ -1499,6 +1499,18 @@ class DatabaseHelper {
     } catch (_) {}
   }
 
+  // Удаление подарка из локальной БД (после продажи или передачи)
+  Future<void> deleteUserGift(int giftId) async {
+    try {
+      final db = await instance.database;
+      await db.delete(
+        'user_gifts',
+        where: 'id = ?',
+        whereArgs: [giftId],
+      );
+    } catch (_) {}
+  }
+
   // Очистка всех таблиц (при logout)
   Future<void> clearAll() async {
     final db = await instance.database;

@@ -567,6 +567,121 @@ class ApiService {
     }
   }
 
+  // 10.3 Продажа обычного подарка (в течение 24 часов после получения)
+  Future<Map<String, dynamic>> sellGift({
+    required int giftRecordId,
+  }) async {
+    try {
+      final res = await _dio.post(
+        '/api/gifts/sell',
+        data: {'giftRecordId': giftRecordId},
+      );
+      if (res.data is Map) {
+        return Map<String, dynamic>.from(res.data);
+      }
+      return {'success': false, 'error': 'Некорректный ответ сервера'};
+    } on DioException catch (e) {
+      final msg = e.response?.data is Map
+          ? (e.response!.data['error'] ?? e.response!.data['message'] ?? e.message)
+          : e.message;
+      debugPrint('Error selling gift: $msg');
+      return {'success': false, 'error': msg?.toString() ?? 'Ошибка продажи подарка'};
+    } catch (e) {
+      debugPrint('Error selling gift: $e');
+      return {'success': false, 'error': 'Ошибка продажи подарка'};
+    }
+  }
+
+  // 10.4 Установка облачного пароля (2FA)
+  Future<Map<String, dynamic>> setCloudPassword(String password) async {
+    try {
+      final res = await _dio.post(
+        '/api/security/cloud-password/set',
+        data: {'password': password, 'hint': ''},
+      );
+      if (res.data is Map) {
+        return Map<String, dynamic>.from(res.data);
+      }
+      return {'success': false, 'error': 'Некорректный ответ сервера'};
+    } on DioException catch (e) {
+      final msg = e.response?.data is Map
+          ? (e.response!.data['error'] ?? e.response!.data['message'] ?? e.message)
+          : e.message;
+      debugPrint('Error setting cloud password: $msg');
+      return {'success': false, 'error': msg?.toString() ?? 'Ошибка установки пароля'};
+    } catch (e) {
+      debugPrint('Error setting cloud password: $e');
+      return {'success': false, 'error': 'Ошибка установки пароля'};
+    }
+  }
+
+  Future<Map<String, dynamic>> verifyCurrentCloudPassword(String currentPassword) async {
+    try {
+      final res = await _dio.post(
+        '/api/security/cloud-password/verify',
+        data: {'currentPassword': currentPassword},
+      );
+      if (res.data is Map) {
+        return Map<String, dynamic>.from(res.data);
+      }
+      return {'success': false, 'error': 'Некорректный ответ сервера'};
+    } on DioException catch (e) {
+      final msg = e.response?.data is Map
+          ? (e.response!.data['error'] ?? e.response!.data['message'] ?? e.message)
+          : e.message;
+      return {'success': false, 'error': msg?.toString() ?? 'Неверный пароль'};
+    } catch (e) {
+      return {'success': false, 'error': 'Ошибка проверки пароля'};
+    }
+  }
+
+  Future<Map<String, dynamic>> changeCloudPassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    try {
+      final res = await _dio.post(
+        '/api/security/cloud-password/change',
+        data: {
+          'currentPassword': currentPassword,
+          'newPassword': newPassword,
+          'hint': '',
+        },
+      );
+      if (res.data is Map) {
+        return Map<String, dynamic>.from(res.data);
+      }
+      return {'success': false, 'error': 'Некорректный ответ сервера'};
+    } on DioException catch (e) {
+      final msg = e.response?.data is Map
+          ? (e.response!.data['error'] ?? e.response!.data['message'] ?? e.message)
+          : e.message;
+      return {'success': false, 'error': msg?.toString() ?? 'Ошибка изменения пароля'};
+    } catch (e) {
+      return {'success': false, 'error': 'Ошибка изменения пароля'};
+    }
+  }
+
+  Future<Map<String, dynamic>> removeCloudPassword(String currentPassword) async {
+    try {
+      final res = await _dio.post(
+        '/api/security/cloud-password/remove',
+        data: {'currentPassword': currentPassword},
+      );
+      if (res.data is Map) {
+        return Map<String, dynamic>.from(res.data);
+      }
+      return {'success': false, 'error': 'Некорректный ответ сервера'};
+    } on DioException catch (e) {
+      final msg = e.response?.data is Map
+          ? (e.response!.data['error'] ?? e.response!.data['message'] ?? e.message)
+          : e.message;
+      return {'success': false, 'error': msg?.toString() ?? 'Ошибка отключения пароля'};
+    } catch (e) {
+      return {'success': false, 'error': 'Ошибка отключения пароля'};
+    }
+  }
+
   // 11. Создание или получение прямого диалога
   Future<Map<String, dynamic>> createDirectChat(int targetUserId) async {
     try {

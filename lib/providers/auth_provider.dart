@@ -502,6 +502,14 @@ class AuthProvider with ChangeNotifier {
     }
   }
 
+  void setHasCloudPassword(bool value) {
+    if (_currentUser != null) {
+      _currentUser = _currentUser!.copyWith(hasCloudPassword: value);
+      notifyListeners();
+      MultiAccountService.instance.updateUser(_currentUser!);
+    }
+  }
+
   void deductArtifacts(int amount) {
     if (_currentUser != null) {
       final current = _currentUser!.artifacts;

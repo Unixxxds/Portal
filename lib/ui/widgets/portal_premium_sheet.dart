@@ -1,7 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -37,7 +36,21 @@ class PortalPremiumSheet extends StatelessWidget {
       return 'Бессрочно';
     }
     final local = parsed.toLocal();
-    return DateFormat('d MMMM yyyy г.', 'ru').format(local);
+    const months = [
+      'января',
+      'февраля',
+      'марта',
+      'апреля',
+      'мая',
+      'июня',
+      'июля',
+      'августа',
+      'сентября',
+      'октября',
+      'ноября',
+      'декабря',
+    ];
+    return '${local.day} ${months[local.month - 1]} ${local.year} г.';
   }
 
   Future<void> _openPortalSite(BuildContext context) async {

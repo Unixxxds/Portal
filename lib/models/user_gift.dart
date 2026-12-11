@@ -25,6 +25,7 @@ class UserGift {
   final bool isPinned;
   final bool isHidden;
   final String? comment;
+  final int price;
 
   UserGift({
     required this.id,
@@ -53,7 +54,30 @@ class UserGift {
     this.isPinned = false,
     this.isHidden = false,
     this.comment,
+    this.price = 0,
   });
+
+  int get effectivePrice => price > 0 ? price : (isStandardGift ? 20 : 50);
+
+  int get sellRefundPrice =>
+      (effectivePrice * 0.8).round().clamp(1, effectivePrice);
+
+  bool get canSellWithin24h {
+    if (isUpgraded || createdAt.trim().isEmpty) return false;
+    try {
+      var s = createdAt.trim();
+      if (RegExp(r'^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}').hasMatch(s)) {
+        s = '${s.replaceFirst(' ', 'T')}Z';
+      } else if (RegExp(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$').hasMatch(s)) {
+        s = '${s}Z';
+      }
+      final dt = DateTime.parse(s).toUtc();
+      final diff = DateTime.now().toUtc().difference(dt);
+      return !diff.isNegative && diff <= const Duration(hours: 24);
+    } catch (_) {
+      return false;
+    }
+  }
 
   bool get isStandardGift {
     final id = giftId.toLowerCase();
@@ -392,6 +416,9 @@ class UserGift {
       isPinned: isPin,
       isHidden: isHid,
       comment: json['comment']?.toString(),
+      price: json['price'] is int
+          ? json['price'] as int
+          : (int.tryParse(json['price']?.toString() ?? '') ?? 0),
     );
   }
 
@@ -452,6 +479,9 @@ class UserGift {
       isPinned: (map['is_pinned'] as int? ?? 0) == 1,
       isHidden: (map['is_hidden'] as int? ?? 0) == 1,
       comment: map['comment']?.toString(),
+      price: map['price'] is int
+          ? map['price'] as int
+          : (int.tryParse(map['price']?.toString() ?? '') ?? 0),
     );
   }
 
@@ -482,6 +512,7 @@ class UserGift {
     bool? isPinned,
     bool? isHidden,
     String? comment,
+    int? price,
   }) {
     return UserGift(
       id: id ?? this.id,
@@ -510,6 +541,7 @@ class UserGift {
       isPinned: isPinned ?? this.isPinned,
       isHidden: isHidden ?? this.isHidden,
       comment: comment ?? this.comment,
+      price: price ?? this.price,
     );
   }
 }

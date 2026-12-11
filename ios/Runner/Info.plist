@@ -56,6 +56,39 @@
 	<string>Portal требует доступ к камере для съёмки фото, видео и сканирования QR-кодов.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Portal требует доступ к микрофону для голосовых сообщений.</string>
+	<key>CFBundleIcons</key>
+	<dict>
+		<key>CFBundleAlternateIcons</key>
+		<dict>
+			<key>white</key>
+			<dict>
+				<key>CFBundleIconFiles</key>
+				<array>
+					<string>IconWhite</string>
+				</array>
+				<key>UIPrerenderedIcon</key>
+				<false/>
+			</dict>
+			<key>winter</key>
+			<dict>
+				<key>CFBundleIconFiles</key>
+				<array>
+					<string>IconWinter</string>
+				</array>
+				<key>UIPrerenderedIcon</key>
+				<false/>
+			</dict>
+			<key>minecraft</key>
+			<dict>
+				<key>CFBundleIconFiles</key>
+				<array>
+					<string>IconMinecraft</string>
+				</array>
+				<key>UIPrerenderedIcon</key>
+				<false/>
+			</dict>
+		</dict>
+	</dict>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

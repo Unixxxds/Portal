@@ -31,6 +31,7 @@ class User {
   final bool hideSparks;
   final bool profileCompleted;
   final bool isBot;
+  final bool hasCloudPassword;
 
   User({
     required this.id,
@@ -65,6 +66,7 @@ class User {
     this.hideSparks = false,
     this.profileCompleted = false,
     this.isBot = false,
+    this.hasCloudPassword = false,
   });
 
   String get fullName {
@@ -140,6 +142,7 @@ class User {
       hideSparks: json['hide_sparks'] == true || json['hide_sparks'] == 1 || json['hideSparks'] == true,
       profileCompleted: json['profile_completed'] == true || json['profile_completed'] == 1 || json['profileCompleted'] == true,
       isBot: json['is_bot'] == true || json['is_bot'] == 1 || json['type'] == 'bot' || (json['username']?.toString().toLowerCase() == 'botfather'),
+      hasCloudPassword: json['has_cloud_password'] == true || json['has_cloud_password'] == 1 || json['hasCloudPassword'] == true,
       secondaryUsernames: (json['secondary_usernames'] is List)
           ? (json['secondary_usernames'] as List)
               .map((e) => e.toString().trim().replaceFirst(RegExp(r'^@+'), ''))
@@ -288,6 +291,7 @@ class User {
     bool? hideSparks,
     bool? profileCompleted,
     bool? isBot,
+    bool? hasCloudPassword,
   }) {
     return User(
       id: id ?? this.id,
@@ -322,6 +326,7 @@ class User {
       hideSparks: hideSparks ?? this.hideSparks,
       profileCompleted: profileCompleted ?? this.profileCompleted,
       isBot: isBot ?? this.isBot,
+      hasCloudPassword: hasCloudPassword ?? this.hasCloudPassword,
     );
   }
 }

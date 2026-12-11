@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lottie/lottie.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants.dart';
@@ -22,6 +24,7 @@ class GiftDetailModal extends StatefulWidget {
   final VoidCallback? onOwnerTap;
   final ValueChanged<UserGift>? onGiftUpgraded;
   final ValueChanged<int>? onGiftTransferred;
+  final ValueChanged<int>? onGiftSold;
   final String? ownerName;
   final String? ownerAvatar;
 
@@ -32,6 +35,7 @@ class GiftDetailModal extends StatefulWidget {
     this.onOwnerTap,
     this.onGiftUpgraded,
     this.onGiftTransferred,
+    this.onGiftSold,
     this.ownerName,
     this.ownerAvatar,
   });
@@ -43,6 +47,7 @@ class GiftDetailModal extends StatefulWidget {
     VoidCallback? onOwnerTap,
     ValueChanged<UserGift>? onGiftUpgraded,
     ValueChanged<int>? onGiftTransferred,
+    ValueChanged<int>? onGiftSold,
     String? ownerName,
     String? ownerAvatar,
   }) {
@@ -56,6 +61,7 @@ class GiftDetailModal extends StatefulWidget {
         onOwnerTap: onOwnerTap,
         onGiftUpgraded: onGiftUpgraded,
         onGiftTransferred: onGiftTransferred,
+        onGiftSold: onGiftSold,
         ownerName: ownerName,
         ownerAvatar: ownerAvatar,
       ),
@@ -70,6 +76,7 @@ class _GiftDetailModalState extends State<GiftDetailModal> with TickerProviderSt
   late UserGift _currentGift;
   bool _isSpinning = false;
   bool _isFinished = false;
+  bool _isSelling = false;
 
   String get _ownerDisplayName {
     if (widget.ownerName != null && widget.ownerName!.trim().isNotEmpty) {
@@ -346,7 +353,9 @@ class _GiftDetailModalState extends State<GiftDetailModal> with TickerProviderSt
       ),
     );
     if (selectedChat != null && mounted) {
+      await DatabaseHelper.instance.deleteUserGift(_currentGift.id);
       widget.onGiftTransferred?.call(_currentGift.id);
+      if (!mounted) return;
       Navigator.of(context).pop();
       rootNav.push(
         TelegramChatRoute(
@@ -355,6 +364,50 @@ class _GiftDetailModalState extends State<GiftDetailModal> with TickerProviderSt
             showGiftConfetti: true,
           ),
         ),
+      );
+    }
+  }
+
+  Future<void> _handleSellGift() async {
+    if (_isSelling || _currentGift.isUpgraded) return;
+    HapticFeedback.selectionClick();
+    setState(() => _isSelling = true);
+
+    final res = await ApiService.instance.sellGift(
+      giftRecordId: _currentGift.id,
+    );
+    if (!mounted) return;
+
+    if (res['success'] == true) {
+      final refunded = res['refunded'] is int
+          ? res['refunded'] as int
+          : (int.tryParse(res['refunded']?.toString() ?? '') ??
+              _currentGift.sellRefundPrice);
+      final serverSparks = res['sparks'] is int
+          ? res['sparks'] as int
+          : int.tryParse(res['sparks']?.toString() ?? '');
+      final auth = context.read<AuthProvider>();
+      if (serverSparks != null) {
+        auth.setSparks(serverSparks);
+      } else if (auth.currentUser != null) {
+        auth.setSparks(auth.currentUser!.sparks + refunded);
+      }
+
+      await DatabaseHelper.instance.deleteUserGift(_currentGift.id);
+      widget.onGiftSold?.call(_currentGift.id);
+      if (!mounted) return;
+      HapticFeedback.mediumImpact();
+      final messenger = ScaffoldMessenger.maybeOf(context);
+      Navigator.of(context).pop();
+      messenger?.showSnackBar(
+        SnackBar(content: Text('Подарок продан за $refunded Sparks')),
+      );
+    } else {
+      setState(() => _isSelling = false);
+      final errMsg =
+          (res['error'] ?? 'Не удалось продать подарок').toString();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(errMsg)),
       );
     }
   }
@@ -819,6 +872,91 @@ class _GiftDetailModalState extends State<GiftDetailModal> with TickerProviderSt
                                             fontSize: 14,
                                             fontWeight: FontWeight.w600,
                                             color: Colors.white,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const Divider(color: Color(0xFF2C2C2E), height: 1, indent: 16, endIndent: 16),
+                                  // ROW 3: Стоимость + опция продажи в течение 24 часов
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                    child: Row(
+                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        const Text(
+                                          'Стоимость',
+                                          style: TextStyle(
+                                            fontFamily: AppTheme.fontText,
+                                            fontSize: 14,
+                                            color: Color(0xFF8E8E93),
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                        Flexible(
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Text(
+                                                '${_currentGift.effectivePrice}',
+                                                style: const TextStyle(
+                                                  fontFamily: AppTheme.fontText,
+                                                  fontSize: 14,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: Colors.white,
+                                                ),
+                                              ),
+                                              const SizedBox(width: 5),
+                                              SvgPicture.asset(
+                                                'lib/assets/premium.svg',
+                                                width: 15,
+                                                height: 15,
+                                                colorFilter: const ColorFilter.mode(
+                                                  Colors.white,
+                                                  BlendMode.srcIn,
+                                                ),
+                                              ),
+                                              if (isOwnedByMe &&
+                                                  !_currentGift.isUpgraded &&
+                                                  _currentGift.canSellWithin24h) ...[
+                                                const SizedBox(width: 10),
+                                                GestureDetector(
+                                                  onTap: _isSelling ? null : _handleSellGift,
+                                                  child: Container(
+                                                    padding: const EdgeInsets.symmetric(
+                                                      horizontal: 10,
+                                                      vertical: 5,
+                                                    ),
+                                                    decoration: BoxDecoration(
+                                                      color: const Color(0xFF2481CC).withOpacity(0.22),
+                                                      borderRadius: BorderRadius.circular(999),
+                                                      border: Border.all(
+                                                        color: const Color(0xFF2481CC).withOpacity(0.45),
+                                                        width: 1,
+                                                      ),
+                                                    ),
+                                                    child: _isSelling
+                                                        ? const SizedBox(
+                                                            width: 14,
+                                                            height: 14,
+                                                            child: CircularProgressIndicator(
+                                                              strokeWidth: 2,
+                                                              color: Color(0xFF5EB5FF),
+                                                            ),
+                                                          )
+                                                        : Text(
+                                                            'продать за ${_currentGift.sellRefundPrice} sparks',
+                                                            style: const TextStyle(
+                                                              fontFamily: AppTheme.fontText,
+                                                              fontSize: 12,
+                                                              fontWeight: FontWeight.w700,
+                                                              color: Color(0xFF5EB5FF),
+                                                            ),
+                                                          ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ],
                                           ),
                                         ),
                                       ],
