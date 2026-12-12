@@ -30,6 +30,7 @@ import '../widgets/call_log_bubble.dart';
 import '../widgets/formatted_message_text.dart';
 import '../widgets/gift_detail_modal.dart';
 import '../widgets/gift_visuals.dart';
+import '../widgets/global_voice_top_banner.dart';
 import '../widgets/giveaway_card_widget.dart';
 import '../widgets/group_join_dialog.dart';
 import '../widgets/photo_picker_bottom_sheet.dart';
@@ -105,11 +106,13 @@ class BotCommandTextEditingController extends TextEditingController {
 class ChatScreen extends StatefulWidget {
   final Chat chat;
   final bool showGiftConfetti;
+  final int? initialMessageId;
 
   const ChatScreen({
     super.key,
     required this.chat,
     this.showGiftConfetti = false,
+    this.initialMessageId,
   });
 
   @override
@@ -293,6 +296,13 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
         participantId: widget.chat.isChannel || widget.chat.isGroup ? null : widget.chat.participantId,
         isChannel: widget.chat.isChannel,
       );
+      if (widget.initialMessageId != null && mounted) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            _scrollToMessage(widget.initialMessageId!);
+          }
+        });
+      }
       if (mounted) {
         _jumpToBottomFast();
         Future.delayed(const Duration(milliseconds: 150), _jumpToBottomFast);
@@ -1426,14 +1436,22 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
               ],
             ),
 
-            // Pinned Message Floating Bar
-            if (pinnedMessage != null)
-              Positioned(
-                top: MediaQuery.of(context).padding.top + 58,
-                left: 14,
-                right: 14,
-                child: _buildPinnedMessageBar(pinnedMessage),
+            // Voice Player & Pinned Message Floating Bars under Header
+            Positioned(
+              top: MediaQuery.of(context).padding.top + 58,
+              left: 14,
+              right: 14,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const GlobalVoiceTopBanner(),
+                  if (pinnedMessage != null) ...[
+                    const SizedBox(height: 6),
+                    _buildPinnedMessageBar(pinnedMessage),
+                  ],
+                ],
               ),
+            ),
 
             Positioned.fill(
               child: TelegramFlyingMessagesLayer(
@@ -3469,17 +3487,24 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
       return _buildPortalPhotoBubble(effectiveMsg, isMe, forwardedInfo: fwd);
     }
     if (effectiveMsg.text.trim().startsWith('[PORTAL_VOICE]:')) {
+      final voiceSenderName = isMe
+          ? (context.read<AuthProvider>().currentUser?.displayName ?? 'Вы')
+          : (effectiveMsg.senderName.isNotEmpty
+              ? effectiveMsg.senderName
+              : widget.chat.title);
       return Builder(
         builder: (voiceCtx) {
           final voiceBubble = VoiceMessageBubble(
             message: effectiveMsg,
             isMe: isMe,
+            senderDisplayName: voiceSenderName,
             onLongPress: () => _showMessageContextMenu(
               msg,
               bubbleContext: voiceCtx,
               customBubbleWidget: VoiceMessageBubble(
                 message: effectiveMsg,
                 isMe: isMe,
+                senderDisplayName: voiceSenderName,
               ),
               isMe: isMe,
             ),

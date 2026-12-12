@@ -1,40 +1,16 @@
 import 'dart:convert';
 import 'dart:io';
-import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import '../../core/constants.dart';
 import '../../models/message.dart';
-import '../../services/media_cache_service.dart';
+import '../../services/global_voice_player_service.dart';
 import '../theme.dart';
 import 'telegram_bubble.dart';
-
-/// Single audio player coordinator so playing one voice message stops any other
-class VoicePlayerCoordinator {
-  static AudioPlayer? activePlayer;
-  static VoidCallback? stopCallback;
-
-  static void register(AudioPlayer player, VoidCallback onStop) {
-    if (activePlayer != null && activePlayer != player) {
-      try {
-        activePlayer?.stop();
-      } catch (_) {}
-      stopCallback?.call();
-    }
-    activePlayer = player;
-    stopCallback = onStop;
-  }
-
-  static void unregister(AudioPlayer player) {
-    if (activePlayer == player) {
-      activePlayer = null;
-      stopCallback = null;
-    }
-  }
-}
 
 class VoiceMessageBubble extends StatefulWidget {
   final Message message;
   final bool isMe;
+  final String? senderDisplayName;
   final VoidCallback? onLongPress;
   final VoidCallback? onCancel;
 
@@ -42,6 +18,7 @@ class VoiceMessageBubble extends StatefulWidget {
     super.key,
     required this.message,
     required this.isMe,
+    this.senderDisplayName,
     this.onLongPress,
     this.onCancel,
   });
@@ -51,12 +28,7 @@ class VoiceMessageBubble extends StatefulWidget {
 }
 
 class _VoiceMessageBubbleState extends State<VoiceMessageBubble> {
-  late final AudioPlayer _player;
-  bool _isPlaying = false;
-  bool _isLoading = false;
-  Duration _position = Duration.zero;
-  Duration _duration = Duration.zero;
-
+  Duration _declaredDuration = Duration.zero;
   String _audioUrl = '';
   int _declaredDurationSec = 0;
 
@@ -66,7 +38,6 @@ class _VoiceMessageBubbleState extends State<VoiceMessageBubble> {
   @override
   void initState() {
     super.initState();
-    _player = AudioPlayer();
 
     // Generate smooth fallback waveform based on message id if no real waveform is present
     final seed = widget.message.id.abs();
@@ -75,33 +46,13 @@ class _VoiceMessageBubbleState extends State<VoiceMessageBubble> {
       return wave.clamp(0.15, 0.95);
     });
     _parsePayload();
+    GlobalVoicePlayerService.instance.addListener(_onGlobalVoiceChanged);
+  }
 
-    _player.onPlayerStateChanged.listen((state) {
-      if (!mounted) return;
-      setState(() {
-        _isPlaying = state == PlayerState.playing;
-        if (state == PlayerState.completed) {
-          _position = Duration.zero;
-          _isPlaying = false;
-        }
-      });
-    });
-
-    _player.onPositionChanged.listen((pos) {
-      if (!mounted) return;
-      setState(() {
-        _position = pos;
-      });
-    });
-
-    _player.onDurationChanged.listen((dur) {
-      if (!mounted) return;
-      if (dur.inMilliseconds > 0) {
-        setState(() {
-          _duration = dur;
-        });
-      }
-    });
+  void _onGlobalVoiceChanged() {
+    if (mounted) {
+      setState(() {});
+    }
   }
 
   @override
@@ -135,7 +86,7 @@ class _VoiceMessageBubbleState extends State<VoiceMessageBubble> {
             ? map['duration'] as int
             : (int.tryParse(map['duration']?.toString() ?? '') ?? 0);
         if (_declaredDurationSec > 0) {
-          _duration = Duration(seconds: _declaredDurationSec);
+          _declaredDuration = Duration(seconds: _declaredDurationSec);
         }
         if (map['waveform'] is List && (map['waveform'] as List).isNotEmpty) {
           final raw = map['waveform'] as List;
@@ -150,66 +101,64 @@ class _VoiceMessageBubbleState extends State<VoiceMessageBubble> {
 
   @override
   void dispose() {
-    VoicePlayerCoordinator.unregister(_player);
-    _player.dispose();
+    GlobalVoicePlayerService.instance.removeListener(_onGlobalVoiceChanged);
     super.dispose();
+  }
+
+  bool get _isActive =>
+      GlobalVoicePlayerService.instance.activeMessageId == widget.message.id;
+
+  bool get _isPlaying =>
+      _isActive && GlobalVoicePlayerService.instance.isPlaying;
+
+  bool get _isLoading =>
+      _isActive && GlobalVoicePlayerService.instance.isLoading;
+
+  Duration get _position =>
+      _isActive ? GlobalVoicePlayerService.instance.position : Duration.zero;
+
+  Duration get _duration {
+    if (_isActive &&
+        GlobalVoicePlayerService.instance.duration.inMilliseconds > 0) {
+      return GlobalVoicePlayerService.instance.duration;
+    }
+    return _declaredDuration;
   }
 
   Future<void> _togglePlay() async {
     if (_audioUrl.isEmpty) return;
+    final resolvedSender = (widget.senderDisplayName != null &&
+            widget.senderDisplayName!.trim().isNotEmpty)
+        ? widget.senderDisplayName!.trim()
+        : (widget.message.senderName.trim().isNotEmpty
+            ? widget.message.senderName.trim()
+            : (widget.isMe ? 'Вы' : 'Голосовое'));
 
-    if (_isPlaying) {
-      await _player.pause();
-    } else {
-      VoicePlayerCoordinator.register(_player, () {
-        if (mounted) {
-          setState(() {
-            _isPlaying = false;
-          });
-        }
-      });
-
-      setState(() => _isLoading = true);
-      try {
-        if (_position > Duration.zero && _position < _duration) {
-          await _player.resume();
-        } else {
-          String playSource = _audioUrl;
-          if (_audioUrl.startsWith('http://') || _audioUrl.startsWith('https://')) {
-            playSource = await MediaCacheService.instance.getOrCacheVoice(_audioUrl);
-          }
-          if (playSource.startsWith('http://') || playSource.startsWith('https://')) {
-            await _player.play(UrlSource(playSource));
-          } else {
-            await _player.play(DeviceFileSource(playSource));
-          }
-        }
-      } catch (e) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Ошибка воспроизведения: $e'),
-              behavior: SnackBarBehavior.floating,
-              backgroundColor: AppTheme.destructive,
-            ),
-          );
-        }
-      } finally {
-        if (mounted) {
-          setState(() => _isLoading = false);
-        }
+    try {
+      await GlobalVoicePlayerService.instance.playOrToggle(
+        messageId: widget.message.id,
+        senderName: resolvedSender,
+        audioUrl: _audioUrl,
+        initialDuration: _declaredDuration,
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Ошибка воспроизведения: $e'),
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: AppTheme.destructive,
+          ),
+        );
       }
     }
   }
 
   void _seekToProgress(double progress) {
-    if (_duration.inMilliseconds <= 0) return;
+    if (!_isActive || _duration.inMilliseconds <= 0) return;
     final targetMs = (_duration.inMilliseconds * progress).round();
     final target = Duration(milliseconds: targetMs);
-    _player.seek(target);
-    setState(() {
-      _position = target;
-    });
+    GlobalVoicePlayerService.instance.seek(target);
   }
 
   String _formatTimer() {

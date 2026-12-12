@@ -13,6 +13,7 @@ import '../../../core/user_activity_helper.dart';
 import '../../theme.dart';
 import '../../widgets/avatar_widget.dart';
 import '../../widgets/badges.dart';
+import '../../widgets/global_voice_top_banner.dart';
 import '../../widgets/telegram_chat_route.dart';
 import '../../widgets/telegram_typing_indicator.dart';
 import '../chat_screen.dart';
@@ -933,6 +934,12 @@ class _ChatsTabState extends State<ChatsTab> with SingleTickerProviderStateMixin
               ),
             ),
             const SizedBox(height: 6),
+
+            // Voice Player Bar below search bar
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 0, 16, 6),
+              child: GlobalVoiceTopBanner(),
+            ),
 
             // =================================================================
             // CHATS LIST OR SEARCH RESULTS

@@ -24,7 +24,7 @@ class _LiquidGlassTabBarState extends State<LiquidGlassTabBar>
   static const double barHeight = 74.0;
   static const double pillHeight = 60.0;
   static const double barPadding = 7.0;
-  static const int tabCount = 5;
+  static const int tabCount = 6;
 
   late AnimationController _animController;
   late Animation<double> _animX;
@@ -270,6 +270,13 @@ class _LiquidGlassTabBarState extends State<LiquidGlassTabBar>
                           ),
                           _buildTabItem(
                             index: 1,
+                            label: 'Лента',
+                            svgAsset: 'lib/assets/lenta.svg',
+                            slotWidth: slotWidth,
+                            barWidth: barWidth,
+                          ),
+                          _buildTabItem(
+                            index: 2,
                             label: 'Звонки',
                             outlineIcon: Icons.phone_outlined,
                             filledIcon: Icons.phone_rounded,
@@ -277,7 +284,7 @@ class _LiquidGlassTabBarState extends State<LiquidGlassTabBar>
                             barWidth: barWidth,
                           ),
                           _buildTabItem(
-                            index: 2,
+                            index: 3,
                             label: 'Чаты',
                             svgAsset: 'lib/assets/chat.svg',
                             slotWidth: slotWidth,
@@ -285,7 +292,7 @@ class _LiquidGlassTabBarState extends State<LiquidGlassTabBar>
                             badgeCount: widget.totalUnreadCount,
                           ),
                           _buildTabItem(
-                            index: 3,
+                            index: 4,
                             label: 'Настройки',
                             outlineIcon: Icons.settings_outlined,
                             filledIcon: Icons.settings_rounded,
@@ -293,7 +300,7 @@ class _LiquidGlassTabBarState extends State<LiquidGlassTabBar>
                             barWidth: barWidth,
                           ),
                           _buildTabItem(
-                            index: 4,
+                            index: 5,
                             label: 'Я',
                             outlineIcon: Icons.account_circle_outlined,
                             filledIcon: Icons.account_circle_rounded,

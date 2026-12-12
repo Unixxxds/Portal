@@ -682,6 +682,33 @@ class ApiService {
     }
   }
 
+  // 10.5 Лента постов из каналов
+  Future<List<Map<String, dynamic>>> getFeed({
+    String tab = 'for_you',
+    int limit = 30,
+    int offset = 0,
+  }) async {
+    try {
+      final res = await _dio.get(
+        '/api/feed',
+        queryParameters: {
+          'tab': tab,
+          'limit': limit,
+          'offset': offset,
+        },
+      );
+      if (res.data is Map && res.data['posts'] is List) {
+        return List<Map<String, dynamic>>.from(
+          (res.data['posts'] as List).map((e) => Map<String, dynamic>.from(e as Map)),
+        );
+      }
+      return [];
+    } catch (e) {
+      debugPrint('Error loading feed: $e');
+      return [];
+    }
+  }
+
   // 11. Создание или получение прямого диалога
   Future<Map<String, dynamic>> createDirectChat(int targetUserId) async {
     try {

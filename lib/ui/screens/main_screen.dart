@@ -9,6 +9,7 @@ import '../widgets/liquid_glass_tab_bar.dart';
 import 'tabs/chats_tab.dart';
 import 'tabs/contacts_tab.dart';
 import 'tabs/calls_tab.dart';
+import 'tabs/feed_tab.dart';
 import 'tabs/settings_tab.dart';
 import 'tabs/profile_tab.dart';
 
@@ -20,7 +21,7 @@ class MainScreen extends StatefulWidget {
 }
 
 class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
-  int _activeTabIndex = 2; // Default to Chats tab (index 2)
+  int _activeTabIndex = 3; // Default to Chats tab (index 3)
   late final PageController _pageController;
   bool _isFrozenSheetOpen = false;
 
@@ -91,15 +92,16 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       backgroundColor: AppTheme.appBg,
       body: Stack(
         children: [
-          // 5 Tab Panes with PageView
+          // 6 Tab Panes with PageView
           PageView(
             controller: _pageController,
             physics: const NeverScrollableScrollPhysics(), // tab navigation via bottom bar
             children: [
               const ContactsTab(),
+              const FeedTab(),
               const CallsTab(),
-              ChatsTab(onOpenProfile: () => _onTabSelected(4)),
-              SettingsTab(onOpenProfile: () => _onTabSelected(4)),
+              ChatsTab(onOpenProfile: () => _onTabSelected(5)),
+              SettingsTab(onOpenProfile: () => _onTabSelected(5)),
               const ProfileTab(),
             ],
           ),
