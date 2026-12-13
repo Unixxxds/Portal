@@ -1,0 +1,22 @@
+<?xml version="1.0" ?>
+<svg xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" version="1.1" id="gmail" sodipodi:docname="gmail" inkscape:export-xdpi="96" inkscape:export-ydpi="96" style="fill: none; stroke: none">
+   <defs/>
+   <sodipodi:namedview inkscape:pagecheckerboard="true" borderlayer="true" bordercolor="#666666" pagecolor="#ffffff"/>
+   <g inkscape:groupmode="layer" id="Layer_1_Outlines" inkscape:label="Layer 1 Outlines" transform="matrix(1.0, 0.0, 0.0, 1.0, 45.75, 85.64000000000001)" style="">
+      <g id="Group_5" inkscape:label="Group 5" transform="matrix(1.0, 0.0, 0.0, 1.0, 47.978, 210.967)" style="fill-opacity:1.0;fill:rgb(66, 133, 244);fill-rule:nonzero">
+         <path d="M -19.09,116.931 C -19.09,116.931 47.727,116.931 47.727,116.931 C 47.727,116.931 47.727,-45.342 47.727,-45.342 C 47.727,-45.342 -47.727,-116.933 -47.727,-116.933 C -47.727,-116.933 -47.727,88.296 -47.727,88.296 C -47.727,104.117 -34.912,116.933 -19.09,116.933 C -19.09,116.933 -19.09,116.931 -19.09,116.931 Z" id="Path_1" inkscape:label="Path 1" style="fill-opacity:1.0;fill:rgb(66, 133, 244);fill-rule:nonzero"/>
+      </g>
+      <g id="Group_4" inkscape:label="Group 4" transform="matrix(1.0, 0.0, 0.0, 1.0, 372.523, 210.966)" style="fill-opacity:1.0;fill:rgb(52, 168, 83);fill-rule:nonzero">
+         <path d="M -47.727,116.932 C -47.727,116.932 19.092,116.932 19.092,116.932 C 34.913,116.932 47.728,104.117 47.728,88.296 C 47.728,88.296 47.728,-116.932 47.728,-116.932 C 47.728,-116.932 -47.727,-45.341 -47.727,-45.341 C -47.727,-45.341 -47.727,116.932 -47.727,116.932 Z" id="path_1" inkscape:label="Path 1" style="fill-opacity:1.0;fill:rgb(52, 168, 83);fill-rule:nonzero"/>
+      </g>
+      <g id="Group_3" inkscape:label="Group 3" transform="matrix(1.0, 0.0, 0.0, 1.0, 372.523, 82.938)" style="fill-opacity:1.0;fill:rgb(251, 188, 4);fill-rule:nonzero">
+         <path d="M -47.727,-41.404 C -47.727,-41.404 -47.727,82.688 -47.727,82.688 C -47.727,82.688 47.728,11.096 47.728,11.096 C 47.728,11.096 47.728,-27.085 47.728,-27.085 C 47.728,-62.475 7.327000000000002,-82.687 -21,-61.448 C -21,-61.448 -47.727,-41.404 -47.727,-41.404 Z" id="path_2" inkscape:label="Path 1" style="fill-opacity:1.0;fill:rgb(251, 188, 4);fill-rule:nonzero"/>
+      </g>
+      <g id="Group_2" inkscape:label="Group 2" transform="matrix(1.0, 0.0, 0.0, 1.0, 210.25, 146.534)" style="fill-opacity:1.0;fill:rgb(234, 67, 53);fill-rule:nonzero">
+         <path d="M -114.545,19.091 C -114.545,19.091 -114.545,-105 -114.545,-105 C -114.545,-105 0,-19.09 0,-19.09 C 0,-19.09 114.545,-105 114.545,-105 C 114.545,-105 114.545,19.091 114.545,19.091 C 114.545,19.091 0,105 0,105 C 0,105 -114.545,19.091 -114.545,19.091 Z" id="path_3" inkscape:label="Path 1" style="fill-opacity:1.0;fill:rgb(234, 67, 53);fill-rule:nonzero"/>
+      </g>
+      <g id="Group_1" inkscape:label="Group 1" transform="matrix(1.0, 0.0, 0.0, 1.0, 47.978, 82.938)" style="fill-opacity:1.0;fill:rgb(197, 34, 31);fill-rule:nonzero">
+         <path d="M -47.728,-27.086 C -47.728,-27.086 -47.728,11.095 -47.728,11.095 C -47.728,11.095 47.728,82.688 47.728,82.688 C 47.728,82.688 47.728,-41.405 47.728,-41.405 C 47.728,-41.405 20.999,-61.449 20.999,-61.449 C -7.328000000000003,-82.687 -47.728,-62.474999999999994 -47.728,-27.087 C -47.728,-27.087 -47.728,-27.086 -47.728,-27.086 Z" id="path_4" inkscape:label="Path 1" style="fill-opacity:1.0;fill:rgb(197, 34, 31);fill-rule:nonzero"/>
+      </g>
+   </g>
+</svg>

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
+import '../core/constants.dart';
 import '../models/chat.dart';
 import '../models/message.dart';
 import '../models/message_reaction.dart';
@@ -11,6 +12,7 @@ import '../data/database_helper.dart';
 import '../data/secure_storage_service.dart';
 import '../services/api_service.dart';
 import '../services/media_cache_service.dart';
+import '../services/photo_upload_tracker.dart';
 import '../services/websocket_service.dart';
 
 class ChatProvider with ChangeNotifier {
@@ -827,6 +829,9 @@ class ChatProvider with ChangeNotifier {
     final nowIso = DateTime.now().toIso8601String();
 
     final localPaths = files.map((f) => f.path).toList();
+    for (final path in localPaths) {
+      PhotoUploadTracker.instance.startUpload(path);
+    }
     final optimisticPayload = '[PORTAL_PHOTO]:${jsonEncode({
       'url': localPaths.first,
       'urls': localPaths,
@@ -854,9 +859,18 @@ class ChatProvider with ChangeNotifier {
     try {
       final List<String> uploadedUrls = [];
       for (final file in files) {
-        final uploadedUrl = await ApiService.instance.uploadPhoto(file);
+        final uploadedUrl = await ApiService.instance.uploadPhoto(
+          file,
+          onProgress: (p) => PhotoUploadTracker.instance.updateProgress(file.path, p),
+        );
         if (uploadedUrl.isNotEmpty) {
           uploadedUrls.add(uploadedUrl);
+          final fullRemoteUrl = AppConstants.formatMediaUrl(uploadedUrl);
+          PhotoUploadTracker.instance.registerRemoteUrl(file.path, fullRemoteUrl);
+          PhotoUploadTracker.instance.markDone(file.path);
+          file.readAsBytes().then((bytes) {
+            MediaCacheService.instance.cacheManager.putFile(fullRemoteUrl, bytes);
+          }).catchError((_) {});
         }
       }
 
@@ -876,11 +890,15 @@ class ChatProvider with ChangeNotifier {
 
       if (res['success'] == true && res['message'] != null) {
         final serverMsg = Message.fromJson(res['message'] as Map<String, dynamic>, fallbackChatId: chatId);
+        PhotoUploadTracker.instance.markServerIdReconciled(serverMsg.id);
         _reconcileServerMessage(chatId, tempId, serverMsg);
         await DatabaseHelper.instance.insertMessage(serverMsg);
       }
     } catch (e) {
       debugPrint('Failed to send photo message: $e');
+      for (final path in localPaths) {
+        PhotoUploadTracker.instance.cancel(path);
+      }
       final list = _messagesByChat[chatId];
       if (list != null) {
         final idx = list.indexWhere((m) => m.id == tempId);

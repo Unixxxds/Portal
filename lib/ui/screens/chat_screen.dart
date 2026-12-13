@@ -22,6 +22,7 @@ import '../../services/media_cache_service.dart';
 import '../../services/api_service.dart';
 import '../../services/call_service.dart';
 import '../../services/gallery_service.dart';
+import '../../services/photo_upload_tracker.dart';
 import '../../services/websocket_service.dart';
 import '../theme.dart';
 import '../widgets/avatar_widget.dart';
@@ -31,6 +32,7 @@ import '../widgets/formatted_message_text.dart';
 import '../widgets/gift_detail_modal.dart';
 import '../widgets/gift_visuals.dart';
 import '../widgets/global_voice_top_banner.dart';
+import '../widgets/photo_upload_cell.dart';
 import '../widgets/giveaway_card_widget.dart';
 import '../widgets/group_join_dialog.dart';
 import '../widgets/photo_picker_bottom_sheet.dart';
@@ -303,10 +305,6 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
           }
         });
       }
-      if (mounted) {
-        _jumpToBottomFast();
-        Future.delayed(const Duration(milliseconds: 150), _jumpToBottomFast);
-      }
     });
 
     if (widget.chat.isChannel) {
@@ -468,9 +466,8 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
   void _jumpToBottomFast() {
     if (!mounted || !_scrollController.hasClients) return;
     try {
-      final max = _scrollController.position.maxScrollExtent;
-      if (_scrollController.offset < max - 2) {
-        _scrollController.jumpTo(max);
+      if (_scrollController.offset > 2) {
+        _scrollController.jumpTo(0.0);
       }
     } catch (_) {}
   }
@@ -479,7 +476,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scrollController.hasClients) {
         _scrollController.animateTo(
-          _scrollController.position.maxScrollExtent,
+          0.0,
           duration: const Duration(milliseconds: 250),
           curve: Curves.easeOutCubic,
         );
@@ -546,9 +543,8 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
       Offset? originTextPos;
       if (canFly) {
         if (_scrollController.hasClients) {
-          final maxBefore = _scrollController.position.maxScrollExtent;
-          if (_scrollController.offset < maxBefore - 200) {
-            _scrollController.jumpTo(maxBefore);
+          if (_scrollController.offset > 200) {
+            _scrollController.jumpTo(0.0);
           }
         }
         final box = _composerBarKey.currentContext?.findRenderObject() as RenderBox?;
@@ -620,7 +616,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
     final bBox = bKey?.currentContext?.findRenderObject() as RenderBox?;
     if (bBox == null || !bBox.hasSize) {
       if (_scrollController.hasClients) {
-        _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
+        _scrollController.jumpTo(0.0);
       }
       setState(() {});
       return;
@@ -631,20 +627,16 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
     final double pushBeforeJump = _chatPushSpring.val;
     final Rect rawBubbleRect = bBox.localToGlobal(Offset.zero) & bBox.size;
 
-    // 2. Jump scroll to new maxScrollExtent and compute exact scrollDelta in the SAME tick!
+    // 2. Ensure scroll is at bottom (0.0 in reverse ListView)
     double scrollDelta = 0.0;
-    if (_scrollController.hasClients) {
-      final double oldOffset = _scrollController.offset;
-      final double newMax = _scrollController.position.maxScrollExtent;
-      if (newMax > oldOffset) {
-        _scrollController.jumpTo(newMax);
-        scrollDelta = _scrollController.offset - oldOffset;
-      }
+    if (_scrollController.hasClients && _scrollController.offset > 0.0) {
+      _scrollController.jumpTo(0.0);
     }
+    scrollDelta = bBox.size.height;
 
-    // 3. Exact settled target rect when scroll == newMax and _chatPushSpring.val == 0:
+    // 3. Exact settled target rect when scroll == 0.0 and _chatPushSpring.val == 0:
     final Rect settledBubbleRect = rawBubbleRect.shift(
-      Offset(0, -scrollDelta - pushBeforeJump),
+      Offset(0, -pushBeforeJump),
     );
 
     // 4. Shift any already-flying bubbles up by scrollDelta and compensate ListView
@@ -1059,7 +1051,8 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
     // 3. Otherwise approximate scroll with controller, then fine-tune center
     if (_scrollController.hasClients) {
       final max = _scrollController.position.maxScrollExtent;
-      final target = (idx / (messages.isNotEmpty ? messages.length : 1)) * max;
+      final reverseIdx = messages.length - 1 - idx;
+      final target = (reverseIdx / (messages.isNotEmpty ? messages.length : 1)) * max;
       _scrollController
           .animateTo(
         target.clamp(0.0, max),
@@ -1158,12 +1151,9 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
         final wasInitial = !_hasInitiallyScrolled;
         _hasInitiallyScrolled = true;
         _lastRenderedMessageCount = messages.length;
-        if (wasInitial || (_pendingFlightTexts.isEmpty && _activeFlights.isEmpty)) {
+        if (!wasInitial && _pendingFlightTexts.isEmpty && _activeFlights.isEmpty) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             _jumpToBottomFast();
-            if (wasInitial) {
-              Future.delayed(const Duration(milliseconds: 120), _jumpToBottomFast);
-            }
           });
         }
       }
@@ -1249,6 +1239,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                               );
                             },
                             child: ListView.builder(
+                            reverse: true,
                             controller: _scrollController,
                             cacheExtent: 600,
                             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -1260,8 +1251,9 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                             ),
                             itemCount: messages.length,
                             itemBuilder: (context, index) {
-                              final msg = messages[index];
-                              final prevMsg = index > 0 ? messages[index - 1] : null;
+                              final msgIndex = messages.length - 1 - index;
+                              final msg = messages[msgIndex];
+                              final prevMsg = msgIndex > 0 ? messages[msgIndex - 1] : null;
                               final showDate = prevMsg == null || _getDayKey(msg.createdAt) != _getDayKey(prevMsg.createdAt);
 
                               final isSystemMsg = msg.text.trim().startsWith('[PORTAL_SYSTEM]:');
@@ -1309,6 +1301,10 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                                   msg.isPending &&
                                   _pendingFlightTexts.contains(msg.text.trim());
                               final bool isFlying = matchedFlight != null || isPendingFlight;
+
+                              if (PhotoUploadTracker.instance.consumeReconciledServerId(msg.id)) {
+                                _seenMessageIds.add(msg.id);
+                              }
 
                               final shouldAnimate = !isFlying &&
                                   _isInitialMessagesRecorded &&
@@ -5361,85 +5357,18 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
     VoidCallback? onCancel,
   }) {
     final url = urls[index];
-    final isLocalFile = File(url).existsSync();
 
     return Stack(
       fit: StackFit.expand,
       children: [
-        GestureDetector(
-          onTap: () {
-            if (!isPending) {
-              _showFullscreenGallery(urls, index);
-            }
-          },
-          child: isLocalFile
-              ? Image.file(
-                  File(url),
-                  fit: BoxFit.cover,
-                  height: height,
-                )
-              : CachedNetworkImage(
-                  imageUrl: url,
-                  cacheManager: MediaCacheService.instance.cacheManager,
-                  fit: BoxFit.cover,
-                  height: height,
-                  memCacheWidth: 800,
-                  fadeInDuration: const Duration(milliseconds: 150),
-                  fadeOutDuration: const Duration(milliseconds: 150),
-                  placeholder: (context, u) => Container(
-                    color: const Color(0xFF222222),
-                    child: const Center(
-                      child: SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                      ),
-                    ),
-                  ),
-                  errorWidget: (context, u, error) => Container(
-                    color: const Color(0xFF222222),
-                    child: const Center(
-                      child: Icon(Icons.broken_image_rounded, color: Color(0xFF929292), size: 24),
-                    ),
-                  ),
-                ),
+        PhotoUploadCell(
+          url: url,
+          index: index,
+          height: height,
+          isPending: isPending,
+          onTap: () => _showFullscreenGallery(urls, index),
+          onCancel: onCancel,
         ),
-
-        // Telegram-style upload indicator in the center of the photo
-        if (isPending)
-          Positioned.fill(
-            child: Center(
-              child: GestureDetector(
-                onTap: onCancel,
-                child: Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: Colors.black.withOpacity(0.55),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      SizedBox(
-                        width: 44,
-                        height: 44,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.5,
-                          valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                        ),
-                      ),
-                      Icon(
-                        Icons.close_rounded,
-                        color: Colors.white,
-                        size: 20,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
 
         if (isBottomRight && timestampOverlay != null)
           Positioned(

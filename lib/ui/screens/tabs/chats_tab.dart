@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
@@ -33,7 +35,7 @@ class ChatsTab extends StatefulWidget {
   State<ChatsTab> createState() => _ChatsTabState();
 }
 
-class _ChatsTabState extends State<ChatsTab> with SingleTickerProviderStateMixin {
+class _ChatsTabState extends State<ChatsTab> with TickerProviderStateMixin {
   final _searchController = TextEditingController();
   final _searchFocusNode = FocusNode();
   String _searchQuery = '';
@@ -43,6 +45,33 @@ class _ChatsTabState extends State<ChatsTab> with SingleTickerProviderStateMixin
 
   late final AnimationController _shimmerController;
   late final Animation<double> _shimmerAnimation;
+
+  // 1:1 Telegram Stories Spring Physics State
+  static const double _headerH = 52.0;
+  static const double _trayH = 98.0;
+  static const double _avatarFull = 64.0;
+  static const double _avatarCollapsed = 27.0;
+  static const double _collapsedScale = _avatarCollapsed / _avatarFull;
+  static const double _headerGap = 7.0;
+  static const double _expandedStoryY = _headerH + 40.0;
+  static const double _expandedHalfSpread = 49.0;
+  static const double _openThreshold = 62.0;
+  static const double _closeThreshold = 42.0;
+
+  double _storyP = 0.0;
+  double _storyV = 0.0;
+  double _peekPull = 0.0;
+  double _peekTarget = 0.0;
+  double _peekVel = 0.0;
+  double _overscroll = 0.0;
+  double _overscrollTarget = 0.0;
+  double _overscrollVel = 0.0;
+  double _pullAccum = 0.0;
+  double _pushAccum = 0.0;
+  bool _isDraggingStories = false;
+  Ticker? _storyTicker;
+  Duration _lastStoryTick = Duration.zero;
+  final ValueNotifier<int> _storyTickNotifier = ValueNotifier<int>(0);
 
   @override
   void initState() {
@@ -54,7 +83,103 @@ class _ChatsTabState extends State<ChatsTab> with SingleTickerProviderStateMixin
     _shimmerAnimation = Tween<double>(begin: 0.25, end: 0.85).animate(
       CurvedAnimation(parent: _shimmerController, curve: Curves.easeInOut),
     );
+    _storyTicker = createTicker(_onStoryTick);
     WidgetsBinding.instance.addPostFrameCallback((_) => _loadMyStories());
+  }
+
+  double _rubberBand(double dist, double dim, [double coeff = 0.55]) {
+    if (dist <= 0) return 0.0;
+    return (1.0 - 1.0 / ((dist * coeff) / dim + 1.0)) * dim;
+  }
+
+  void _ensureStoryTicker() {
+    if (_storyTicker != null && !_storyTicker!.isActive) {
+      _lastStoryTick = Duration.zero;
+      _storyTicker!.start();
+    }
+  }
+
+  void _setStoriesExpanded(bool next, {double initialVel = 0.0}) {
+    if (_isStoriesExpanded != next) {
+      _isStoriesExpanded = next;
+    }
+    if (initialVel != 0.0) {
+      _storyV = initialVel;
+    }
+    if (next) {
+      _peekTarget = 0.0;
+    } else {
+      _overscrollTarget = 0.0;
+    }
+    _ensureStoryTicker();
+  }
+
+  void _toggleStoriesExpanded() {
+    HapticFeedback.selectionClick();
+    _setStoriesExpanded(!_isStoriesExpanded);
+  }
+
+  void _onStoryTick(Duration elapsed) {
+    final dtRaw = _lastStoryTick == Duration.zero
+        ? 0.016
+        : (elapsed - _lastStoryTick).inMicroseconds / 1e6;
+    _lastStoryTick = elapsed;
+    final dt = dtRaw.clamp(0.001, 0.032);
+    const substeps = 4;
+    final subDt = dt / substeps;
+
+    final targetP = _isStoriesExpanded ? 1.0 : 0.0;
+    const openStiff = 310.0, openDamp = 23.5;
+    const closeStiff = 400.0, closeDamp = 30.0;
+
+    for (int i = 0; i < substeps; i++) {
+      final k = _isStoriesExpanded ? openStiff : closeStiff;
+      final c = _isStoriesExpanded ? openDamp : closeDamp;
+      final fP = -k * (_storyP - targetP) - c * _storyV;
+      _storyV += fP * subDt;
+      _storyP += _storyV * subDt;
+
+      final peekK = _isDraggingStories ? 700.0 : 420.0;
+      final peekC = _isDraggingStories ? 46.0 : 32.0;
+      final fPeek = -peekK * (_peekPull - _peekTarget) - peekC * _peekVel;
+      _peekVel += fPeek * subDt;
+      _peekPull += _peekVel * subDt;
+
+      final overK = _isDraggingStories ? 650.0 : 380.0;
+      final overC = _isDraggingStories ? 45.0 : 30.0;
+      final fOver = -overK * (_overscroll - _overscrollTarget) - overC * _overscrollVel;
+      _overscrollVel += fOver * subDt;
+      _overscroll += _overscrollVel * subDt;
+    }
+
+    final settledP = !_isDraggingStories &&
+        (_storyP - targetP).abs() < 0.0005 &&
+        _storyV.abs() < 0.001;
+    final settledPeek = !_isDraggingStories &&
+        _peekPull.abs() < 0.05 &&
+        _peekVel.abs() < 0.05;
+    final settledOver = !_isDraggingStories &&
+        _overscroll.abs() < 0.05 &&
+        _overscrollVel.abs() < 0.05;
+
+    if (settledP) {
+      _storyP = targetP;
+      _storyV = 0.0;
+    }
+    if (settledPeek) {
+      _peekPull = 0.0;
+      _peekVel = 0.0;
+    }
+    if (settledOver) {
+      _overscroll = 0.0;
+      _overscrollVel = 0.0;
+    }
+
+    _storyTickNotifier.value++;
+
+    if (settledP && settledPeek && settledOver && !_isDraggingStories) {
+      _storyTicker?.stop();
+    }
   }
 
   List<Map<String, dynamic>> _myStories = [];
@@ -94,6 +219,8 @@ class _ChatsTabState extends State<ChatsTab> with SingleTickerProviderStateMixin
 
   @override
   void dispose() {
+    _storyTicker?.dispose();
+    _storyTickNotifier.dispose();
     _premiumTipEntry?.remove();
     _premiumTipEntry = null;
     _shimmerController.dispose();
@@ -671,94 +798,319 @@ class _ChatsTabState extends State<ChatsTab> with SingleTickerProviderStateMixin
           (c.username != null && c.username!.toLowerCase().contains(q));
     }).toList();
 
+    final bool hasPeerStory = chatProvider.chats.any(
+      (c) => c.participantId != null && StoryCacheService.instance.hasStories(c.participantId!),
+    );
+    final Chat? firstPeerStoryChat = hasPeerStory
+        ? chatProvider.chats.firstWhere(
+            (c) => c.participantId != null && StoryCacheService.instance.hasStories(c.participantId!),
+          )
+        : null;
+
     return Scaffold(
       backgroundColor: Colors.black,
       body: SafeArea(
         bottom: false,
-        child: Column(
-          children: [
-            // =================================================================
-            // HEADER (Centered "Чаты" title, right circular create button)
-            // =================================================================
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: SizedBox(
-                height: 36,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Center(
-                      child: Builder(
-                        builder: (ctx) {
-                          final me = ctx.watch<AuthProvider>().currentUser;
-                          final hasStories = _myStories.isNotEmpty;
-                          return GestureDetector(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final appW = constraints.maxWidth > 0
+                ? constraints.maxWidth
+                : MediaQuery.of(context).size.width;
+            final centerX = appW / 2;
+            const titleW = 44.0;
+            const collapsedTitleShift = (_avatarCollapsed + _headerGap) / 2;
+            final peerOriginX = centerX -
+                (titleW / 2) -
+                _headerGap -
+                (_avatarCollapsed / 2) +
+                collapsedTitleShift;
+            const peerOriginY = _headerH / 2;
+
+            return Stack(
+              children: [
+                // =============================================================
+                // 1. CONTENT SHEET (Search + Voice Bar + Chats List)
+                // =============================================================
+                Positioned(
+                  top: _headerH,
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: ValueListenableBuilder<int>(
+                    valueListenable: _storyTickNotifier,
+                    builder: (context, _, sheetChild) {
+                      final pClamped = _storyP.clamp(0.0, 1.0);
+                      final sheetY = _storyP * _trayH +
+                          _peekPull * 0.72 * (1.0 - pClamped) +
+                          _overscroll;
+                      return Transform.translate(
+                        offset: Offset(0, sheetY),
+                        child: sheetChild,
+                      );
+                    },
+                    child: Column(
+                      children: [
+                        // SEARCH BAR
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                          child: GestureDetector(
                             onTap: () {
-                              if (me == null) return;
                               HapticFeedback.selectionClick();
-                              setState(() => _isStoriesExpanded = !_isStoriesExpanded);
+                              _searchFocusNode.unfocus();
+                              FocusManager.instance.primaryFocus?.unfocus();
+                              Navigator.of(context, rootNavigator: true).push(
+                                PageRouteBuilder(
+                                  pageBuilder: (context, animation, secondaryAnimation) => const ChatSearchScreen(),
+                                  transitionsBuilder: (context, animation, secondaryAnimation, child) {
+                                    final curved = CurvedAnimation(
+                                      parent: animation,
+                                      curve: Curves.easeOutCubic,
+                                    );
+                                    return FadeTransition(
+                                      opacity: curved,
+                                      child: child,
+                                    );
+                                  },
+                                  transitionDuration: const Duration(milliseconds: 220),
+                                  reverseTransitionDuration: const Duration(milliseconds: 180),
+                                ),
+                              ).then((_) {
+                                FocusManager.instance.primaryFocus?.unfocus();
+                                SystemChannels.textInput.invokeMethod('TextInput.hide');
+                              });
                             },
-                            behavior: HitTestBehavior.opaque,
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if (me != null)
-                                  AnimatedSize(
-                                    duration: const Duration(milliseconds: 260),
-                                    curve: Curves.easeOutCubic,
-                                    child: _isStoriesExpanded
-                                        ? const SizedBox.shrink()
-                                        : Padding(
-                                            padding: const EdgeInsets.only(right: 8),
-                                            child: AnimatedOpacity(
-                                              opacity: _isStoriesExpanded ? 0.0 : 1.0,
-                                              duration: const Duration(milliseconds: 200),
-                                              child: Container(
-                                                padding: hasStories
-                                                    ? const EdgeInsets.all(2.0)
-                                                    : const EdgeInsets.all(1.2),
-                                                decoration: BoxDecoration(
-                                                  shape: BoxShape.circle,
-                                                  gradient: hasStories
-                                                      ? const LinearGradient(
-                                                          begin: Alignment.bottomLeft,
-                                                          end: Alignment.topRight,
-                                                          colors: [
-                                                            Color(0xFF2979FF),
-                                                            Color(0xFF00C6FF),
-                                                            Color(0xFF34E89E),
-                                                            Color(0xFF2CE668),
-                                                          ],
-                                                        )
-                                                      : null,
-                                                  border: hasStories
-                                                      ? null
-                                                      : Border.all(
-                                                          color: const Color(0x40FFFFFF),
-                                                          width: 1.0,
-                                                        ),
+                            child: Container(
+                              height: 38,
+                              padding: const EdgeInsets.symmetric(horizontal: 14),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF1C1C1E),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: const Row(
+                                children: [
+                                  Icon(
+                                    Icons.search_rounded,
+                                    color: Color(0xFF8E8E93),
+                                    size: 19,
+                                  ),
+                                  SizedBox(width: 8),
+                                  Text(
+                                    'Поиск',
+                                    style: TextStyle(
+                                      fontFamily: AppTheme.fontText,
+                                      color: Color(0xFF8E8E93),
+                                      fontSize: 15,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+
+                        // Voice Player Bar below search bar
+                        const Padding(
+                          padding: EdgeInsets.fromLTRB(16, 0, 16, 6),
+                          child: GlobalVoiceTopBanner(),
+                        ),
+
+                        // CHATS LIST OR SEARCH RESULTS
+                        Expanded(
+                          child: _searchQuery.isNotEmpty
+                              ? (_isSearching && _remoteResults.isEmpty && filteredChats.isEmpty
+                                  ? const Center(
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2.5,
+                                        color: AppTheme.accentBlue,
+                                      ),
+                                    )
+                                  : (_remoteResults.isEmpty && filteredChats.isEmpty && !_isSearching)
+                                      ? Center(
+                                          child: Text(
+                                            'Ничего не найдено по запросу «$_searchQuery»',
+                                            style: const TextStyle(
+                                              fontFamily: AppTheme.fontText,
+                                              color: AppTheme.textSecondary,
+                                              fontSize: 14,
+                                            ),
+                                          ),
+                                        )
+                                      : ListView(
+                                          padding: const EdgeInsets.only(bottom: 95, top: 4),
+                                          children: [
+                                            if (_isSearching)
+                                              const Padding(
+                                                padding: EdgeInsets.symmetric(vertical: 4),
+                                                child: LinearProgressIndicator(
+                                                  backgroundColor: Colors.transparent,
+                                                  color: AppTheme.accentBlue,
+                                                  minHeight: 2,
                                                 ),
-                                                child: Container(
-                                                  padding: hasStories
-                                                      ? const EdgeInsets.all(1.5)
-                                                      : EdgeInsets.zero,
-                                                  decoration: hasStories
-                                                      ? const BoxDecoration(
-                                                          color: Colors.black,
-                                                          shape: BoxShape.circle,
-                                                        )
-                                                      : null,
-                                                  child: AvatarWidget(
-                                                    avatarUrl: me.avatar,
-                                                    title: me.displayName,
-                                                    size: 24,
+                                              ),
+                                            if (_remoteResults.isNotEmpty) ...[
+                                              const Padding(
+                                                padding: EdgeInsets.fromLTRB(16, 10, 16, 6),
+                                                child: Text(
+                                                  'ГЛОБАЛЬНЫЙ ПОИСК',
+                                                  style: TextStyle(
+                                                    fontFamily: AppTheme.fontDisplay,
+                                                    fontSize: 12,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: Color(0xFF6B7280),
+                                                    letterSpacing: 0.5,
                                                   ),
                                                 ),
                                               ),
-                                            ),
-                                          ),
+                                              ..._remoteResults.map((item) => _buildSearchResultTile(
+                                                    context,
+                                                    item,
+                                                    chatProvider,
+                                                    user?.id ?? 0,
+                                                  )),
+                                              const SizedBox(height: 12),
+                                            ],
+                                            if (filteredChats.isNotEmpty) ...[
+                                              if (_remoteResults.isNotEmpty)
+                                                const Padding(
+                                                  padding: EdgeInsets.fromLTRB(16, 8, 16, 6),
+                                                  child: Text(
+                                                    'ЧАТЫ',
+                                                    style: TextStyle(
+                                                      fontFamily: AppTheme.fontDisplay,
+                                                      fontSize: 12,
+                                                      fontWeight: FontWeight.w700,
+                                                      color: Color(0xFF6B7280),
+                                                      letterSpacing: 0.5,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ...filteredChats.map((chat) => _buildChatItem(context, chat)),
+                                            ],
+                                          ],
+                                        ))
+                              : NotificationListener<ScrollNotification>(
+                                  onNotification: (notification) {
+                                    if (notification is ScrollStartNotification) {
+                                      _isDraggingStories = true;
+                                      _pullAccum = 0.0;
+                                      _pushAccum = 0.0;
+                                    } else if (notification is OverscrollNotification) {
+                                      if (notification.overscroll < 0) {
+                                        _pullAccum += -notification.overscroll;
+                                        if (!_isStoriesExpanded) {
+                                          _peekTarget = _rubberBand(_pullAccum, 125, 0.72);
+                                          _ensureStoryTicker();
+                                          if (_pullAccum >= _openThreshold) {
+                                            _pullAccum = 0.0;
+                                            _setStoriesExpanded(true, initialVel: 1.8);
+                                          }
+                                        } else {
+                                          _overscrollTarget = _rubberBand(_pullAccum, 90, 0.55);
+                                          _ensureStoryTicker();
+                                        }
+                                      }
+                                    } else if (notification is ScrollUpdateNotification) {
+                                      final dy = notification.scrollDelta ?? 0.0;
+                                      if (!_isStoriesExpanded && notification.metrics.pixels < 0) {
+                                        _pullAccum = -notification.metrics.pixels;
+                                        _peekTarget = _rubberBand(_pullAccum, 125, 0.72);
+                                        _ensureStoryTicker();
+                                        if (_pullAccum >= _openThreshold) {
+                                          _pullAccum = 0.0;
+                                          _setStoriesExpanded(true, initialVel: 1.8);
+                                        }
+                                      } else if (_isStoriesExpanded && dy > 0) {
+                                        _pushAccum += dy;
+                                        if (_pushAccum >= _closeThreshold ||
+                                            notification.metrics.pixels > 18) {
+                                          _pushAccum = 0.0;
+                                          _setStoriesExpanded(false, initialVel: -3.5);
+                                        }
+                                      }
+                                    } else if (notification is ScrollEndNotification) {
+                                      _isDraggingStories = false;
+                                      _peekTarget = 0.0;
+                                      _overscrollTarget = 0.0;
+                                      _pullAccum = 0.0;
+                                      _pushAccum = 0.0;
+                                      _ensureStoryTicker();
+                                    }
+                                    return false;
+                                  },
+                                  child: RefreshIndicator(
+                                    color: AppTheme.accentBlue,
+                                    backgroundColor: AppTheme.bgSurface2,
+                                    onRefresh: () async {
+                                      await chatProvider.syncBootstrap(onUserLoaded: (u) {
+                                        auth.setCurrentUser(u);
+                                      });
+                                    },
+                                    child: (chatProvider.isLoading || (chatProvider.chats.isEmpty && chatProvider.isSyncing))
+                                        ? _buildChatsSkeleton()
+                                        : (filteredChats.isEmpty
+                                            ? const Center(
+                                                child: Text(
+                                                  'Нет активных чатов',
+                                                  style: TextStyle(
+                                                    fontFamily: AppTheme.fontText,
+                                                    color: AppTheme.textSecondary,
+                                                    fontSize: 14,
+                                                  ),
+                                                ),
+                                              )
+                                            : ListView.builder(
+                                                physics: const BouncingScrollPhysics(
+                                                  parent: AlwaysScrollableScrollPhysics(),
+                                                ),
+                                                padding: const EdgeInsets.only(bottom: 105, top: 2),
+                                                itemCount: filteredChats.length,
+                                                itemBuilder: (context, index) {
+                                                  final chat = filteredChats[index];
+                                                  return _buildChatItem(context, chat);
+                                                },
+                                              )),
                                   ),
-                                const Text(
+                                ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                // =============================================================
+                // 2. HEADER ("Чаты" + Right Action Buttons)
+                // =============================================================
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  height: _headerH,
+                  child: Container(
+                    color: Colors.black.withOpacity(0.92),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        GestureDetector(
+                          onTap: _toggleStoriesExpanded,
+                          behavior: HitTestBehavior.opaque,
+                          child: SizedBox(
+                            height: _headerH,
+                            width: 150,
+                            child: Center(
+                              child: ValueListenableBuilder<int>(
+                                valueListenable: _storyTickNotifier,
+                                builder: (context, _, titleChild) {
+                                  final pClamped = _storyP.clamp(0.0, 1.0);
+                                  final titleEase = 1.0 - math.pow(1.0 - pClamped, 3).toDouble();
+                                  final titleX = collapsedTitleShift + (0.0 - collapsedTitleShift) * titleEase;
+                                  return Transform.translate(
+                                    offset: Offset(titleX, 0),
+                                    child: titleChild,
+                                  );
+                                },
+                                child: const Text(
                                   'Чаты',
                                   style: TextStyle(
                                     fontFamily: AppTheme.fontDisplay,
@@ -768,305 +1120,367 @@ class _ChatsTabState extends State<ChatsTab> with SingleTickerProviderStateMixin
                                     color: Colors.white,
                                   ),
                                 ),
-                              ],
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          _buildStoryButton(context),
-                          const SizedBox(width: 8),
-                          _buildCreateMenuButton(context),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-
-            // =================================================================
-            // SMART COLLAPSIBLE MY STORY TRAY (Above Search Bar)
-            // =================================================================
-            Builder(
-              builder: (ctx) {
-                final me = ctx.watch<AuthProvider>().currentUser;
-                if (me == null) return const SizedBox.shrink();
-                final hasStories = _myStories.isNotEmpty;
-                return AnimatedSize(
-                  duration: const Duration(milliseconds: 280),
-                  curve: Curves.easeOutCubic,
-                  alignment: Alignment.topCenter,
-                  child: _isStoriesExpanded
-                      ? AnimatedOpacity(
-                          opacity: _isStoriesExpanded ? 1.0 : 0.0,
-                          duration: const Duration(milliseconds: 220),
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                            child: Align(
-                              alignment: Alignment.centerLeft,
-                              child: GestureDetector(
-                                onTap: _openMyStories,
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Container(
-                                      padding: hasStories ? const EdgeInsets.all(2.5) : const EdgeInsets.all(1.5),
-                                      decoration: BoxDecoration(
-                                        shape: BoxShape.circle,
-                                        gradient: hasStories
-                                            ? const LinearGradient(
-                                                begin: Alignment.bottomLeft,
-                                                end: Alignment.topRight,
-                                                colors: [
-                                                  Color(0xFF2979FF),
-                                                  Color(0xFF00C6FF),
-                                                  Color(0xFF34E89E),
-                                                  Color(0xFF2CE668),
-                                                ],
-                                              )
-                                            : null,
-                                        border: hasStories
-                                            ? null
-                                            : Border.all(
-                                                color: const Color(0x33FFFFFF),
-                                                width: 1.0,
-                                              ),
-                                      ),
-                                      child: Container(
-                                        padding: hasStories ? const EdgeInsets.all(2.0) : EdgeInsets.zero,
-                                        decoration: hasStories
-                                            ? const BoxDecoration(
-                                                color: Colors.black,
-                                                shape: BoxShape.circle,
-                                              )
-                                            : null,
-                                        child: AvatarWidget(
-                                          avatarUrl: me.avatar,
-                                          title: me.displayName,
-                                          size: 50,
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    const Text(
-                                      'Моя история',
-                                      style: TextStyle(
-                                        color: Colors.white70,
-                                        fontSize: 11.5,
-                                        fontWeight: FontWeight.w500,
-                                        fontFamily: AppTheme.fontText,
-                                      ),
-                                    ),
-                                  ],
-                                ),
                               ),
                             ),
                           ),
-                        )
-                      : const SizedBox(width: double.infinity, height: 0),
-                );
-              },
-            ),
+                        ),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _buildStoryButton(context),
+                              const SizedBox(width: 8),
+                              _buildCreateMenuButton(context),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
 
-            // =================================================================
-            // SEARCH BAR (Tap to open Full-Screen Search)
-            // =================================================================
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              child: GestureDetector(
-                onTap: () {
-                  HapticFeedback.selectionClick();
-                  _searchFocusNode.unfocus();
-                  FocusManager.instance.primaryFocus?.unfocus();
-                  Navigator.of(context, rootNavigator: true).push(
-                    PageRouteBuilder(
-                      pageBuilder: (context, animation, secondaryAnimation) => const ChatSearchScreen(),
-                      transitionsBuilder: (context, animation, secondaryAnimation, child) {
-                        final curved = CurvedAnimation(
-                          parent: animation,
-                          curve: Curves.easeOutCubic,
-                        );
-                        return FadeTransition(
-                          opacity: curved,
-                          child: child,
+                // =============================================================
+                // 3. FLOATING MORPHING STORIES LAYER
+                // =============================================================
+                if (user != null)
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    height: _headerH + _trayH + 40,
+                    child: ValueListenableBuilder<int>(
+                      valueListenable: _storyTickNotifier,
+                      builder: (context, _, __) {
+                        final p = _storyP;
+                        final pClamped = p.clamp(0.0, 1.0);
+                        final peekFrac = (_peekPull / 56.0).clamp(0.0, 1.0);
+                        final peekY = _peekPull * 0.24 * (1.0 - pClamped);
+                        final peekScaleBoost = peekFrac * 0.095 * (1.0 - pClamped);
+
+                        final xProg = p;
+                        final yProg = p >= 0
+                            ? math.pow(pClamped, 0.86).toDouble() + (p - pClamped)
+                            : p;
+
+                        final labelAlpha = ((pClamped - 0.24) / 0.56).clamp(0.0, 1.0);
+                        final labelScale = 0.82 + (1.0 - 0.82) * labelAlpha;
+                        final badgeScale = ((pClamped - 0.22) / 0.55).clamp(0.0, 1.0);
+
+                        if (firstPeerStoryChat != null) {
+                          final peerTargetX = centerX + _expandedHalfSpread;
+                          final peerTargetY = _expandedStoryY + _overscroll * 0.45;
+                          final peerX = peerOriginX + (peerTargetX - peerOriginX) * xProg;
+                          final peerY = (peerOriginY + peekY) +
+                              (peerTargetY - (peerOriginY + peekY)) * yProg;
+                          final peerScale = (_collapsedScale + peekScaleBoost) +
+                              (1.0 - (_collapsedScale + peekScaleBoost)) * p;
+
+                          final myOriginX = peerOriginX - 5.0;
+                          const myOriginY = peerOriginY + 5.0;
+                          final myTargetX = centerX - _expandedHalfSpread;
+                          final myTargetY = _expandedStoryY + _overscroll * 0.45;
+                          final myX = myOriginX + (myTargetX - myOriginX) * xProg;
+                          final myY = myOriginY + (myTargetY - myOriginY) * yProg;
+                          final myScale = 0.36 + (1.0 - 0.36) * p;
+                          final myAlpha = ((pClamped - 0.07) / 0.45).clamp(0.0, 1.0);
+
+                          return Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              Positioned(
+                                left: myX - 36,
+                                top: myY - 32,
+                                child: IgnorePointer(
+                                  ignoring: myAlpha <= 0.5,
+                                  child: Opacity(
+                                    opacity: myAlpha,
+                                    child: Transform.scale(
+                                      scale: myScale,
+                                      alignment: const Alignment(0, -0.35),
+                                      child: _buildMorphMyStoryNode(
+                                        user: user,
+                                        labelAlpha: labelAlpha,
+                                        labelScale: labelScale,
+                                        badgeScale: badgeScale,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              Positioned(
+                                left: peerX - 36,
+                                top: peerY - 32,
+                                child: Transform.scale(
+                                  scale: peerScale,
+                                  alignment: const Alignment(0, -0.35),
+                                  child: GestureDetector(
+                                    onTap: () {
+                                      if (!_isStoriesExpanded) {
+                                        _toggleStoriesExpanded();
+                                      } else {
+                                        final pid = firstPeerStoryChat.participantId;
+                                        if (pid != null) {
+                                          final list = StoryCacheService.instance.storiesFor(pid);
+                                          if (list.isNotEmpty) {
+                                            Navigator.of(context, rootNavigator: true).push(
+                                              TelegramStoryRoute(
+                                                builder: (_) => StoryViewerScreen(
+                                                  stories: list,
+                                                  userName: firstPeerStoryChat.title,
+                                                  userAvatar: firstPeerStoryChat.avatar,
+                                                  verification: firstPeerStoryChat.effectiveVerification,
+                                                ),
+                                              ),
+                                            );
+                                          }
+                                        }
+                                      }
+                                    },
+                                    child: _buildMorphPeerStoryNode(
+                                      title: firstPeerStoryChat.title,
+                                      avatar: firstPeerStoryChat.avatar,
+                                      labelAlpha: labelAlpha,
+                                      labelScale: labelScale,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          );
+                        }
+
+                        final myTargetX = centerX;
+                        final myTargetY = _expandedStoryY + _overscroll * 0.45;
+                        final myX = peerOriginX + (myTargetX - peerOriginX) * xProg;
+                        final myY = (peerOriginY + peekY) +
+                            (myTargetY - (peerOriginY + peekY)) * yProg;
+                        final myScale = (_collapsedScale + peekScaleBoost) +
+                            (1.0 - (_collapsedScale + peekScaleBoost)) * p;
+
+                        return Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            Positioned(
+                              left: myX - 36,
+                              top: myY - 32,
+                              child: Transform.scale(
+                                scale: myScale,
+                                alignment: const Alignment(0, -0.35),
+                                child: _buildMorphMyStoryNode(
+                                  user: user,
+                                  labelAlpha: labelAlpha,
+                                  labelScale: labelScale,
+                                  badgeScale: badgeScale,
+                                  onTapOverride: _isStoriesExpanded
+                                      ? _openMyStories
+                                      : _toggleStoriesExpanded,
+                                ),
+                              ),
+                            ),
+                          ],
                         );
                       },
-                      transitionDuration: const Duration(milliseconds: 220),
-                      reverseTransitionDuration: const Duration(milliseconds: 180),
                     ),
-                  ).then((_) {
-                    FocusManager.instance.primaryFocus?.unfocus();
-                    SystemChannels.textInput.invokeMethod('TextInput.hide');
-                  });
-                },
-                child: Container(
-                  height: 38,
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF1C1C1E),
-                    borderRadius: BorderRadius.circular(999),
                   ),
-                  child: const Row(
-                    children: [
-                      Icon(
-                        Icons.search_rounded,
-                        color: Color(0xFF8E8E93),
-                        size: 19,
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMorphMyStoryNode({
+    required dynamic user,
+    required double labelAlpha,
+    required double labelScale,
+    required double badgeScale,
+    VoidCallback? onTapOverride,
+  }) {
+    final hasStories = _myStories.isNotEmpty;
+    return GestureDetector(
+      onTap: onTapOverride ?? _openMyStories,
+      behavior: HitTestBehavior.opaque,
+      child: SizedBox(
+        width: 72,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              width: 64,
+              height: 64,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Container(
+                    padding: hasStories
+                        ? const EdgeInsets.all(2.5)
+                        : const EdgeInsets.all(1.5),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: hasStories
+                          ? const LinearGradient(
+                              begin: Alignment.bottomLeft,
+                              end: Alignment.topRight,
+                              colors: [
+                                Color(0xFF2BD868),
+                                Color(0xFF19C3B8),
+                                Color(0xFF169EF5),
+                              ],
+                            )
+                          : null,
+                      border: hasStories
+                          ? null
+                          : Border.all(
+                              color: const Color(0x40FFFFFF),
+                              width: 1.2,
+                            ),
+                    ),
+                    child: Container(
+                      padding: hasStories
+                          ? const EdgeInsets.all(2.0)
+                          : EdgeInsets.zero,
+                      decoration: hasStories
+                          ? const BoxDecoration(
+                              color: Colors.black,
+                              shape: BoxShape.circle,
+                            )
+                          : null,
+                      child: AvatarWidget(
+                        avatarUrl: user.avatar,
+                        title: user.displayName,
+                        size: 56,
                       ),
-                      SizedBox(width: 8),
-                      Text(
-                        'Поиск',
-                        style: TextStyle(
-                          fontFamily: AppTheme.fontText,
-                          color: Color(0xFF8E8E93),
-                          fontSize: 15,
+                    ),
+                  ),
+                  if (!hasStories)
+                    Positioned(
+                      right: 2,
+                      bottom: 2,
+                      child: Opacity(
+                        opacity: badgeScale,
+                        child: Transform.scale(
+                          scale: badgeScale,
+                          child: Container(
+                            width: 21,
+                            height: 21,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF007AFF),
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: Colors.black,
+                                width: 2.2,
+                              ),
+                            ),
+                            child: const Center(
+                              child: Icon(
+                                Icons.add_rounded,
+                                size: 13,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
-                    ],
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 5),
+            Opacity(
+              opacity: labelAlpha,
+              child: Transform.scale(
+                scale: labelScale,
+                alignment: Alignment.topCenter,
+                child: const Text(
+                  'Моя история',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: AppTheme.fontText,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w500,
+                    color: Colors.white70,
                   ),
                 ),
               ),
-            ),
-            const SizedBox(height: 6),
-
-            // Voice Player Bar below search bar
-            const Padding(
-              padding: EdgeInsets.fromLTRB(16, 0, 16, 6),
-              child: GlobalVoiceTopBanner(),
-            ),
-
-            // =================================================================
-            // CHATS LIST OR SEARCH RESULTS
-            // =================================================================
-            Expanded(
-              child: _searchQuery.isNotEmpty
-                  ? (_isSearching && _remoteResults.isEmpty && filteredChats.isEmpty
-                      ? const Center(
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.5,
-                            color: AppTheme.accentBlue,
-                          ),
-                        )
-                      : (_remoteResults.isEmpty && filteredChats.isEmpty && !_isSearching)
-                          ? Center(
-                              child: Text(
-                                'Ничего не найдено по запросу «$_searchQuery»',
-                                style: const TextStyle(
-                                  fontFamily: AppTheme.fontText,
-                                  color: AppTheme.textSecondary,
-                                  fontSize: 14,
-                                ),
-                              ),
-                            )
-                          : ListView(
-                              padding: const EdgeInsets.only(bottom: 95, top: 4),
-                              children: [
-                                if (_isSearching)
-                                  const Padding(
-                                    padding: EdgeInsets.symmetric(vertical: 4),
-                                    child: LinearProgressIndicator(
-                                      backgroundColor: Colors.transparent,
-                                      color: AppTheme.accentBlue,
-                                      minHeight: 2,
-                                    ),
-                                  ),
-                                if (_remoteResults.isNotEmpty) ...[
-                                  const Padding(
-                                    padding: EdgeInsets.fromLTRB(16, 10, 16, 6),
-                                    child: Text(
-                                      'ГЛОБАЛЬНЫЙ ПОИСК',
-                                      style: TextStyle(
-                                        fontFamily: AppTheme.fontDisplay,
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w700,
-                                        color: Color(0xFF6B7280),
-                                        letterSpacing: 0.5,
-                                      ),
-                                    ),
-                                  ),
-                                  ..._remoteResults.map((item) => _buildSearchResultTile(
-                                        context,
-                                        item,
-                                        chatProvider,
-                                        user?.id ?? 0,
-                                      )),
-                                  const SizedBox(height: 12),
-                                ],
-                                if (filteredChats.isNotEmpty) ...[
-                                  if (_remoteResults.isNotEmpty)
-                                    const Padding(
-                                      padding: EdgeInsets.fromLTRB(16, 8, 16, 6),
-                                      child: Text(
-                                        'ЧАТЫ',
-                                        style: TextStyle(
-                                          fontFamily: AppTheme.fontDisplay,
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w700,
-                                          color: Color(0xFF6B7280),
-                                          letterSpacing: 0.5,
-                                        ),
-                                      ),
-                                    ),
-                                  ...filteredChats.map((chat) => _buildChatItem(context, chat)),
-                                ],
-                              ],
-                            ))
-                  : NotificationListener<ScrollNotification>(
-                      onNotification: (notification) {
-                        if (!_isStoriesExpanded) {
-                          if ((notification is OverscrollNotification && notification.overscroll < -10) ||
-                              (notification is ScrollUpdateNotification && notification.metrics.pixels < -14)) {
-                            setState(() => _isStoriesExpanded = true);
-                          }
-                        } else {
-                          if (notification is ScrollUpdateNotification &&
-                              (notification.metrics.pixels > 16 || (notification.scrollDelta ?? 0) > 6)) {
-                            setState(() => _isStoriesExpanded = false);
-                          }
-                        }
-                        return false;
-                      },
-                      child: RefreshIndicator(
-                      color: AppTheme.accentBlue,
-                      backgroundColor: AppTheme.bgSurface2,
-                      onRefresh: () async {
-                        await chatProvider.syncBootstrap(onUserLoaded: (u) {
-                          auth.setCurrentUser(u);
-                        });
-                      },
-                      child: (chatProvider.isLoading || (chatProvider.chats.isEmpty && chatProvider.isSyncing))
-                          ? _buildChatsSkeleton()
-                          : (filteredChats.isEmpty
-                              ? const Center(
-                                  child: Text(
-                                    'Нет активных чатов',
-                                    style: TextStyle(
-                                      fontFamily: AppTheme.fontText,
-                                      color: AppTheme.textSecondary,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                )
-                              : ListView.builder(
-                                  physics: const AlwaysScrollableScrollPhysics(),
-                                  padding: const EdgeInsets.only(bottom: 95, top: 2),
-                                  itemCount: filteredChats.length,
-                                  itemBuilder: (context, index) {
-                                    final chat = filteredChats[index];
-                                    return _buildChatItem(context, chat);
-                                  },
-                                )),
-                    ),
-                    ),
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildMorphPeerStoryNode({
+    required String title,
+    required String avatar,
+    required double labelAlpha,
+    required double labelScale,
+  }) {
+    return SizedBox(
+      width: 72,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: 64,
+            height: 64,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(2.5),
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(
+                      begin: Alignment.bottomLeft,
+                      end: Alignment.topRight,
+                      colors: [
+                        Color(0xFF2BD868),
+                        Color(0xFF19C3B8),
+                        Color(0xFF169EF5),
+                      ],
+                    ),
+                  ),
+                  child: Container(
+                    padding: const EdgeInsets.all(2.0),
+                    decoration: const BoxDecoration(
+                      color: Colors.black,
+                      shape: BoxShape.circle,
+                    ),
+                    child: AvatarWidget(
+                      avatarUrl: avatar,
+                      title: title,
+                      size: 56,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 5),
+          Opacity(
+            opacity: labelAlpha,
+            child: Transform.scale(
+              scale: labelScale,
+              alignment: Alignment.topCenter,
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontFamily: AppTheme.fontText,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w500,
+                  color: Colors.white70,
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

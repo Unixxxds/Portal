@@ -1172,13 +1172,26 @@ class ApiService {
   }
 
   // 14. Загрузка файла фотографии на сервер
-  Future<String> uploadPhoto(File file) async {
+  Future<String> uploadPhoto(
+    File file, {
+    void Function(double progress)? onProgress,
+  }) async {
     final fileName = file.path.split(Platform.pathSeparator).last;
     final formData = FormData.fromMap({
       'photo': await MultipartFile.fromFile(file.path, filename: fileName),
     });
 
-    final res = await _dio.post('/api/upload-photo', data: formData);
+    final res = await _dio.post(
+      '/api/upload-photo',
+      data: formData,
+      onSendProgress: onProgress == null
+          ? null
+          : (sent, total) {
+              if (total > 0) {
+                onProgress((sent / total).clamp(0.0, 1.0));
+              }
+            },
+    );
     if (res.data is Map && res.data['url'] != null) {
       return res.data['url'].toString();
     }
