@@ -6,6 +6,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:lottie/lottie.dart';
 import 'package:provider/provider.dart';
@@ -2213,60 +2214,6 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                         ? Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              if (isChannelOwner) ...[
-                                GestureDetector(
-                                  onTap: () => _showChannelInfoModal(context, chat),
-                                  child: Container(
-                                    width: 40,
-                                    height: 40,
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFF191919),
-                                      shape: BoxShape.circle,
-                                      border: Border.all(
-                                        color: const Color(0x1AFFFFFF),
-                                        width: 1.0,
-                                      ),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: Colors.black.withOpacity(0.35),
-                                          blurRadius: 10,
-                                          offset: const Offset(0, 3),
-                                        ),
-                                      ],
-                                    ),
-                                    child: const Center(
-                                      child: Icon(Icons.edit_outlined, color: Colors.white, size: 18),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                              ],
-                              GestureDetector(
-                                onTap: () => _openChannelDiscussion(chat),
-                                child: Container(
-                                  width: 40,
-                                  height: 40,
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFF191919),
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: const Color(0x1AFFFFFF),
-                                      width: 1.0,
-                                    ),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: Colors.black.withOpacity(0.35),
-                                        blurRadius: 10,
-                                        offset: const Offset(0, 3),
-                                      ),
-                                    ],
-                                  ),
-                                  child: const Center(
-                                    child: Icon(Icons.chat_bubble_outline_rounded, color: Colors.white, size: 18),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
                               GestureDetector(
                                 onTap: () => _showChannelMoreMenu(context, chat),
                                 child: Container(
@@ -2792,10 +2739,14 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                             child: Row(
                               mainAxisSize: MainAxisSize.max,
                               children: [
-                                const Icon(
-                                  Icons.chat_bubble_outline_rounded,
-                                  size: 13.5,
-                                  color: Color(0xFFCCCCCC),
+                                SvgPicture.asset(
+                                  'lib/assets/chat.svg',
+                                  width: 14,
+                                  height: 14,
+                                  colorFilter: const ColorFilter.mode(
+                                    Color(0xFFCCCCCC),
+                                    BlendMode.srcIn,
+                                  ),
                                 ),
                                 const SizedBox(width: 6),
                                 Text(

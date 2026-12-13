@@ -1029,6 +1029,41 @@ class ApiService {
     return [];
   }
 
+  Future<List<Map<String, dynamic>>> getChannelAdmins(int chatId) async {
+    try {
+      final response = await _dio.get('/api/channels/$chatId/admins');
+      if (response.data is Map && response.data['admins'] is List) {
+        return List<Map<String, dynamic>>.from(
+          (response.data['admins'] as List).map((e) => Map<String, dynamic>.from(e as Map)),
+        );
+      }
+    } catch (_) {}
+    return [];
+  }
+
+  Future<List<Map<String, dynamic>>> addChannelAdmin(int chatId, int userId) async {
+    final response = await _dio.post(
+      '/api/channels/$chatId/admins',
+      data: {'userId': userId},
+    );
+    if (response.data is Map && response.data['admins'] is List) {
+      return List<Map<String, dynamic>>.from(
+        (response.data['admins'] as List).map((e) => Map<String, dynamic>.from(e as Map)),
+      );
+    }
+    return [];
+  }
+
+  Future<List<Map<String, dynamic>>> removeChannelAdmin(int chatId, int userId) async {
+    final response = await _dio.delete('/api/channels/$chatId/admins/$userId');
+    if (response.data is Map && response.data['admins'] is List) {
+      return List<Map<String, dynamic>>.from(
+        (response.data['admins'] as List).map((e) => Map<String, dynamic>.from(e as Map)),
+      );
+    }
+    return [];
+  }
+
   // 13.3 Получение комментариев к посту
   Future<List<PostComment>> getPostComments(int messageId) async {
     try {

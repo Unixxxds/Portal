@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'dart:math' as math;
+import 'dart:ui' show ImageFilter, lerpDouble;
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/services.dart';
@@ -56,6 +58,23 @@ class _UserProfileScreenState extends State<UserProfileScreen> with SingleTicker
   late final AnimationController _entranceController;
   late final Animation<double> _contentFadeAnim;
   late final Animation<Offset> _contentSlideAnim;
+  late final ScrollController _scrollController;
+  final ValueNotifier<double> _scrollYNotifier = ValueNotifier<double>(0.0);
+
+  static double _smoothstep(double e0, double e1, double x) {
+    final t = ((x - e0) / (e1 - e0)).clamp(0.0, 1.0);
+    return t * t * (3.0 - 2.0 * t);
+  }
+
+  static double _easeOutCubic(double t) {
+    final c = t.clamp(0.0, 1.0);
+    return 1.0 - math.pow(1.0 - c, 3).toDouble();
+  }
+
+  void _onProfileScroll() {
+    if (!_scrollController.hasClients) return;
+    _scrollYNotifier.value = _scrollController.offset;
+  }
 
   @override
   void initState() {
@@ -76,6 +95,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> with SingleTicker
       curve: const Interval(0.10, 1.0, curve: Curves.easeOutCubic),
     ));
     _entranceController.forward();
+    _scrollController = ScrollController()..addListener(_onProfileScroll);
 
     final currentAuth = context.read<AuthProvider>().currentUser;
     final targetUserId = widget.chat.participantId;
@@ -121,6 +141,9 @@ class _UserProfileScreenState extends State<UserProfileScreen> with SingleTicker
 
   @override
   void dispose() {
+    _scrollController.removeListener(_onProfileScroll);
+    _scrollController.dispose();
+    _scrollYNotifier.dispose();
     _entranceController.dispose();
     super.dispose();
   }
@@ -682,6 +705,168 @@ class _UserProfileScreenState extends State<UserProfileScreen> with SingleTicker
         : (_userProfile?.profileColor ?? user?.profileColor);
     final profileTheme = ProfileColorTheme.fromId(effectiveProfileColor);
 
+    final mediaQuery = MediaQuery.of(context);
+    final double topInset = mediaQuery.padding.top;
+    final double screenWidth = mediaQuery.size.width;
+    final double navCenterY = topInset + 8.0 + 19.0;
+    final double topAbsorbY = topInset > 0 ? topInset * 0.55 : 22.0;
+    const double avatarRestCenterY = 186.0;
+    const double titleRestCenterY = 282.0;
+    final double pinScroll = (titleRestCenterY - navCenterY).clamp(80.0, 260.0);
+    final double suctionRange = pinScroll * 0.975;
+    final double pillWidth = (screenWidth - 196.0).clamp(136.0, 184.0);
+
+    final Widget floatingAvatarChild = ProfileGiftBubblesAvatar(
+      avatarRadius: 44,
+      gifts: _userGifts,
+      showBorder: false,
+      onGiftTap: (gift) {
+        GiftDetailModal.show(
+          context,
+          gift: gift,
+          ownerName: displayName,
+          ownerAvatar: avatarUrl,
+        );
+      },
+      child: GestureDetector(
+        onTap: _userStories.isNotEmpty
+            ? () => _openStories(
+                  displayName,
+                  avatarUrl,
+                  _userProfile?.effectiveVerification ?? chat.effectiveVerification,
+                )
+            : null,
+        child: Container(
+          padding: _userStories.isNotEmpty ? const EdgeInsets.all(3.0) : EdgeInsets.zero,
+          decoration: _userStories.isNotEmpty
+              ? const BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: LinearGradient(
+                    begin: Alignment.bottomLeft,
+                    end: Alignment.topRight,
+                    colors: [
+                      Color(0xFF2979FF),
+                      Color(0xFF00C6FF),
+                      Color(0xFF34E89E),
+                      Color(0xFF2CE668),
+                    ],
+                  ),
+                )
+              : null,
+          child: Container(
+            padding: _userStories.isNotEmpty ? const EdgeInsets.all(2.5) : EdgeInsets.zero,
+            decoration: _userStories.isNotEmpty
+                ? const BoxDecoration(
+                    color: Color(0xFF0C0C0E),
+                    shape: BoxShape.circle,
+                  )
+                : null,
+            child: Hero(
+              tag: 'user_avatar_${widget.chat.id}',
+              flightShuttleBuilder: (flightContext, animation, flightDirection, fromHeroContext, toHeroContext) {
+                return Material(
+                  color: Colors.transparent,
+                  child: toHeroContext.widget,
+                );
+              },
+              child: AvatarWidget(
+                avatarUrl: avatarUrl,
+                title: displayName,
+                size: 88,
+                isOnline: false,
+                isSaved: chat.isSaved,
+                isBot: isBot,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final Widget floatingTitleChild = ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: screenWidth - 48),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (isFrozen) ...[
+                Lottie.asset(
+                  'lib/assets/frozen_emoji.json',
+                  width: 34,
+                  height: 34,
+                  repeat: true,
+                ),
+                const SizedBox(width: 6),
+              ],
+              if (isVerified) ...[
+                VerificationBadge(verification: verification, size: 28),
+                const SizedBox(width: 6),
+              ],
+              Flexible(
+                child: Text(
+                  displayName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontFamily: AppTheme.fontDisplay,
+                    fontSize: 23,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                    letterSpacing: -0.4,
+                  ),
+                ),
+              ),
+              if (isPremium) ...[
+                const SizedBox(width: 6),
+                const PremiumBadge(size: 23),
+              ],
+            ],
+          ),
+          const SizedBox(height: 3),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (isOnline) ...[
+                Container(
+                  width: 7,
+                  height: 7,
+                  margin: const EdgeInsets.only(right: 6),
+                  decoration: const BoxDecoration(
+                    color: AppTheme.statusOnline,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ],
+              Text(
+                isPortalService
+                    ? 'служебные уведомления'
+                    : UserActivityHelper.formatActivity(
+                        isOnline: isOnline,
+                        lastSeen: isActivityHidden ? null : (user?.lastSeen ?? chat.lastSeen),
+                        isChannel: chat.isChannel,
+                        isBot: isBot,
+                        isActivityHidden: isActivityHidden,
+                        isLongTimeAgo: isLongTimeAgo,
+                      ),
+                style: TextStyle(
+                  fontFamily: AppTheme.fontText,
+                  fontSize: 13.5,
+                  color: (!isPortalService && isOnline)
+                      ? AppTheme.statusOnline
+                      : AppTheme.textSecondary,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+
     return Scaffold(
       backgroundColor: profileTheme.backgroundGradient.last,
       body: Stack(
@@ -724,6 +909,10 @@ class _UserProfileScreenState extends State<UserProfileScreen> with SingleTicker
           // SCROLLABLE FULLSCREEN BODY (Edge-to-edge, NO SIDE BORDERS)
           // ===================================================================
           ListView(
+            controller: _scrollController,
+            physics: const BouncingScrollPhysics(
+              parent: AlwaysScrollableScrollPhysics(),
+            ),
             padding: const EdgeInsets.only(bottom: 40),
             children: [
               // ===============================================================
@@ -811,168 +1000,21 @@ class _UserProfileScreenState extends State<UserProfileScreen> with SingleTicker
                         ),
                       ),
                     ],
-
-                    // Identity: Centered Avatar with Orbiting 3D Gift Bubbles (без обводки)
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      bottom: -32,
-                      child: Center(
-                        child: ProfileGiftBubblesAvatar(
-                          avatarRadius: 44,
-                          gifts: _userGifts,
-                          showBorder: false,
-                          onGiftTap: (gift) {
-                            GiftDetailModal.show(
-                              context,
-                              gift: gift,
-                              ownerName: displayName,
-                              ownerAvatar: avatarUrl,
-                            );
-                          },
-                          child: GestureDetector(
-                            onTap: _userStories.isNotEmpty
-                                ? () => _openStories(
-                                      displayName,
-                                      avatarUrl,
-                                      _userProfile?.effectiveVerification ?? chat.effectiveVerification,
-                                    )
-                                : null,
-                            child: Container(
-                              padding: _userStories.isNotEmpty ? const EdgeInsets.all(3.0) : EdgeInsets.zero,
-                              decoration: _userStories.isNotEmpty
-                                  ? const BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      gradient: LinearGradient(
-                                        begin: Alignment.bottomLeft,
-                                        end: Alignment.topRight,
-                                        colors: [
-                                          Color(0xFF2979FF),
-                                          Color(0xFF00C6FF),
-                                          Color(0xFF34E89E),
-                                          Color(0xFF2CE668),
-                                        ],
-                                      ),
-                                    )
-                                  : null,
-                              child: Container(
-                                padding: _userStories.isNotEmpty ? const EdgeInsets.all(2.5) : EdgeInsets.zero,
-                                decoration: _userStories.isNotEmpty
-                                    ? const BoxDecoration(
-                                        color: Color(0xFF0C0C0E),
-                                        shape: BoxShape.circle,
-                                      )
-                                    : null,
-                                child: Hero(
-                                  tag: 'user_avatar_${widget.chat.id}',
-                                  flightShuttleBuilder: (flightContext, animation, flightDirection, fromHeroContext, toHeroContext) {
-                                    return Material(
-                                      color: Colors.transparent,
-                                      child: toHeroContext.widget,
-                                    );
-                                  },
-                                  child: AvatarWidget(
-                                    avatarUrl: avatarUrl,
-                                    title: displayName,
-                                    size: 88,
-                                    isOnline: false,
-                                    isSaved: chat.isSaved,
-                                    isBot: isBot,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
                   ],
                 ),
               ),
               const SizedBox(height: 6),
 
-              // Name & Online Status (Centered directly under avatar)
+              // Reserve exact resting vertical space for floating Name & Online Status
+              const SizedBox(height: 54),
+
+              // Sparks pill & profile content below
               Center(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 24),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          if (isFrozen) ...[
-                            Lottie.asset(
-                              'lib/assets/frozen_emoji.json',
-                              width: 34,
-                              height: 34,
-                              repeat: true,
-                            ),
-                            const SizedBox(width: 6),
-                          ],
-                          // For users: verification badge (dev or user) is to the LEFT of the name
-                          if (isVerified) ...[
-                            VerificationBadge(verification: verification, size: 28),
-                            const SizedBox(width: 6),
-                          ],
-                          Flexible(
-                            child: Text(
-                              displayName,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontFamily: AppTheme.fontDisplay,
-                                fontSize: 23,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.white,
-                                letterSpacing: -0.4,
-                              ),
-                            ),
-                          ),
-                          // For users: premium star is to the RIGHT of the name
-                          if (isPremium) ...[
-                            const SizedBox(width: 6),
-                            const PremiumBadge(size: 23),
-                          ],
-                        ],
-                      ),
-                      const SizedBox(height: 3),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          if (isOnline) ...[
-                            Container(
-                              width: 7,
-                              height: 7,
-                              margin: const EdgeInsets.only(right: 6),
-                              decoration: const BoxDecoration(
-                                color: AppTheme.statusOnline,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                          ],
-                          Text(
-                            isPortalService
-                                ? 'служебные уведомления'
-                                : UserActivityHelper.formatActivity(
-                                    isOnline: isOnline,
-                                    lastSeen: isActivityHidden ? null : (user?.lastSeen ?? chat.lastSeen),
-                                    isChannel: chat.isChannel,
-                                    isBot: isBot,
-                                    isActivityHidden: isActivityHidden,
-                                    isLongTimeAgo: isLongTimeAgo,
-                                  ),
-                            style: TextStyle(
-                              fontFamily: AppTheme.fontText,
-                              fontSize: 13.5,
-                              color: (!isPortalService && isOnline)
-                                  ? AppTheme.statusOnline
-                                  : AppTheme.textSecondary,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ],
-                      ),
                       if (canSeeSparks) ...[
                         const SizedBox(height: 6),
 
@@ -1526,6 +1568,196 @@ class _UserProfileScreenState extends State<UserProfileScreen> with SingleTicker
                 ),
               ),
             ],
+          ),
+
+          // ===================================================================
+          // 1:1 SCROLL ANIMATION LAYERS (Blur, Glass Pill, Title, Avatar)
+          // ===================================================================
+          // Top progressive blur & gradient behind floating header
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: topInset + 72.0,
+            child: IgnorePointer(
+              child: ValueListenableBuilder<double>(
+                valueListenable: _scrollYNotifier,
+                builder: (context, scrollY, _) {
+                  final pBlur = _smoothstep(pinScroll - 20.0, pinScroll + 50.0, scrollY);
+                  if (pBlur <= 0.001) return const SizedBox.shrink();
+                  return Opacity(
+                    opacity: pBlur,
+                    child: ClipRect(
+                      child: BackdropFilter(
+                        filter: ImageFilter.blur(sigmaX: 12 * pBlur, sigmaY: 12 * pBlur),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                profileTheme.backgroundGradient.last.withOpacity(0.92),
+                                profileTheme.backgroundGradient.last.withOpacity(0.70),
+                                profileTheme.backgroundGradient.last.withOpacity(0.0),
+                              ],
+                              stops: const [0.0, 0.55, 1.0],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+
+          // Frosted Liquid Glass Pill behind pinned Name & Status
+          Positioned(
+            top: navCenterY - 21.0,
+            left: 0,
+            right: 0,
+            child: IgnorePointer(
+              child: Center(
+                child: ValueListenableBuilder<double>(
+                  valueListenable: _scrollYNotifier,
+                  builder: (context, scrollY, pillChild) {
+                    final pPill = _smoothstep(pinScroll - 14.0, pinScroll + 42.0, scrollY);
+                    if (pPill <= 0.001) return const SizedBox.shrink();
+                    final pillScale = lerpDouble(0.88, 1.0, _easeOutCubic(pPill))!;
+                    return Opacity(
+                      opacity: pPill,
+                      child: Transform.scale(
+                        scale: pillScale,
+                        child: pillChild,
+                      ),
+                    );
+                  },
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(999),
+                    child: BackdropFilter(
+                      filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                      child: Container(
+                        width: pillWidth,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          color: Colors.black.withOpacity(0.50),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+
+          // Floating Name & Status (morphs smoothly into top pill)
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: IgnorePointer(
+              child: ValueListenableBuilder<double>(
+                valueListenable: _scrollYNotifier,
+                builder: (context, scrollY, titleChild) {
+                  final clampedPinScroll = math.min(scrollY, pinScroll);
+                  final titleCenterY = scrollY < 0
+                      ? titleRestCenterY - scrollY * 0.65
+                      : titleRestCenterY - clampedPinScroll;
+                  final pTitleScale = _smoothstep(pinScroll * 0.38, pinScroll + 12.0, scrollY);
+                  final titleScale = lerpDouble(1.0, 0.68, pTitleScale)!;
+                  final opticalOffsetY = lerpDouble(0.0, 1.0, pTitleScale)!;
+
+                  return Transform.translate(
+                    offset: Offset(0, titleCenterY + opticalOffsetY - 27.0),
+                    child: Transform.scale(
+                      scale: titleScale,
+                      alignment: Alignment.center,
+                      child: Center(child: titleChild),
+                    ),
+                  );
+                },
+                child: floatingTitleChild,
+              ),
+            ),
+          ),
+
+          // Floating Avatar Visual (rubber-band stretch on overscroll, shrinks & fades into top on scroll)
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: ValueListenableBuilder<double>(
+              valueListenable: _scrollYNotifier,
+              builder: (context, scrollY, avatarChild) {
+                double scale;
+                double centerY;
+                double visOpacity;
+                double darkenOpacity;
+                bool ignoreTaps = false;
+
+                if (scrollY < 0) {
+                  final pull = (-scrollY / 120.0).clamp(0.0, 1.0);
+                  scale = 1.0 + pull * 0.12;
+                  centerY = avatarRestCenterY - scrollY * 0.45;
+                  visOpacity = 1.0;
+                  darkenOpacity = 0.0;
+                } else {
+                  final p = (scrollY / suctionRange).clamp(0.0, 1.0);
+                  if (p < 0.62) {
+                    final k = p / 0.62;
+                    scale = lerpDouble(1.0, 0.48, k * k * 0.35 + k * 0.65)!;
+                  } else {
+                    final k = (p - 0.62) / 0.38;
+                    scale = lerpDouble(0.48, 0.14, _easeOutCubic(k))!;
+                  }
+                  final midY = navCenterY - 18.0;
+                  centerY = p < 0.72
+                      ? lerpDouble(avatarRestCenterY, midY, p / 0.72)!
+                      : lerpDouble(midY, topAbsorbY, _smoothstep(0.72, 1.0, p))!;
+                  visOpacity = 1.0 - _smoothstep(0.68, 0.80, p);
+                  darkenOpacity = _smoothstep(0.30, 0.68, p) * 0.85;
+                  ignoreTaps = p > 0.4;
+                }
+
+                if (visOpacity <= 0.001) return const SizedBox.shrink();
+
+                return IgnorePointer(
+                  ignoring: ignoreTaps,
+                  child: Opacity(
+                    opacity: visOpacity,
+                    child: Transform.translate(
+                      offset: Offset(0, centerY - 64.0),
+                      child: Transform.scale(
+                        scale: scale,
+                        alignment: Alignment.center,
+                        child: Center(
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              avatarChild!,
+                              if (darkenOpacity > 0.001)
+                                IgnorePointer(
+                                  child: Container(
+                                    width: 88,
+                                    height: 88,
+                                    decoration: BoxDecoration(
+                                      color: Colors.black.withOpacity(darkenOpacity),
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+              child: floatingAvatarChild,
+            ),
           ),
 
           // ===================================================================

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:lottie/lottie.dart';
@@ -23,7 +24,9 @@ import '../widgets/telegram_chat_route.dart';
 import '../widgets/telegram_profile_route.dart';
 import '../../core/user_activity_helper.dart';
 import 'edit_channel_screen.dart';
+import 'channel_admins_screen.dart';
 import 'channel_giveaways_screen.dart';
+import 'channel_subscribers_screen.dart';
 import 'chat_screen.dart';
 import 'user_profile_screen.dart';
 
@@ -42,6 +45,7 @@ class _ChannelProfileScreenState extends State<ChannelProfileScreen> {
   bool _isSubscribed = false;
   int? _ownerId;
   bool _isOwner = false;
+  bool _isAdmin = false;
   String _liveVerification = 'none';
   int _channelArtifacts = 0;
   bool _isMuted = false;
@@ -274,6 +278,9 @@ class _ChannelProfileScreenState extends State<ChannelProfileScreen> {
                 : int.tryParse(data['artifacts'].toString()) ?? _channelArtifacts;
           }
           _isOwner = isOwner;
+          _isAdmin = isOwner ||
+              data['is_admin'] == true ||
+              data['is_admin'] == 1;
           _liveVerification = cleanVerif;
 
           _currentChat = _currentChat.copyWith(
@@ -618,7 +625,15 @@ class _ChannelProfileScreenState extends State<ChannelProfileScreen> {
                           ),
                           const SizedBox(width: 24),
                           _buildRoundActionButton(
-                            icon: Icons.chat_bubble_rounded,
+                            iconWidget: SvgPicture.asset(
+                              'lib/assets/chat.svg',
+                              width: 22,
+                              height: 22,
+                              colorFilter: const ColorFilter.mode(
+                                Colors.white,
+                                BlendMode.srcIn,
+                              ),
+                            ),
                             label: 'чат',
                             onTap: () {
                               if (_currentChat.isChannel) {
@@ -731,7 +746,7 @@ class _ChannelProfileScreenState extends State<ChannelProfileScreen> {
                       ),
                     ),
 
-                    if (_isOwner && !_currentChat.isGroup) ...[
+                    if ((_isOwner || _isAdmin) && !_currentChat.isGroup) ...[
                       const SizedBox(height: 14),
                       Container(
                         margin: const EdgeInsets.symmetric(horizontal: 16),
@@ -741,30 +756,68 @@ class _ChannelProfileScreenState extends State<ChannelProfileScreen> {
                         ),
                         child: Column(
                           children: [
+                            if (_isOwner)
+                              _buildActionTile(
+                                icon: Icons.tune_rounded,
+                                iconBgColor: const Color(0xFFFF9500),
+                                title: 'Настройки канала',
+                                trailingText: '>',
+                                onTap: _openEditScreen,
+                                isFirst: true,
+                                isLast: false,
+                              ),
                             _buildActionTile(
-                              icon: Icons.tune_rounded,
-                              iconBgColor: const Color(0xFFFF9500),
-                              title: 'Настройки канала',
-                              trailingText: '>',
-                              onTap: _openEditScreen,
-                              isFirst: true,
+                              icon: Icons.people_alt_rounded,
+                              iconBgColor: const Color(0xFF34C759),
+                              title: 'Подписчики',
+                              trailingText: _subscribersCount > 0 ? '$_subscribersCount >' : '>',
+                              onTap: () {
+                                Navigator.of(context).push(
+                                  TelegramChatRoute(
+                                    builder: (_) => ChannelSubscribersScreen(
+                                      channelChat: _currentChat,
+                                      initialCount: _subscribersCount,
+                                    ),
+                                  ),
+                                );
+                              },
+                              isFirst: !_isOwner,
                               isLast: false,
                             ),
                             _buildActionTile(
-                              icon: Icons.card_giftcard_rounded,
-                              iconBgColor: const Color(0xFF0A84FF),
-                              title: 'Розыгрыши',
+                              icon: Icons.admin_panel_settings_rounded,
+                              iconBgColor: const Color(0xFFAF52DE),
+                              title: 'Администраторы',
                               trailingText: '>',
                               onTap: () {
                                 Navigator.of(context).push(
                                   TelegramChatRoute(
-                                    builder: (_) => ChannelGiveawaysScreen(channel: _currentChat),
+                                    builder: (_) => ChannelAdminsScreen(
+                                      channelChat: _currentChat,
+                                      isOwner: _isOwner,
+                                    ),
                                   ),
                                 );
                               },
                               isFirst: false,
-                              isLast: true,
+                              isLast: !_isOwner,
                             ),
+                            if (_isOwner)
+                              _buildActionTile(
+                                icon: Icons.card_giftcard_rounded,
+                                iconBgColor: const Color(0xFF0A84FF),
+                                title: 'Розыгрыши',
+                                trailingText: '>',
+                                onTap: () {
+                                  Navigator.of(context).push(
+                                    TelegramChatRoute(
+                                      builder: (_) => ChannelGiveawaysScreen(channel: _currentChat),
+                                    ),
+                                  );
+                                },
+                                isFirst: false,
+                                isLast: true,
+                              ),
                           ],
                         ),
                       ),
@@ -1177,10 +1230,12 @@ class _ChannelProfileScreenState extends State<ChannelProfileScreen> {
   }
 
   Widget _buildRoundActionButton({
-    required IconData icon,
+    IconData? icon,
+    Widget? iconWidget,
     required String label,
     required VoidCallback? onTap,
   }) {
+    assert(icon != null || iconWidget != null);
     return SizedBox(
       width: 72,
       child: Column(
@@ -1201,11 +1256,12 @@ class _ChannelProfileScreenState extends State<ChannelProfileScreen> {
                   shape: BoxShape.circle,
                 ),
                 child: Center(
-                  child: Icon(
-                    icon,
-                    color: Colors.white,
-                    size: 24,
-                  ),
+                  child: iconWidget ??
+                      Icon(
+                        icon,
+                        color: Colors.white,
+                        size: 24,
+                      ),
                 ),
               ),
             ),

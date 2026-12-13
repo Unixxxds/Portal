@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../core/constants.dart';
 import '../models/chat.dart';
 import '../models/message.dart';
@@ -33,6 +34,9 @@ class ChatProvider with ChangeNotifier {
   // Realtime message reactions: {messageId: List<MessageReaction>}
   final Map<int, List<MessageReaction>> _reactionsByMessage = {};
   final Set<int> _pendingReactionToggles = {};
+  final Set<int> _archivedChatIds = {};
+  final Set<int> _mutedChatIds = {};
+  bool _chatFlagsLoaded = false;
 
   StreamSubscription? _wsSubscription;
   Future<void>? _ongoingSync;
@@ -40,6 +44,12 @@ class ChatProvider with ChangeNotifier {
   Function(User)? _onUserLoadedCallback;
 
   List<Chat> get chats => _chats;
+  List<Chat> get archivedChats =>
+      _chats.where((c) => _archivedChatIds.contains(c.id)).toList();
+  List<Chat> get unarchivedChats =>
+      _chats.where((c) => !_archivedChatIds.contains(c.id)).toList();
+  bool isChatArchived(int chatId) => _archivedChatIds.contains(chatId);
+  bool isChatMuted(int chatId) => _mutedChatIds.contains(chatId);
   int? get activeChatId => _activeChatId;
   int? get activeChatParticipantId => _activeChatParticipantId;
   bool get isLoading => _isLoading;
@@ -89,6 +99,7 @@ class ChatProvider with ChangeNotifier {
 
   void init({Function(User)? onUserLoaded}) {
     _onUserLoadedCallback = onUserLoaded;
+    _loadChatFlags();
     _listenToWebSocket();
     WebSocketService.instance.ensureConnected();
     _startBackgroundSyncTimer();
@@ -1053,9 +1064,61 @@ class ChatProvider with ChangeNotifier {
     await DatabaseHelper.instance.deleteChat(chatId);
   }
 
+  Future<void> _loadChatFlags() async {
+    if (_chatFlagsLoaded) return;
+    _chatFlagsLoaded = true;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final archived = prefs.getStringList('archived_chat_ids') ?? const [];
+      final muted = prefs.getStringList('muted_chat_ids') ?? const [];
+      _archivedChatIds
+        ..clear()
+        ..addAll(archived.map(int.tryParse).whereType<int>());
+      _mutedChatIds
+        ..clear()
+        ..addAll(muted.map(int.tryParse).whereType<int>());
+      notifyListeners();
+    } catch (_) {}
+  }
+
+  Future<void> setChatArchived(int chatId, bool archived) async {
+    if (archived) {
+      _archivedChatIds.add(chatId);
+    } else {
+      _archivedChatIds.remove(chatId);
+    }
+    notifyListeners();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setStringList(
+        'archived_chat_ids',
+        _archivedChatIds.map((e) => e.toString()).toList(),
+      );
+    } catch (_) {}
+  }
+
+  Future<void> setChatMuted(int chatId, bool muted) async {
+    if (muted) {
+      _mutedChatIds.add(chatId);
+    } else {
+      _mutedChatIds.remove(chatId);
+    }
+    notifyListeners();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setStringList(
+        'muted_chat_ids',
+        _mutedChatIds.map((e) => e.toString()).toList(),
+      );
+      await prefs.setBool('channel_muted_$chatId', muted);
+    } catch (_) {}
+  }
+
   Future<void> deleteChat(int chatId) async {
     _chats.removeWhere((c) => c.id == chatId);
     _messagesByChat.remove(chatId);
+    _archivedChatIds.remove(chatId);
+    _mutedChatIds.remove(chatId);
     _sortChats();
     notifyListeners();
 

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -16,8 +17,10 @@ import '../../theme.dart';
 import '../../widgets/avatar_widget.dart';
 import '../../widgets/badges.dart';
 import '../../widgets/global_voice_top_banner.dart';
+import '../../widgets/swipeable_chat_tile.dart';
 import '../../widgets/telegram_chat_route.dart';
 import '../../widgets/telegram_typing_indicator.dart';
+import '../archived_chats_screen.dart';
 import '../chat_screen.dart';
 import '../chat_search_screen.dart';
 import '../create_channel_screen.dart';
@@ -41,7 +44,19 @@ class _ChatsTabState extends State<ChatsTab> with TickerProviderStateMixin {
   String _searchQuery = '';
   Timer? _debounceTimer;
   bool _isSearching = false;
-  List<Map<String, dynamic>> _remoteResults = [];
+  final List<Map<String, dynamic>> _remoteResults = [];
+
+  int? _openSwipeChatId;
+  bool _archivePulse = false;
+
+  // Floating Undo Toast state (1:1 with HTML prototype)
+  late final AnimationController _toastAnimController;
+  late final AnimationController _toastProgressController;
+  Timer? _toastTimer;
+  String _toastText = '';
+  IconData _toastIcon = Icons.archive_rounded;
+  Color _toastIconColor = Colors.white;
+  VoidCallback? _toastUndoCallback;
 
   late final AnimationController _shimmerController;
   late final Animation<double> _shimmerAnimation;
@@ -84,6 +99,14 @@ class _ChatsTabState extends State<ChatsTab> with TickerProviderStateMixin {
       CurvedAnimation(parent: _shimmerController, curve: Curves.easeInOut),
     );
     _storyTicker = createTicker(_onStoryTick);
+    _toastAnimController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 300),
+    );
+    _toastProgressController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 4500),
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) => _loadMyStories());
   }
 
@@ -219,6 +242,9 @@ class _ChatsTabState extends State<ChatsTab> with TickerProviderStateMixin {
 
   @override
   void dispose() {
+    _toastTimer?.cancel();
+    _toastAnimController.dispose();
+    _toastProgressController.dispose();
     _storyTicker?.dispose();
     _storyTickNotifier.dispose();
     _premiumTipEntry?.remove();
@@ -789,7 +815,8 @@ class _ChatsTabState extends State<ChatsTab> with TickerProviderStateMixin {
     final chatProvider = context.watch<ChatProvider>();
     final user = auth.currentUser;
 
-    final filteredChats = chatProvider.chats.where((c) {
+    final archivedChats = chatProvider.archivedChats;
+    final filteredChats = chatProvider.unarchivedChats.where((c) {
       if (_searchQuery.isEmpty) return true;
       final q = _searchQuery.toLowerCase().replaceFirst(RegExp(r'^@+'), '');
       return c.title.toLowerCase().contains(q) ||
@@ -797,6 +824,7 @@ class _ChatsTabState extends State<ChatsTab> with TickerProviderStateMixin {
           c.displayLastMessage.toLowerCase().contains(q) ||
           (c.username != null && c.username!.toLowerCase().contains(q));
     }).toList();
+    final showArchiveRow = _searchQuery.isEmpty && archivedChats.isNotEmpty;
 
     final bool hasPeerStory = chatProvider.chats.any(
       (c) => c.participantId != null && StoryCacheService.instance.hasStories(c.participantId!),
@@ -1054,7 +1082,7 @@ class _ChatsTabState extends State<ChatsTab> with TickerProviderStateMixin {
                                   },
                                   child: (chatProvider.isLoading || (chatProvider.chats.isEmpty && chatProvider.isSyncing))
                                       ? _buildChatsSkeleton()
-                                      : (filteredChats.isEmpty
+                                      : ((filteredChats.isEmpty && !showArchiveRow)
                                           ? const Center(
                                               child: Text(
                                                 'Нет активных чатов',
@@ -1070,9 +1098,13 @@ class _ChatsTabState extends State<ChatsTab> with TickerProviderStateMixin {
                                                 parent: AlwaysScrollableScrollPhysics(),
                                               ),
                                               padding: const EdgeInsets.only(bottom: 105, top: 2),
-                                              itemCount: filteredChats.length,
+                                              itemCount: filteredChats.length + (showArchiveRow ? 1 : 0),
                                               itemBuilder: (context, index) {
-                                                final chat = filteredChats[index];
+                                                if (showArchiveRow && index == 0) {
+                                                  return _buildArchiveFolderItem(context, archivedChats);
+                                                }
+                                                final chatIndex = showArchiveRow ? index - 1 : index;
+                                                final chat = filteredChats[chatIndex];
                                                 return _buildChatItem(context, chat);
                                               },
                                             )),
@@ -1288,6 +1320,147 @@ class _ChatsTabState extends State<ChatsTab> with TickerProviderStateMixin {
                       },
                     ),
                   ),
+
+                // =============================================================
+                // 4. BOTTOM FLOATING UNDO TOAST
+                // =============================================================
+                Positioned(
+                  left: 14,
+                  right: 14,
+                  bottom: 100,
+                  child: AnimatedBuilder(
+                    animation: _toastAnimController,
+                    builder: (context, child) {
+                      if (_toastAnimController.isDismissed) {
+                        return const SizedBox.shrink();
+                      }
+                      final t = Curves.easeOutCubic.transform(_toastAnimController.value);
+                      final dy = (1.0 - t) * 26.0;
+                      final scale = 0.95 + 0.05 * t;
+                      return IgnorePointer(
+                        ignoring: _toastAnimController.value < 0.2,
+                        child: Opacity(
+                          opacity: t,
+                          child: Transform.translate(
+                            offset: Offset(0, dy),
+                            child: Transform.scale(
+                              scale: scale,
+                              child: child,
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(22),
+                      child: BackdropFilter(
+                        filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+                        child: Container(
+                          constraints: const BoxConstraints(minHeight: 52),
+                          decoration: BoxDecoration(
+                            color: const Color(0xD91C1C1E),
+                            borderRadius: BorderRadius.circular(22),
+                            border: Border.all(
+                              color: Colors.white.withOpacity(0.10),
+                              width: 1.0,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.35),
+                                blurRadius: 24,
+                                offset: const Offset(0, 8),
+                              ),
+                            ],
+                          ),
+                          child: Stack(
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      width: 28,
+                                      height: 28,
+                                      decoration: const BoxDecoration(
+                                        color: Color(0xFF2C2C2E),
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: Icon(
+                                        _toastIcon,
+                                        color: _toastIconColor,
+                                        size: 16,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 11),
+                                    Expanded(
+                                      child: Text(
+                                        _toastText,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontFamily: AppTheme.fontText,
+                                          fontSize: 14.5,
+                                          fontWeight: FontWeight.w500,
+                                          color: Colors.white,
+                                          letterSpacing: -0.15,
+                                        ),
+                                      ),
+                                    ),
+                                    if (_toastUndoCallback != null)
+                                      GestureDetector(
+                                        onTap: () {
+                                          HapticFeedback.selectionClick();
+                                          final fn = _toastUndoCallback;
+                                          _hideActionToast();
+                                          fn?.call();
+                                        },
+                                        behavior: HitTestBehavior.opaque,
+                                        child: const Padding(
+                                          padding: EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                                          child: Text(
+                                            'Отмена',
+                                            style: TextStyle(
+                                              fontFamily: AppTheme.fontText,
+                                              color: Color(0xFF0A84FF),
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                              Positioned(
+                                left: 20,
+                                right: 20,
+                                bottom: 0,
+                                height: 2,
+                                child: AnimatedBuilder(
+                                  animation: _toastProgressController,
+                                  builder: (context, _) {
+                                    return Align(
+                                      alignment: Alignment.centerLeft,
+                                      child: FractionallySizedBox(
+                                        widthFactor: (1.0 - _toastProgressController.value).clamp(0.0, 1.0),
+                                        child: Container(
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFF0A84FF).withOpacity(0.55),
+                                            borderRadius: BorderRadius.circular(2),
+                                          ),
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               ],
             );
           },
@@ -1584,6 +1757,152 @@ class _ChatsTabState extends State<ChatsTab> with TickerProviderStateMixin {
     );
   }
 
+  void _showActionToast({
+    required String text,
+    required IconData icon,
+    Color iconColor = Colors.white,
+    VoidCallback? onUndo,
+  }) {
+    _toastTimer?.cancel();
+    setState(() {
+      _toastText = text;
+      _toastIcon = icon;
+      _toastIconColor = iconColor;
+      _toastUndoCallback = onUndo;
+    });
+    _toastAnimController.forward(from: 0.0);
+    _toastProgressController.forward(from: 0.0);
+    _toastTimer = Timer(const Duration(milliseconds: 4500), _hideActionToast);
+  }
+
+  void _hideActionToast() {
+    _toastTimer?.cancel();
+    _toastProgressController.stop();
+    _toastAnimController.reverse();
+    if (mounted) {
+      setState(() => _toastUndoCallback = null);
+    }
+  }
+
+  Widget _buildArchiveFolderItem(BuildContext context, List<Chat> archivedChats) {
+    final preview = archivedChats.map((c) => c.title).join(', ');
+    return Container(
+      color: Colors.black,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          InkWell(
+            onTap: () {
+              if (_openSwipeChatId != null) {
+                setState(() => _openSwipeChatId = null);
+                return;
+              }
+              _searchFocusNode.unfocus();
+              FocusManager.instance.primaryFocus?.unfocus();
+              Navigator.push(
+                context,
+                TelegramChatRoute(
+                  builder: (_) => const ArchivedChatsScreen(),
+                ),
+              );
+            },
+            splashColor: const Color(0x0FFFFFFF),
+            highlightColor: const Color(0x08FFFFFF),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  AnimatedScale(
+                    duration: const Duration(milliseconds: 320),
+                    curve: const Cubic(0.22, 1.4, 0.36, 1.0),
+                    scale: _archivePulse ? 1.14 : 1.0,
+                    child: Container(
+                      width: 52,
+                      height: 52,
+                      decoration: const BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Center(
+                        child: Icon(
+                          Icons.archive_rounded,
+                          color: Colors.black,
+                          size: 24,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 13),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text(
+                          'Архив чатов',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: AppTheme.fontDisplay,
+                            color: Colors.white,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 16,
+                            letterSpacing: -0.2,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                preview,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontFamily: AppTheme.fontText,
+                                  color: Color(0xFF8E8E93),
+                                  fontSize: 14,
+                                  height: 1.25,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF3A3A3C),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                '${archivedChats.length}',
+                                style: const TextStyle(
+                                  fontFamily: AppTheme.fontText,
+                                  color: Colors.white,
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Container(
+            height: 0.8,
+            margin: const EdgeInsets.only(left: 78),
+            color: const Color(0x1AFFFFFF),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildChatItem(BuildContext context, Chat chat) {
     final isSaved = chat.isSaved;
     final isChannel = chat.isChannel;
@@ -1593,6 +1912,7 @@ class _ChatsTabState extends State<ChatsTab> with TickerProviderStateMixin {
     final isPremium = !isGroup && !isBot && chat.isPremium;
     final isPinned = chat.isPinned;
     final chatProvider = context.watch<ChatProvider>();
+    final isMuted = chatProvider.isChatMuted(chat.id);
     final isTyping = chatProvider.isUserTyping(chat.id);
     final isOnline = !isGroup && !isChannel && !isBot && (chatProvider.isUserOnline(chat.participantId ?? chat.id) || chat.isOnline);
     String timeStr = _formatMessageTime(chat.lastMessageTime);
@@ -1606,35 +1926,81 @@ class _ChatsTabState extends State<ChatsTab> with TickerProviderStateMixin {
     // Pure black background for all chats (matching user preference)
     const tileBg = Colors.black;
 
-    return Container(
-      color: tileBg,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          InkWell(
-            onTap: () {
-              _searchFocusNode.unfocus();
-              FocusManager.instance.primaryFocus?.unfocus();
-              context.read<ChatProvider>().preloadChat(
-                chat.id,
-                participantId: (chat.isChannel || chat.isGroup) ? null : chat.participantId,
-                isChannel: chat.isChannel,
+    return SwipeableChatTile(
+      key: ValueKey('swipe_chat_${chat.id}'),
+      chatId: chat.id,
+      isOpen: _openSwipeChatId == chat.id,
+      isMuted: isMuted,
+      isArchived: false,
+      canDelete: !chat.isPortalService,
+      onOpenChanged: (open) {
+        setState(() {
+          if (open) {
+            _openSwipeChatId = chat.id;
+          } else if (_openSwipeChatId == chat.id) {
+            _openSwipeChatId = null;
+          }
+        });
+      },
+      onTap: () {
+        _searchFocusNode.unfocus();
+        FocusManager.instance.primaryFocus?.unfocus();
+        context.read<ChatProvider>().preloadChat(
+          chat.id,
+          participantId: (chat.isChannel || chat.isGroup) ? null : chat.participantId,
+          isChannel: chat.isChannel,
+        );
+        Navigator.push(
+          context,
+          TelegramChatRoute(
+            builder: (context) => ChatScreen(chat: chat),
+          ),
+        ).then((_) {
+          _searchFocusNode.unfocus();
+          FocusManager.instance.primaryFocus?.unfocus();
+          SystemChannels.textInput.invokeMethod('TextInput.hide');
+        });
+      },
+      onLongPress: () => _showChatContextMenu(context, chat),
+      onToggleMute: () {
+        final nextMuted = !isMuted;
+        chatProvider.setChatMuted(chat.id, nextMuted);
+        _showActionToast(
+          text: nextMuted ? 'Уведомления выключены.' : 'Уведомления включены.',
+          icon: nextMuted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
+          iconColor: const Color(0xFFFF9500),
+        );
+      },
+      onArchive: () {
+        chatProvider.setChatArchived(chat.id, true);
+        setState(() => _archivePulse = true);
+        Future.delayed(const Duration(milliseconds: 320), () {
+          if (mounted) setState(() => _archivePulse = false);
+        });
+        _showActionToast(
+          text: 'Чат перенесён в архив.',
+          icon: Icons.archive_rounded,
+          onUndo: () {
+            chatProvider.setChatArchived(chat.id, false);
+          },
+        );
+      },
+      onDelete: chat.isPortalService
+          ? null
+          : () {
+              chatProvider.deleteChat(chat.id);
+              _showActionToast(
+                text: 'Чат «${chat.title}» удалён.',
+                icon: Icons.delete_rounded,
+                iconColor: const Color(0xFFFF3B30),
               );
-              Navigator.push(
-                context,
-                TelegramChatRoute(
-                  builder: (context) => ChatScreen(chat: chat),
-                ),
-              ).then((_) {
-                _searchFocusNode.unfocus();
-                FocusManager.instance.primaryFocus?.unfocus();
-                SystemChannels.textInput.invokeMethod('TextInput.hide');
-              });
             },
-            onLongPress: () => _showChatContextMenu(context, chat),
-            splashColor: const Color(0x0FFFFFFF),
-            highlightColor: const Color(0x08FFFFFF),
-            child: Padding(
+      child: Container(
+        color: tileBg,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1706,6 +2072,16 @@ class _ChatsTabState extends State<ChatsTab> with TickerProviderStateMixin {
                               const SizedBox(width: 5),
                               const PremiumBadge(size: 18.5),
                             ],
+
+                            // Muted icon
+                            if (isMuted) ...[
+                              const SizedBox(width: 5),
+                              const Icon(
+                                Icons.volume_off_rounded,
+                                color: Color(0xFF8E8E93),
+                                size: 14,
+                              ),
+                            ],
                           ],
                         ),
                         const SizedBox(height: 4),
@@ -1767,7 +2143,7 @@ class _ChatsTabState extends State<ChatsTab> with TickerProviderStateMixin {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF2A85FF),
+                            color: isMuted ? const Color(0xFF3A3A3C) : const Color(0xFF2A85FF),
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
@@ -1793,14 +2169,14 @@ class _ChatsTabState extends State<ChatsTab> with TickerProviderStateMixin {
                 ],
               ),
             ),
-          ),
-          // Separator line matching Telegram
-          Container(
-            height: 0.8,
-            margin: const EdgeInsets.only(left: 78),
-            color: const Color(0x1AFFFFFF),
-          ),
-        ],
+            // Separator line matching Telegram
+            Container(
+              height: 0.8,
+              margin: const EdgeInsets.only(left: 78),
+              color: const Color(0x1AFFFFFF),
+            ),
+          ],
+        ),
       ),
     );
   }
