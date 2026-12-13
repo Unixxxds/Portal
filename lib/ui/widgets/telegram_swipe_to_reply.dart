@@ -63,23 +63,15 @@ class _TelegramSwipeToReplyState extends State<TelegramSwipeToReply>
     final delta = details.primaryDelta ?? 0.0;
     if (delta == 0.0) return;
 
+    // Only allow swiping left (negative offset) to reply; right swipe is reserved for chat back gesture
+    if (_offset == 0.0 && delta > 0) return;
+
     double newOffset;
-    if (_offset <= 0) {
-      if (delta < 0) {
-        // Dragging left: apply rubber-band damping
-        final factor = (1.0 - (_offset.abs() / (_maxOffset * 1.4))).clamp(0.25, 1.0);
-        newOffset = (_offset + delta * factor).clamp(-_maxOffset, 0.0);
-      } else {
-        newOffset = (_offset + delta).clamp(-_maxOffset, _maxOffset);
-      }
+    if (delta < 0) {
+      final factor = (1.0 - (_offset.abs() / (_maxOffset * 1.4))).clamp(0.25, 1.0);
+      newOffset = (_offset + delta * factor).clamp(-_maxOffset, 0.0);
     } else {
-      if (delta > 0) {
-        // Dragging right: apply rubber-band damping
-        final factor = (1.0 - (_offset.abs() / (_maxOffset * 1.4))).clamp(0.25, 1.0);
-        newOffset = (_offset + delta * factor).clamp(0.0, _maxOffset);
-      } else {
-        newOffset = (_offset + delta).clamp(-_maxOffset, _maxOffset);
-      }
+      newOffset = (_offset + delta).clamp(-_maxOffset, 0.0);
     }
 
     if (!_thresholdReached && newOffset.abs() >= _threshold) {

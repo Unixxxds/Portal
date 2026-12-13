@@ -61,10 +61,19 @@ class _TelegramSwipeBackWrapperState extends State<TelegramSwipeBackWrapper> {
         (velocity >= -150.0 && controller.value < 0.62);
 
     if (shouldPop) {
-      if (navigator != null && navigator.canPop()) {
-        navigator.pop();
-      }
-      navigator?.didStopUserGesture();
+      final int ms = math.max(110, (controller.value * 240).round());
+      controller
+          .animateTo(
+            0.0,
+            duration: Duration(milliseconds: ms),
+            curve: Curves.easeOutCubic,
+          )
+          .whenComplete(() {
+        navigator?.didStopUserGesture();
+        if (navigator != null && navigator.canPop() && widget.route.isCurrent) {
+          navigator.pop();
+        }
+      });
     } else {
       final double remaining = 1.0 - controller.value;
       final int ms = math.max(120, (remaining * 260).round());
@@ -147,6 +156,9 @@ class TelegramChatRoute<T> extends CupertinoPageRoute<T> {
 
   @override
   Duration get reverseTransitionDuration => const Duration(milliseconds: 260);
+
+  @override
+  bool get popGestureEnabled => false;
 
   @override
   Widget buildTransitions(

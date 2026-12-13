@@ -941,31 +941,38 @@ class _ChatSearchScreenState extends State<ChatSearchScreen> {
                 children: [
                   Row(
                     children: [
-                      if (!chat.isChannel && !chat.isGroup && chat.isVerified) ...[
-                        VerificationBadge(verification: chat.effectiveVerification, size: 17),
-                        const SizedBox(width: 4),
-                      ],
                       Expanded(
-                        child: _buildHighlightedTitle(
-                          chat.title,
-                          _searchQuery,
-                          const TextStyle(
-                            fontFamily: AppTheme.fontDisplay,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.white,
-                            letterSpacing: -0.2,
-                          ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (!chat.isChannel && !chat.isGroup && chat.isVerified) ...[
+                              VerificationBadge(verification: chat.effectiveVerification, size: 17),
+                              const SizedBox(width: 4),
+                            ],
+                            Flexible(
+                              child: _buildHighlightedTitle(
+                                chat.title,
+                                _searchQuery,
+                                const TextStyle(
+                                  fontFamily: AppTheme.fontDisplay,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.white,
+                                  letterSpacing: -0.2,
+                                ),
+                              ),
+                            ),
+                            if (chat.isChannel && chat.isVerified) ...[
+                              const SizedBox(width: 4),
+                              VerificationBadge(verification: chat.effectiveVerification, size: 17),
+                            ],
+                            if (!chat.isChannel && !chat.isGroup && !chat.isBot && chat.isPremium) ...[
+                              const SizedBox(width: 4),
+                              const PremiumBadge(size: 17),
+                            ],
+                          ],
                         ),
                       ),
-                      if (chat.isChannel && chat.isVerified) ...[
-                        const SizedBox(width: 4),
-                        VerificationBadge(verification: chat.effectiveVerification, size: 17),
-                      ],
-                      if (!chat.isChannel && !chat.isGroup && !chat.isBot && chat.isPremium) ...[
-                        const SizedBox(width: 4),
-                        const PremiumBadge(size: 17),
-                      ],
                       if (timeStr.isNotEmpty) ...[
                         const SizedBox(width: 8),
                         Text(
@@ -1084,7 +1091,7 @@ class _ChatSearchScreenState extends State<ChatSearchScreen> {
                         VerificationBadge(verification: verification, size: 17),
                         const SizedBox(width: 4),
                       ],
-                      Expanded(
+                      Flexible(
                         child: _buildHighlightedTitle(
                           displayName,
                           _searchQuery,

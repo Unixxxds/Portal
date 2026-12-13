@@ -307,6 +307,30 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
       }
     });
 
+    if (widget.chat.isGroup) {
+      ApiService.instance.getGroup(widget.chat.id).then((g) {
+        if (g != null && mounted) {
+          final isMem = g['is_member'] == true || g['is_member'] == 1;
+          final rawOwner = g['owner_id'];
+          final ownerId = rawOwner is int ? rawOwner : int.tryParse(rawOwner?.toString() ?? '');
+          final mCount = g['members_count'] is int
+              ? g['members_count'] as int
+              : int.tryParse(g['members_count']?.toString() ?? '');
+          setState(() {
+            _isSubscribed = isMem || (ownerId != null && ownerId == context.read<AuthProvider>().currentUser?.id);
+            if (ownerId != null) _channelOwnerId = ownerId;
+            if (mCount != null) _membersCount = mCount;
+            if ((g['title'] ?? '').toString().isNotEmpty) {
+              _liveTitle = g['title'].toString();
+            }
+            if ((g['avatar'] ?? '').toString().isNotEmpty) {
+              _liveAvatar = g['avatar'].toString();
+            }
+          });
+        }
+      });
+    }
+
     if (widget.chat.isChannel) {
       ApiService.instance.getChannel(widget.chat.id).then((data) {
         if (data != null && mounted) {
@@ -1425,6 +1449,8 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                   )
                 else if (currentChat.isChannel && !isChannelOwner)
                   _buildChannelSubscribeBar()
+                else if (currentChat.isGroup && !_isSubscribed && !isChannelOwner)
+                  _buildGroupJoinBar()
                 else if (_isCurrentChatBot && !_botStarted && !messages.any((m) => m.senderId == currentUserId))
                   _buildBotStartBar()
                 else
@@ -2060,7 +2086,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                         height: 46,
                         constraints: BoxConstraints(
                           minWidth: 140,
-                          maxWidth: MediaQuery.of(context).size.width - (chat.isChannel ? (isChannelOwner ? 180 : 124) : 124),
+                          maxWidth: MediaQuery.of(context).size.width - (chat.isChannel ? (isChannelOwner ? 228 : 172) : 124),
                         ),
                         padding: const EdgeInsets.fromLTRB(5, 4, 14, 4),
                         decoration: BoxDecoration(
@@ -2215,6 +2241,32 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                                 ),
                                 const SizedBox(width: 8),
                               ],
+                              GestureDetector(
+                                onTap: () => _openChannelDiscussion(chat),
+                                child: Container(
+                                  width: 40,
+                                  height: 40,
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF191919),
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: const Color(0x1AFFFFFF),
+                                      width: 1.0,
+                                    ),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black.withOpacity(0.35),
+                                        blurRadius: 10,
+                                        offset: const Offset(0, 3),
+                                      ),
+                                    ],
+                                  ),
+                                  child: const Center(
+                                    child: Icon(Icons.chat_bubble_outline_rounded, color: Colors.white, size: 18),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
                               GestureDetector(
                                 onTap: () => _showChannelMoreMenu(context, chat),
                                 child: Container(
@@ -3231,6 +3283,114 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
     );
   }
 
+  Future<void> _openChannelDiscussion(Chat channelChat) async {
+    HapticFeedback.lightImpact();
+    final res = await ApiService.instance.getChannelDiscussion(channelChat.id);
+    if (!mounted) return;
+    if (res == null || res['group'] is! Map) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Не удалось открыть чат канала')),
+      );
+      return;
+    }
+
+    final g = Map<String, dynamic>.from(res['group'] as Map);
+    final groupChatId = g['chat_id'] is int
+        ? g['chat_id'] as int
+        : (int.tryParse(g['chat_id']?.toString() ?? '') ?? 0);
+    if (groupChatId <= 0) return;
+
+    final ownerId = g['owner_id'] is int
+        ? g['owner_id'] as int
+        : int.tryParse(g['owner_id']?.toString() ?? '');
+    final currentUserId = context.read<AuthProvider>().currentUser?.id;
+    final isMem = (g['is_member'] == true || g['is_member'] == 1) ||
+        (ownerId != null && currentUserId != null && ownerId == currentUserId);
+    final membersCount = g['members_count'] is int
+        ? g['members_count'] as int
+        : (int.tryParse(g['members_count']?.toString() ?? '') ?? 1);
+
+    final discussionChat = Chat(
+      id: groupChatId,
+      title: (g['title'] ?? '${channelChat.title} Chat').toString(),
+      type: 'group',
+      avatar: (g['avatar'] ?? channelChat.avatar).toString(),
+      isGroupChat: true,
+      ownerId: ownerId,
+      description: g['description']?.toString(),
+      username: g['username']?.toString(),
+      membersCount: membersCount,
+      subscribersCount: membersCount,
+      isSubscribed: isMem,
+    );
+
+    Navigator.of(context).push(
+      TelegramChatRoute(
+        builder: (_) => ChatScreen(chat: discussionChat),
+      ),
+    );
+  }
+
+  Future<void> _joinGroup() async {
+    if (_isSubscribing) return;
+    HapticFeedback.mediumImpact();
+    setState(() => _isSubscribing = true);
+    final res = await ApiService.instance.joinGroupByChatId(widget.chat.id);
+    if (!mounted) return;
+    if (res['success'] == true) {
+      setState(() {
+        _isSubscribed = true;
+        _membersCount = _membersCount + 1;
+        _isSubscribing = false;
+      });
+      final chatProv = context.read<ChatProvider>();
+      chatProv.syncBootstrap(silent: true);
+    } else {
+      setState(() => _isSubscribing = false);
+      final errMsg = (res['error'] ?? 'Не удалось присоединиться').toString();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(errMsg)),
+      );
+    }
+  }
+
+  Widget _buildGroupJoinBar() {
+    return Container(
+      padding: EdgeInsets.fromLTRB(16, 8, 16, MediaQuery.of(context).padding.bottom + 10),
+      color: Colors.transparent,
+      child: SizedBox(
+        width: double.infinity,
+        height: 50,
+        child: ElevatedButton(
+          onPressed: _isSubscribing ? null : _joinGroup,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Colors.white,
+            foregroundColor: const Color(0xFF090909),
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(999),
+            ),
+          ),
+          child: _isSubscribing
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black),
+                )
+              : const Text(
+                  'Присоединиться',
+                  style: TextStyle(
+                    fontFamily: AppTheme.fontDisplay,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF090909),
+                  ),
+                ),
+        ),
+      ),
+    );
+  }
+
   // ===========================================================================
   // CHANNEL SUBSCRIBE BOTTOM BAR (Ultra-rounded button)
   // ===========================================================================
@@ -3476,6 +3636,23 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
     if (_isGiftMessage(effectiveMsg.text)) {
       return _buildPortalGiftBubble(effectiveMsg, isMe);
     }
+    if (effectiveMsg.text.trim().startsWith('[PORTAL_GIVEAWAY]:') ||
+        effectiveMsg.text.contains('[PORTAL_GIVEAWAY]:')) {
+      Map<String, dynamic> payload = {};
+      try {
+        final raw = effectiveMsg.text.trim();
+        final startIdx = raw.indexOf('{');
+        final endIdx = raw.lastIndexOf('}');
+        if (startIdx != -1 && endIdx != -1 && endIdx > startIdx) {
+          payload = jsonDecode(raw.substring(startIdx, endIdx + 1))
+              as Map<String, dynamic>;
+        }
+      } catch (_) {}
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
+        child: GiveawayCardWidget(initialPayload: payload),
+      );
+    }
     if (effectiveMsg.text.trim().startsWith('[PORTAL_STICKER]:') || effectiveMsg.text.contains('[PORTAL_STICKER]:')) {
       return _buildPortalStickerBubble(effectiveMsg, isMe);
     }
@@ -3666,12 +3843,6 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
             _buildForwardedHeader(forwardedInfo, isMe),
           ],
 
-          // Replied Message Quote (if any)
-          if (effectiveMsg.replyToMessageId != null) ...[
-            _buildReplyPreviewInBubble(effectiveMsg.replyToMessageId!),
-            const SizedBox(height: 5),
-          ],
-
           // Sender name & role & badges for groups
           if (!isMe && widget.chat.isGroup) ...[
             _buildGroupSenderHeader(effectiveMsg),
@@ -3689,8 +3860,19 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
             const SizedBox(height: 3),
           ],
 
+          // Replied Message Quote (if any)
+          if (effectiveMsg.replyToMessageId != null) ...[
+            _buildReplyPreviewInBubble(effectiveMsg.replyToMessageId!),
+            const SizedBox(height: 5),
+          ],
+
           // Message text & time (Telegram inline layout)
-          _buildMessageTextWithTime(effectiveMsg, isMe, maxBubbleWidth),
+          _buildMessageTextWithTime(
+            effectiveMsg,
+            isMe,
+            maxBubbleWidth,
+            forceRightTime: effectiveMsg.replyToMessageId != null || forwardedInfo != null,
+          ),
         ],
       ),
     );
@@ -3986,7 +4168,12 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
     );
   }
 
-  Widget _buildMessageTextWithTime(Message msg, bool isMe, double maxBubbleWidth) {
+  Widget _buildMessageTextWithTime(
+    Message msg,
+    bool isMe,
+    double maxBubbleWidth, {
+    bool forceRightTime = false,
+  }) {
     final timeColor = isMe ? const Color(0xCCFFFFFF) : const Color(0xFF929292);
     final timeWidget = Row(
       mainAxisSize: MainAxisSize.min,
@@ -4128,7 +4315,10 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
 
         if (tp.width + estTimeWidth + 8.0 <= availableWidth) {
           return Row(
-            mainAxisSize: MainAxisSize.min,
+            mainAxisSize: forceRightTime ? MainAxisSize.max : MainAxisSize.min,
+            mainAxisAlignment: forceRightTime
+                ? MainAxisAlignment.spaceBetween
+                : MainAxisAlignment.start,
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Flexible(

@@ -709,6 +709,38 @@ class ApiService {
     }
   }
 
+  // 10.6 Получение или создание привязанного чата канала
+  Future<Map<String, dynamic>?> getChannelDiscussion(int channelChatId) async {
+    try {
+      final res = await _dio.get('/api/channels/$channelChatId/discussion');
+      if (res.data is Map && res.data['success'] == true) {
+        return Map<String, dynamic>.from(res.data as Map);
+      }
+      return null;
+    } catch (e) {
+      debugPrint('Error getting channel discussion: $e');
+      return null;
+    }
+  }
+
+  // 10.7 Присоединение к группе / чату канала по chatId
+  Future<Map<String, dynamic>> joinGroupByChatId(int groupChatId) async {
+    try {
+      final res = await _dio.post('/api/groups/$groupChatId/join');
+      if (res.data is Map) {
+        return Map<String, dynamic>.from(res.data as Map);
+      }
+      return {'success': false, 'error': 'Некорректный ответ сервера'};
+    } on DioException catch (e) {
+      final msg = e.response?.data is Map
+          ? (e.response!.data['error'] ?? e.response!.data['message'] ?? e.message)
+          : e.message;
+      return {'success': false, 'error': msg?.toString() ?? 'Ошибка входа в чат'};
+    } catch (e) {
+      return {'success': false, 'error': 'Ошибка входа в чат'};
+    }
+  }
+
   // 11. Создание или получение прямого диалога
   Future<Map<String, dynamic>> createDirectChat(int targetUserId) async {
     try {

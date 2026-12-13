@@ -1012,15 +1012,29 @@ class _ChatsTabState extends State<ChatsTab> with TickerProviderStateMixin {
                                       }
                                     } else if (notification is ScrollUpdateNotification) {
                                       final dy = notification.scrollDelta ?? 0.0;
+                                      final isUserDrag = notification.dragDetails != null;
                                       if (!_isStoriesExpanded && notification.metrics.pixels < 0) {
                                         _pullAccum = -notification.metrics.pixels;
                                         _peekTarget = _rubberBand(_pullAccum, 125, 0.72);
                                         _ensureStoryTicker();
                                         if (_pullAccum >= _openThreshold) {
                                           _pullAccum = 0.0;
+                                          _pushAccum = 0.0;
                                           _setStoriesExpanded(true, initialVel: 1.8);
                                         }
-                                      } else if (_isStoriesExpanded && dy > 0) {
+                                      } else if (_isStoriesExpanded &&
+                                          isUserDrag &&
+                                          notification.metrics.pixels < 0) {
+                                        _overscrollTarget = _rubberBand(
+                                          -notification.metrics.pixels,
+                                          90,
+                                          0.55,
+                                        );
+                                        _ensureStoryTicker();
+                                      } else if (_isStoriesExpanded &&
+                                          isUserDrag &&
+                                          dy > 0 &&
+                                          notification.metrics.pixels >= 0) {
                                         _pushAccum += dy;
                                         if (_pushAccum >= _closeThreshold ||
                                             notification.metrics.pixels > 18) {
@@ -1038,39 +1052,30 @@ class _ChatsTabState extends State<ChatsTab> with TickerProviderStateMixin {
                                     }
                                     return false;
                                   },
-                                  child: RefreshIndicator(
-                                    color: AppTheme.accentBlue,
-                                    backgroundColor: AppTheme.bgSurface2,
-                                    onRefresh: () async {
-                                      await chatProvider.syncBootstrap(onUserLoaded: (u) {
-                                        auth.setCurrentUser(u);
-                                      });
-                                    },
-                                    child: (chatProvider.isLoading || (chatProvider.chats.isEmpty && chatProvider.isSyncing))
-                                        ? _buildChatsSkeleton()
-                                        : (filteredChats.isEmpty
-                                            ? const Center(
-                                                child: Text(
-                                                  'Нет активных чатов',
-                                                  style: TextStyle(
-                                                    fontFamily: AppTheme.fontText,
-                                                    color: AppTheme.textSecondary,
-                                                    fontSize: 14,
-                                                  ),
+                                  child: (chatProvider.isLoading || (chatProvider.chats.isEmpty && chatProvider.isSyncing))
+                                      ? _buildChatsSkeleton()
+                                      : (filteredChats.isEmpty
+                                          ? const Center(
+                                              child: Text(
+                                                'Нет активных чатов',
+                                                style: TextStyle(
+                                                  fontFamily: AppTheme.fontText,
+                                                  color: AppTheme.textSecondary,
+                                                  fontSize: 14,
                                                 ),
-                                              )
-                                            : ListView.builder(
-                                                physics: const BouncingScrollPhysics(
-                                                  parent: AlwaysScrollableScrollPhysics(),
-                                                ),
-                                                padding: const EdgeInsets.only(bottom: 105, top: 2),
-                                                itemCount: filteredChats.length,
-                                                itemBuilder: (context, index) {
-                                                  final chat = filteredChats[index];
-                                                  return _buildChatItem(context, chat);
-                                                },
-                                              )),
-                                  ),
+                                              ),
+                                            )
+                                          : ListView.builder(
+                                              physics: const BouncingScrollPhysics(
+                                                parent: AlwaysScrollableScrollPhysics(),
+                                              ),
+                                              padding: const EdgeInsets.only(bottom: 105, top: 2),
+                                              itemCount: filteredChats.length,
+                                              itemBuilder: (context, index) {
+                                                final chat = filteredChats[index];
+                                                return _buildChatItem(context, chat);
+                                              },
+                                            )),
                                 ),
                         ),
                       ],
@@ -1197,7 +1202,7 @@ class _ChatsTabState extends State<ChatsTab> with TickerProviderStateMixin {
                                     opacity: myAlpha,
                                     child: Transform.scale(
                                       scale: myScale,
-                                      alignment: const Alignment(0, -0.35),
+                                      alignment: Alignment.center,
                                       child: _buildMorphMyStoryNode(
                                         user: user,
                                         labelAlpha: labelAlpha,
@@ -1213,7 +1218,7 @@ class _ChatsTabState extends State<ChatsTab> with TickerProviderStateMixin {
                                 top: peerY - 32,
                                 child: Transform.scale(
                                   scale: peerScale,
-                                  alignment: const Alignment(0, -0.35),
+                                  alignment: Alignment.center,
                                   child: GestureDetector(
                                     onTap: () {
                                       if (!_isStoriesExpanded) {
@@ -1266,7 +1271,7 @@ class _ChatsTabState extends State<ChatsTab> with TickerProviderStateMixin {
                               top: myY - 32,
                               child: Transform.scale(
                                 scale: myScale,
-                                alignment: const Alignment(0, -0.35),
+                                alignment: Alignment.center,
                                 child: _buildMorphMyStoryNode(
                                   user: user,
                                   labelAlpha: labelAlpha,
@@ -1304,8 +1309,10 @@ class _ChatsTabState extends State<ChatsTab> with TickerProviderStateMixin {
       behavior: HitTestBehavior.opaque,
       child: SizedBox(
         width: 72,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+        height: 64,
+        child: Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.center,
           children: [
             SizedBox(
               width: 64,
@@ -1387,22 +1394,26 @@ class _ChatsTabState extends State<ChatsTab> with TickerProviderStateMixin {
                 ],
               ),
             ),
-            const SizedBox(height: 5),
-            Opacity(
-              opacity: labelAlpha,
-              child: Transform.scale(
-                scale: labelScale,
-                alignment: Alignment.topCenter,
-                child: const Text(
-                  'Моя история',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontFamily: AppTheme.fontText,
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w500,
-                    color: Colors.white70,
+            Positioned(
+              top: 69,
+              left: 0,
+              right: 0,
+              child: Opacity(
+                opacity: labelAlpha,
+                child: Transform.scale(
+                  scale: labelScale,
+                  alignment: Alignment.topCenter,
+                  child: const Text(
+                    'Моя история',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontFamily: AppTheme.fontText,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w500,
+                      color: Colors.white70,
+                    ),
                   ),
                 ),
               ),
@@ -1421,8 +1432,10 @@ class _ChatsTabState extends State<ChatsTab> with TickerProviderStateMixin {
   }) {
     return SizedBox(
       width: 72,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
+      height: 64,
+      child: Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.center,
         children: [
           SizedBox(
             width: 64,
@@ -1460,22 +1473,26 @@ class _ChatsTabState extends State<ChatsTab> with TickerProviderStateMixin {
               ],
             ),
           ),
-          const SizedBox(height: 5),
-          Opacity(
-            opacity: labelAlpha,
-            child: Transform.scale(
-              scale: labelScale,
-              alignment: Alignment.topCenter,
-              child: Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontFamily: AppTheme.fontText,
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w500,
-                  color: Colors.white70,
+          Positioned(
+            top: 69,
+            left: 0,
+            right: 0,
+            child: Opacity(
+              opacity: labelAlpha,
+              child: Transform.scale(
+                scale: labelScale,
+                alignment: Alignment.topCenter,
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontFamily: AppTheme.fontText,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w500,
+                    color: Colors.white70,
+                  ),
                 ),
               ),
             ),

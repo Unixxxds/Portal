@@ -24,6 +24,7 @@ import '../widgets/telegram_profile_route.dart';
 import '../../core/user_activity_helper.dart';
 import 'edit_channel_screen.dart';
 import 'channel_giveaways_screen.dart';
+import 'chat_screen.dart';
 import 'user_profile_screen.dart';
 
 class ChannelProfileScreen extends StatefulWidget {
@@ -71,6 +72,54 @@ class _ChannelProfileScreenState extends State<ChannelProfileScreen> {
       _loadChannelDetails();
       _loadChannelPhotos();
     }
+  }
+
+  Future<void> _openChannelDiscussion() async {
+    HapticFeedback.lightImpact();
+    final res = await ApiService.instance.getChannelDiscussion(_currentChat.id);
+    if (!mounted) return;
+    if (res == null || res['group'] is! Map) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Не удалось открыть чат канала')),
+      );
+      return;
+    }
+
+    final g = Map<String, dynamic>.from(res['group'] as Map);
+    final groupChatId = g['chat_id'] is int
+        ? g['chat_id'] as int
+        : (int.tryParse(g['chat_id']?.toString() ?? '') ?? 0);
+    if (groupChatId <= 0) return;
+
+    final ownerId = g['owner_id'] is int
+        ? g['owner_id'] as int
+        : int.tryParse(g['owner_id']?.toString() ?? '');
+    final currentUserId = context.read<AuthProvider>().currentUser?.id;
+    final isMem = (g['is_member'] == true || g['is_member'] == 1) ||
+        (ownerId != null && currentUserId != null && ownerId == currentUserId);
+    final membersCount = g['members_count'] is int
+        ? g['members_count'] as int
+        : (int.tryParse(g['members_count']?.toString() ?? '') ?? 1);
+
+    final discussionChat = Chat(
+      id: groupChatId,
+      title: (g['title'] ?? '${_currentChat.title} Chat').toString(),
+      type: 'group',
+      avatar: (g['avatar'] ?? _currentChat.avatar).toString(),
+      isGroupChat: true,
+      ownerId: ownerId,
+      description: g['description']?.toString(),
+      username: g['username']?.toString(),
+      membersCount: membersCount,
+      subscribersCount: membersCount,
+      isSubscribed: isMem,
+    );
+
+    Navigator.of(context).push(
+      TelegramChatRoute(
+        builder: (_) => ChatScreen(chat: discussionChat),
+      ),
+    );
   }
 
   Future<void> _loadGroupDetailsAndMembers() async {
@@ -572,7 +621,11 @@ class _ChannelProfileScreenState extends State<ChannelProfileScreen> {
                             icon: Icons.chat_bubble_rounded,
                             label: 'чат',
                             onTap: () {
-                              Navigator.pop(context);
+                              if (_currentChat.isChannel) {
+                                _openChannelDiscussion();
+                              } else {
+                                Navigator.pop(context);
+                              }
                             },
                           ),
                           const SizedBox(width: 24),
