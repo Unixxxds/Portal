@@ -56,6 +56,11 @@
 	<string>Portal требует доступ к камере для съёмки фото, видео и сканирования QR-кодов.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Portal требует доступ к микрофону для голосовых сообщений.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>voip</string>
+		<string>audio</string>
+	</array>
 	<key>CFBundleIcons</key>
 	<dict>
 		<key>CFBundleAlternateIcons</key>

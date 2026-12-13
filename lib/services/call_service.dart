@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'websocket_service.dart';
@@ -75,6 +76,9 @@ class CallService extends ChangeNotifier {
   /// Callback invoked when a new incoming call arrives so UI can push CallScreen.
   void Function(CallPeerInfo peer, String callId)? onIncomingCall;
 
+  static const MethodChannel _callKitChannel = MethodChannel('portal/callkit');
+  bool get _isIOS => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+
   static const Map<String, dynamic> _rtcConfig = {
     'iceServers': [
       {'urls': 'stun:stun.l.google.com:19302'},
@@ -89,6 +93,46 @@ class CallService extends ChangeNotifier {
     if (_initialized) return;
     _initialized = true;
     _wsSub = WebSocketService.instance.events.listen(_handleWsEvent);
+    if (_isIOS) {
+      _callKitChannel.setMethodCallHandler(_handleCallKitAction);
+    }
+  }
+
+  Future<dynamic> _handleCallKitAction(MethodCall call) async {
+    final args = call.arguments is Map
+        ? Map<String, dynamic>.from(call.arguments as Map)
+        : const <String, dynamic>{};
+    final cid = args['callId']?.toString() ?? '';
+    if (cid.isEmpty || cid != _callId) return null;
+
+    switch (call.method) {
+      case 'onAccept':
+        if (_state == CallState.incoming && _peer != null) {
+          final peer = _peer!;
+          await acceptIncomingCall();
+          onIncomingCall?.call(peer, cid);
+        }
+        break;
+      case 'onDeclineOrEnd':
+        if (_state == CallState.incoming) {
+          declineIncomingCall(fromCallKit: true);
+        } else if (_state != CallState.idle && _state != CallState.ended) {
+          endCall(fromCallKit: true);
+        }
+        break;
+      case 'onMuteChanged':
+        final muted = args['muted'] == true;
+        if (_isMuted != muted) {
+          toggleMute();
+        }
+        break;
+    }
+    return null;
+  }
+
+  void _endCallKit(String? cid) {
+    if (!_isIOS || cid == null || cid.isEmpty) return;
+    _callKitChannel.invokeMethod('endCall', {'callId': cid}).catchError((_) {});
   }
 
   String get formattedDuration {
@@ -160,7 +204,8 @@ class CallService extends ChangeNotifier {
     });
   }
 
-  void declineIncomingCall() {
+  void declineIncomingCall({bool fromCallKit = false}) {
+    final cid = _callId;
     if (_callId != null && _peer != null) {
       WebSocketService.instance.send({
         'type': 'call_decline',
@@ -168,6 +213,9 @@ class CallService extends ChangeNotifier {
         'callId': _callId,
         'reason': 'declined',
       });
+    }
+    if (!fromCallKit) {
+      _endCallKit(cid);
     }
     _finishCall('Отклонён');
   }
@@ -187,12 +235,13 @@ class CallService extends ChangeNotifier {
     }
   }
 
-  void endCall() {
+  void endCall({bool fromCallKit = false}) {
     if (_state == CallState.idle || _state == CallState.ended) return;
     if (_state == CallState.incoming) {
-      declineIncomingCall();
+      declineIncomingCall(fromCallKit: fromCallKit);
       return;
     }
+    final cid = _callId;
     if (_callId != null && _peer != null) {
       WebSocketService.instance.send({
         'type': 'call_end',
@@ -200,6 +249,9 @@ class CallService extends ChangeNotifier {
         'callId': _callId,
         'reason': 'hangup',
       });
+    }
+    if (!fromCallKit) {
+      _endCallKit(cid);
     }
     _finishCall('Звонок завершён');
   }
@@ -405,7 +457,16 @@ class CallService extends ChangeNotifier {
       _state = CallState.incoming;
       notifyListeners();
 
-      onIncomingCall?.call(peerInfo, incomingCallId);
+      if (_isIOS) {
+        _callKitChannel.invokeMethod('reportIncomingCall', {
+          'callId': incomingCallId,
+          'callerName': displayName,
+        }).catchError((_) {
+          onIncomingCall?.call(peerInfo, incomingCallId);
+        });
+      } else {
+        onIncomingCall?.call(peerInfo, incomingCallId);
+      }
       return;
     }
 
@@ -525,6 +586,7 @@ class CallService extends ChangeNotifier {
   }
 
   void _finishCall(String reasonText) {
+    _endCallKit(_callId);
     _durationTimer?.cancel();
     _durationTimer = null;
     _statsTimer?.cancel();
